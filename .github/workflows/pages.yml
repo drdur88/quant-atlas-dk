@@ -21,6 +21,15 @@ jobs:
           node-version: '24'
       - run: npm ci --prefix automation --ignore-scripts
       - run: node automation/refresh.mjs
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          BEA_API_KEY: ${{ secrets.BEA_API_KEY }}
+          CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
+          FINRA_CLIENT_PAIR: ${{ secrets.FINRA_CLIENT_PAIR }}
+          COMPANIES_HOUSE_API_KEY: ${{ secrets.COMPANIES_HOUSE_API_KEY }}
+          ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
+          USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
       - name: Klargør Pages-filer under projektets websti
         run: |
           mkdir -p site/quant-atlas-dk

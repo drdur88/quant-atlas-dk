@@ -32,6 +32,9 @@ function prepare(query, args=[]) {
 }
 const db={prepare}
 const env={DB:db}
+for (const {secret} of all) {
+  if (secret && process.env[secret]?.trim()) env[secret]=process.env[secret].trim()
+}
 const tasks=[worldRefresh(db),energyRefresh(db),refreshPapers(db)]
 async function market() {
   for(let i=0;i<Math.ceil(all.length/4);i++){
