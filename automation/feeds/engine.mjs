@@ -32,7 +32,7 @@ export async function get(url,opts={}){
  const {binary,linesMatching,timeoutMs=timeout,...init}=opts;
  if(new URL(url).protocol!=='https:')throw Error('https')
  const h=new Headers(init.headers);
- if(!h.has('User-Agent'))h.set('User-Agent','QuantAtlas/1.0 (+https://quant-atlas-dk.doriansorian.chatgpt.site)');
+ if(!h.has('User-Agent'))h.set('User-Agent','QuantAtlas/1.0 (+https://drdur88.github.io/quant-atlas-dk/)');
  const controller=new AbortController();
  const timer=setTimeout(()=>controller.abort(),timeoutMs)
  try{
@@ -100,6 +100,10 @@ async function update(s,before,env,now){
  return {id:s.id,status:'ok',n:pts.length,last:pts.at(-1)[0]}
  }catch(e){
  let error=publicError(e);
+ // Log only transport codes and the public message. Request URLs can contain API keys.
+ const causes=[e,e?.cause,...(e?.cause?.errors||[])];
+ const codes=causes.map(c=>c?.code).filter(c=>typeof c==='string'&&/^[A-Z][A-Z_0-9]{2,45}$/.test(c));
+ console.warn('Kilde',s.id,error,...new Set(codes));
  await db.prepare('UPDATE feeds SET error=?,due=? WHERE id=? AND attempted=?').bind(error,Date.now()+Math.min(freshDelay(s),3600000),s.id,now).run();
  return {id:s.id,status:'error',error}
  }
