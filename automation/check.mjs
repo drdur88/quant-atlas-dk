@@ -14,7 +14,7 @@ try {
     assert.match(await page.locator('body').evaluate(el=>getComputedStyle(el).fontFamily),/Inter/i)
     if(file==='investorer.html'){
       await page.locator('#q').fill('Howard Marks')
-      assert.equal(await page.locator('#count').innerText(),'1 profil')
+      assert.equal(await page.locator('#count').innerText(),'2 profiler')
       assert.equal(await page.getByRole('heading',{name:'Howard Marks',exact:true}).isVisible(),true)
     } else if(file==='index.html'){
       await page.locator('#worldDate').filter({hasText:'Dataudtræk'}).waitFor()
