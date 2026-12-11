@@ -94,7 +94,6 @@ export const fund={
   if(result.items?.[0]?.company_type!=='plc'||result.items?.[0]?.company_status!=='active')throw Error('PLC-filter kunne ikke bekræftes');
   return snapshot(result.hits);
  }},
- 60:{reason:'CVR kræver et registreret IT-system hos Datafordeleren og en API-nøgle eller OAuth. Vælg også den konkrete CVR-enhed og måling.'},
  61:{label:'Norge · AS-selskaber registreret som konkurs',unit:'selskaber',ttl:1440,maxAge:4,run:async({get})=>{
   const v=JSON.parse(await get('https://data.brreg.no/enhetsregisteret/api/enheter?organisasjonsform=AS&konkurs=true&size=1'));
   const first=v._embedded?.enheter?.[0];

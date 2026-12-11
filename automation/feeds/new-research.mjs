@@ -1,3 +1,5 @@
+import {parquetMetadata} from 'hyparquet'
+
 const day = 86400000
 const copenhagen = {latitude:'55.68', longitude:'12.57', timezone:'GMT'}
 
@@ -40,13 +42,75 @@ async function copper({get,csv}) {
   })
 }
 
+async function parquetSuffix(get,url,length) {
+  // The download server intermittently responds with HTTP 416 or a truncated range.
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const bytes = await get(url,{headers:{Range:'bytes=-'+length,'Accept-Encoding':'identity'},binary:true})
+      if (bytes.length === length && String.fromCharCode(...bytes.subarray(-4)) === 'PAR1') return bytes
+    } catch (error) {
+      if (!['HTTP 416','range'].includes(error.message) || attempt === 4) throw error
+    }
+  }
+  throw Error('nodata')
+}
+
+async function monthlyFlightCounts({get}) {
+  const index = await get('https://www.opdi.aero/flight-list-data')
+  const pattern = /href="(https:\/\/www\.eurocontrol\.int\/performance\/data\/download\/OPDI\/v\d+\/flight_list\/flight_list_(\d{4})(0[1-9]|1[012])\.parquet)"/gi
+  const files = new Map()
+  for (const [,url,year,month] of index.matchAll(pattern)) {
+    files.set(Date.UTC(Number(year),Number(month),0),url)
+  }
+  const points = []
+  for (const [monthEnd,url] of [...files].sort(([a],[b]) => a-b).slice(-12)) {
+    // Read the length and PAR1 magic, then only the metadata footer. No flight rows are requested.
+    const tail = await parquetSuffix(get,url,8)
+    const size = new DataView(tail.buffer,tail.byteOffset,8).getUint32(0,true)+8
+    if (size <= 8 || size > 2000000) throw Error('size')
+    const footer = await parquetSuffix(get,url,size)
+    const count = Number(parquetMetadata(footer,{geoparquet:false}).num_rows)
+    if (!Number.isSafeInteger(count) || count < 1) throw Error('nodata')
+    points.push([monthEnd,count])
+  }
+  return points
+}
+
 export const newResearch = {
+  60: {
+    label:'Danmark · rækker i Datagrundlags udtræk af CVR-virksomheder',
+    unit:'virksomhedsrækker', ttl:1440, maxAge:21, seriesType:'reference', noSignal:true,
+    attribution:'Erhvervsstyrelsen via Datafordeleren. Antal rækker i Datagrundlag.dk/MapCentias daterede udtræk af cvr.virksomhed. Tabellen omfatter de registrerede virksomheders gældende versioner.',
+    sourceUrl:'https://datagrundlag.dk/data/cvr/virksomhed/',
+    licenseUrl:'https://datagrundlag.dk/om/',
+    run:async ({get}) => {
+      const base = 'https://datagrundlag.s3.eu-west-1.amazonaws.com/filer/dk/schema=cvr/relation=virksomhed/'
+      const collection = JSON.parse(await get(base+'collection.json'))
+      const items = collection.links.filter(l => l.rel === 'item' && /^\.\/_gc2_snapshot_date=\d{4}-\d{2}-\d{2}\/item\.json$/.test(l.href))
+        .map(l => l.href).sort().slice(-8)
+      const points = []
+      for (const href of items) {
+        const {properties} = JSON.parse(await get(new URL(href,base).href))
+        const count = properties['gc2:row_count']
+        if (Number.isSafeInteger(count) && count > 0) points.push([properties.datetime,count])
+      }
+      return points
+    }
+  },
   75: {
     label:'USA · udvindelig kobberproduktion fra miner (USGS; seneste år kan være skøn)',
     attribution:'USGS National Minerals Information Center, Mineral Commodity Summaries. Årlig, udvindelig amerikansk mineproduktion i tusind metriske ton; observationen er dateret ved årets afslutning.',
     sourceUrl:'https://www.usgs.gov/centers/national-minerals-information-center/mineral-commodity-summaries',
     licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/',
     unit:'tusind ton', ttl:10080, maxAge:800, run:copper
+  },
+  82: {
+    label:'Europæisk luftrum · flyvninger i OPDI’s månedlige flyveliste',
+    unit:'flyvninger', ttl:10080, maxAge:190,
+    attribution:'OpenSky Network og EUROCONTROL Performance Review Commission (OPDI). Antal rækker i den publicerede flyveliste pr. kalendermåned. Dækningen afhænger af modtagernetværket.',
+    sourceUrl:'https://www.opdi.aero/flight-list-data',
+    licenseUrl:'https://www.opdi.aero/about',
+    run:monthlyFlightCounts
   },
   84: {
     label:'København · vindprognose i 10 meters højde fra ECMWF IFS',

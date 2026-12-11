@@ -163,5 +163,3 @@
   #worldTop .world-tabs { flex-wrap:wrap; gap:0 18px }
   #worldTop .world-tabs a { height:38px; display:inline-flex; align-items:center }
 }
-.sourceCredits:not(:empty) { display:flex; flex-wrap:wrap; gap:.3rem 1rem; margin:.8rem 0; color:var(--muted) }
-.sourceCredits a { color:var(--green); text-decoration:underline }

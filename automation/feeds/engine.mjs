@@ -38,6 +38,13 @@ export async function get(url,opts={}){
  try{
  const r=await fetch(url,{...init,headers:h,signal:controller.signal,redirect:init.redirect||'follow'});
  if(!r.ok){await r.body?.cancel();throw Error('HTTP '+r.status)}
+ const suffix=/^bytes=-(\d+)$/.exec(h.get('Range')||'');
+ if(suffix){
+  const range=/^bytes (\d+)-(\d+)\/(\d+)$/i.exec(r.headers.get('Content-Range')||'');
+  if(r.status!==206||!range||Number(range[2])+1!==Number(range[3])||Number(range[3])-Number(range[1])!==Number(suffix[1])){
+   await r.body?.cancel();throw Error('range');
+  }
+ }
  const reader=r.body?.getReader();if(!reader)throw Error('nodata');
  if(linesMatching){
   let count=0,carry='',keep=[],header=false;const dec=new TextDecoder();

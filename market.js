@@ -145,14 +145,6 @@ function exportSeries(rows){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='QuantAtlas-maalinger.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 function openWhenReady(id){detailPending=id;if(feedBy(id)){detailPending=null;feedDetail(id)}else if(!inFlight)refreshMarket()}
-function sourceAddress(feed,id){
- return /^https:\/\//i.test(feed?.sourceUrl)?feed.sourceUrl:data[id][7]
-}
-function sourceCredits(feed){
- const credit=feed?.attribution?'<small>'+esc(feed.attribution)+'</small>':'';
- const licence=/^https:\/\//i.test(feed?.licenseUrl)?'<small><a target="_blank" rel="noopener noreferrer" href="'+esc(feed.licenseUrl)+'">Brugsvilkår</a></small>':'';
- return credit+licence
-}
 function feedDetail(id){
  const r=feedBy(id);if(!r)return;
  const d=data[id],p=r.points,last=p.at(-1),a=r.insight;
