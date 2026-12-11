@@ -6,10 +6,10 @@
 <title>QuantAtlas · Datakatalog</title>
 <meta name="description" content="Søg i 100 datakilder til kvantitativ analyse. Filtrér på adgang, region, dataformat og frekvens, og gem kilder til din næste backtest.">
 <link rel="icon" href="brand.svg"><link rel="preload" href="Inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css"><script defer src="data.js"></script><script defer src="app.js?v=10"></script><script defer src="market.js?v=5"></script><link rel="stylesheet" href="market.css?v=5">
+<link rel="stylesheet" href="style.css"><script defer src="data.js"></script><script defer src="app.js?v=11"></script><script defer src="market.js?v=6"></script><link rel="stylesheet" href="market.css?v=6">
 <link rel="stylesheet" href="lab.css?v=5"><link rel="stylesheet" href="research.css?v=5"><script type="module" src="lab.mjs?v=6"></script>
-<link rel="stylesheet" href="world.css?v=5"><script type="module" src="world.mjs?v=9"></script>
-<link rel="stylesheet" href="workspace.css?v=5"><script defer src="workspace.js?v=10"></script>
+<link rel="stylesheet" href="world.css?v=5"><script type="module" src="world.mjs?v=10"></script>
+<link rel="stylesheet" href="workspace.css?v=5"><script defer src="workspace.js?v=11"></script>
 <link rel="stylesheet" href="knowledge.css?v=7">
 <script defer src="knowledge-data.js?v=7"></script><script defer src="papers.js?v=8"></script><script defer src="knowledge.js?v=12"></script>
 <link rel="stylesheet" href="map-modes.css?v=9">
@@ -56,7 +56,7 @@
 <section id="market" hidden>
 <div id="worldTop"><div class="wrap">
 <div class="world-title"><h1>Globale markeder</h1><div class="world-tools"><span id="worldDate"></span><button id="worldRefresh" class="refresh" title="Genindlæs publicerede data" aria-label="Genindlæs publicerede data"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 0 1 16-4l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 4l-2-3m0 6v-6h6"/></svg>Opdatér</button></div></div>
-<div class="world-tabs" role="navigation" aria-label="Markedsblik"><a href="#marked" data-world="overblik">Overblik</a><a href="#marked/nyheder" data-world="nyheder">Nyheder</a><a href="#marked/raavarer" data-world="raavarer">Råvarer</a><a href="#marked/signaler" data-world="signaler">Kurser og signaler</a></div>
+<div class="world-tabs" role="navigation" aria-label="Markedsblik"><a href="#marked" data-world="overblik">Overblik</a><a href="#marked/nyheder" data-world="nyheder">Nyheder</a><a href="#marked/raavarer" data-world="raavarer">Råvarer</a><a href="#marked/signaler" data-world="signaler">Kurser og signaler</a><a href="#marked/kildestatus" data-world="kildestatus">Kildestatus</a></div>
 <div id="layers" role="navigation" aria-label="Kortlag"></div>
 <div id="worldBoard">
 <div class="geoStack">
@@ -104,6 +104,13 @@
 <div id="rawList">Henter handelsmængder…</div><p id="rawNote"></p>
 </section>
 </div>
+<section class="wrap monitor" id="sourceStatus" aria-labelledby="sourceStatusTitle" hidden>
+<div class="mTitle"><h2 id="sourceStatusTitle">Kildestatus</h2><button class="outlined" id="sourceReload">Genindlæs data</button></div>
+<div class="mTools"><label class="queryMarket"><span data-icon="search"></span><input type="search" aria-label="Søg i kildestatus" placeholder="Søg efter kilde eller måling…"></label>
+<select aria-label="Filtrér på kildestatus"><option value="">Alle statusser</option><option value="ok">Automatisk</option><option value="reference">Referencedata</option><option value="key">Mangler adgang</option><option value="error">Hentefejl</option><option value="stale">Forældet</option><option value="pending">Afventer første måling</option><option value="manual">Manuel</option><option value="missing">Uden serie</option></select></div>
+<p id="sourceCount" role="status">Henter kildestatus…</p>
+<div class="sourceScroll" tabindex="0" role="region" aria-label="Kilder og seneste målinger"><table><thead><tr><th scope="col">Datakilde</th><th scope="col">Status</th><th scope="col">Seneste observation</th><th scope="col">Senest hentet · dansk tid</th><th scope="col">Udbyder</th></tr></thead><tbody></tbody></table></div>
+</section>
 <div id="signalPage" hidden>
 <div class="mHero"><div class="wrap">
 <div class="mTitle"><div><h1>Markedsblik</h1><p id="mNote">Kurser fra fire børser og signaler fra de gratis datakilder.</p></div><button id="sync" class="refresh">Opdatér data</button></div>

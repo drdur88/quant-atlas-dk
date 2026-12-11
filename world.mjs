@@ -1,6 +1,7 @@
 import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs'
 import {exchanges,session} from './world-exchanges.mjs'
 import {earth} from './earth.mjs?v=9'
+import {showSourceStatus} from './source-status.mjs'
 import {layers,layerPoints,risks} from './layers.mjs?v=9'
 const atlas=layers()
 const $=s=>document.querySelector(s)
@@ -238,7 +239,7 @@ async function loadWorld(){
  data=await resp.json();lastRead=Date.now();paint();if(!finder.hidden&&document.activeElement===query)findPoints()
 }
 async function reload(manual=false){
- if(pending||!active||document.hidden||pageKey==='signaler')return
+ if(pending||!active||document.hidden||pageKey==='signaler'||pageKey==='kildestatus')return
  pending=true;$('#worldRefresh').disabled=true;$('#worldRefresh').setAttribute('aria-busy','true')
  try{
   await read()
@@ -252,14 +253,16 @@ $('#worldRefresh').onclick=()=>reload(true)
 window.switchWorld=(on,section)=>{
  closeSearch();active=on
  atlas.stop();if(!active){map?.close();return}
- pageKey=['nyheder','raavarer','signaler'].includes(section)?section:'overblik'
+ pageKey=['nyheder','raavarer','signaler','kildestatus'].includes(section)?section:'overblik'
  for(const b of document.querySelectorAll('[data-world]')){
    if(b.dataset.world===pageKey)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')
  }
- const home=pageKey==='overblik',signals=pageKey==='signaler'
+ const home=pageKey==='overblik',signals=pageKey==='signaler',sources=pageKey==='kildestatus'
  $('#worldDate').textContent='Dataudtræk: '+format(Number(document.querySelector('meta[name=atlas-snapshot]').content),{dateStyle:'long',timeStyle:'short'})+' · dansk tid'
- $('#worldRefresh').hidden=!home&&signals
- $('#layers').hidden=$('#worldBoard').hidden=!home;$('#worldData').hidden=signals;$('#signalPage').hidden=!signals
+ $('#worldRefresh').hidden=signals||sources
+ $('#layers').hidden=$('#worldBoard').hidden=!home;$('#worldData').hidden=signals||sources;$('#signalPage').hidden=!signals
+ $('#sourceStatus').hidden=!sources
+ if(sources)showSourceStatus(location.hash.split('/')[2])
  $('#worldData').classList.toggle('w-full',!home)
  $('#worldNews').hidden=pageKey==='raavarer';$('#worldRaw').hidden=pageKey==='nyheder'
  $('#newsTools').hidden=$('#rawTools').hidden=home
@@ -272,7 +275,7 @@ window.switchWorld=(on,section)=>{
    atlas.activate(section,map,data)
    clockBoard()
  }else map?.close()
- if(!signals){
+ if(!signals&&!sources){
    paint()
    if(Date.now()-lastRead>minute)reload()
  }

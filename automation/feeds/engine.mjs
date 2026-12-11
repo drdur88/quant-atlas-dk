@@ -5,8 +5,10 @@ import {macro} from './macro.mjs'
 import {fund} from './fund.mjs'
 import {alt} from './alt.mjs'
 import {derivs} from './derivs.mjs'
+import {newMarkets} from './new-markets.mjs'
+import {newResearch} from './new-research.mjs'
 import {excel} from './excel.mjs'
-const registry={...cryptoFeeds,...macro,...alt,...fund,...derivs}
+const registry={...cryptoFeeds,...macro,...alt,...fund,...derivs,...newMarkets,...newResearch}
 export const all=Object.entries(registry).map(([id,s])=>({id:Number(id),...s}))
 function csv(text,sep=','){
  const rows=[],s=text.replace(/^\uFEFF/,'');let row=[],field='',quoted=false;
@@ -76,7 +78,8 @@ function view(s,r,env,now){
  let insight=analyze(points,now,s,r?.error);
  if(status==='ok'&&insight.state==='stale')status='stale';
  if(status==='ok'&&r.due+Math.max(freshDelay(s)*1.5,3600000)<now){status='stale';insight={state:'stale'}}
- return {id:s.id,label:s.label,unit:s.unit,kind:s.kind,ttl:s.ttl,maxAge:s.maxAge,status,reason:mode==='key'?'Kræver '+s.secret+' hos udbyderen. Adgangen konfigureres som en serverhemmelighed.':mode==='manual'?s.reason:r?.error||null,secret:s.secret||null,points,attempted:r?.attempted,success:r?.success,due:mode?null:needsRepair(s.id,r)?0:r?.due||0,insight}
+ return {id:s.id,label:s.label,unit:s.unit,kind:s.kind,ttl:s.ttl,maxAge:s.maxAge,status,reason:mode==='key'?'Kræver '+s.secret+' hos udbyderen. Adgangen konfigureres som en serverhemmelighed.':mode==='manual'?s.reason:r?.error||null,secret:s.secret||null,points,attempted:r?.attempted,success:r?.success,due:mode?null:needsRepair(s.id,r)?0:r?.due||0,insight,
+  attribution:s.attribution,sourceUrl:s.sourceUrl,licenseUrl:s.licenseUrl,seriesType:s.seriesType}
 }
 export async function overview(env){
  const rows=await load(env.DB),now=Date.now();return {now,feeds:all.map(s=>view(s,rows.get(s.id),env,now))}

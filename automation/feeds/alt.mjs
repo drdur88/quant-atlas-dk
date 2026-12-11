@@ -122,7 +122,6 @@ export const alt={
   72:{label:'Saudi-Arabiens råolieproduktion',unit:'1.000 tønder/dag',ttl:1440,maxAge:130,run:jodi},
   73:{label:'Borerigge uden for USA og Canada',unit:'rigge',ttl:1440,maxAge:85,run:rigs},
   74:{label:'Guld · månedsgennemsnit',unit:'USD/troy ounce',ttl:1440,maxAge:85,run:pink},
-  75:{reason:'USGS udgiver én fil pr. mineral og årgang. Der mangler en stabil kobling fra 2026-udgivelsen til mineralernes individuelle CSV-filer.'},
   78:{label:'Geopolitisk risiko · GPR',unit:'indeks',ttl:1440,maxAge:80,run:async({get,excel})=>{
     const rows=excel(await get('https://www.matteoiacoviello.com/gpr_files/data_gpr_export.xls',bin));
     const header=rows.find(r=>field(r,'GPR')!==-1&&field(r,'month')!==-1);if(!header)return [];
@@ -137,8 +136,6 @@ export const alt={
     const d=parse(await get(q('https://www.ncei.noaa.gov/access/services/data/v1',{dataset:'daily-summaries',stations:'USW00094728',dataTypes:'TMAX',startDate:ago(95),endDate:ago(1),units:'metric',format:'json'})));
     return last(d.map(r=>[r.DATE,n(r.TMAX)]));
   }},
-  84:{reason:'ECMWF udgiver globale prognoser som GRIB2. Punktudtræk kræver en separat GRIB-dekoder og valg af modelkørsel.'},
-  85:{reason:'ERA5 kræver en Copernicus-konto, godkendte datavilkår og en asynkron download fra Climate Data Store.'},
   86:{label:'Sentinel-2 · skydække på billeder ved Rotterdam',unit:'%',ttl:360,maxAge:14,run:async({get})=>{
     const d=parse(await get(q('https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-l2a/items',{bbox:'4.04,51.92,4.05,51.93',datetime:ago(90)+'T00:00:00Z/..',limit:80})));
     return last(d.features.map(({properties:p})=>[p.datetime||p.start_datetime,n(p['eo:cloud_cover'])]).filter(([,v])=>v>=0&&v<=100));

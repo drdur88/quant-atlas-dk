@@ -14,6 +14,7 @@
   ['Verdensnyheder','marked/nyheder','file','nyheder politik økonomi energi'],
   ['Råvarehandel','marked/raavarer','layers','kontrakter guld wti råolie kobber hvede volumen futures råvarer'],
   ['Kurser og signaler','marked/signaler','pulse','udsving bitcoin live målinger z score krypto datafejl'],
+  ['Kildestatus','marked/kildestatus','list','kilder automatisk måling observation nøgle adgang opdatering'],
   ['Strategitest','lab','chart','quant lab backtest momentum ridge trend strategi simulation'],
   ['Portefølje','lab/portefolje','layers','quant lab aktiver vægte risiko'],
   ['Markedsregimer','lab/regimer','pulse','quant lab anomalier afvigelser volatilitet'],

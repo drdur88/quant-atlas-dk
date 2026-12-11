@@ -139,12 +139,20 @@ function marketPaint(){
  if(wasMarket)($('#feedTable [data-market="'+wasMarket+'"]')||$('.mtabs .chosen')).focus({preventScroll:true})
 }
 function exportSeries(rows){
- const cells=[['Kilde','Måling','Tidspunkt UTC','Værdi','Enhed','Signalstatus','Seneste z-score','Kilde-URL']];
- for(const r of rows)for(let [t,v] of r.points)cells.push([data[r.id][0],r.label,new Date(t).toISOString(),String(v).replace('.',','),r.unit,r.status,r.points.at(-1)[0]===t&&Number.isFinite(r.insight.z)?String(r.insight.z).replace('.',','):'',data[r.id][7]]);
+ const cells=[['Kilde','Måling','Tidspunkt UTC','Værdi','Enhed','Signalstatus','Seneste z-score','Kilde-URL','Kildeangivelse','Brugsvilkår']];
+ for(const r of rows)for(let [t,v] of r.points)cells.push([data[r.id][0],r.label,new Date(t).toISOString(),String(v).replace('.',','),r.unit,r.status,r.points.at(-1)[0]===t&&Number.isFinite(r.insight.z)?String(r.insight.z).replace('.',','):'',r.sourceUrl||data[r.id][7],r.attribution||'',r.licenseUrl||'']);
  let csv=cells.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n');
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='QuantAtlas-maalinger.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 function openWhenReady(id){detailPending=id;if(feedBy(id)){detailPending=null;feedDetail(id)}else if(!inFlight)refreshMarket()}
+function sourceAddress(feed,id){
+ return /^https:\/\//i.test(feed?.sourceUrl)?feed.sourceUrl:data[id][7]
+}
+function sourceCredits(feed){
+ const credit=feed?.attribution?'<small>'+esc(feed.attribution)+'</small>':'';
+ const licence=/^https:\/\//i.test(feed?.licenseUrl)?'<small><a target="_blank" rel="noopener noreferrer" href="'+esc(feed.licenseUrl)+'">Brugsvilkår</a></small>':'';
+ return credit+licence
+}
 function feedDetail(id){
  const r=feedBy(id);if(!r)return;
  const d=data[id],p=r.points,last=p.at(-1),a=r.insight;
@@ -154,8 +162,9 @@ function feedDetail(id){
  const period=r.ttl>=1440?(r.ttl/1440)+' døgn':r.ttl>=60?(r.ttl/60)+' t.':r.ttl+' min.';
  show(title+'<div class="signalHead"><div class="bigPrice">'+(last?numberFmt(last[1],4)+' <span class="unitText">'+esc(r.unit)+'</span>':'Ingen måling')+'</div>'+flag(r)+'</div>'+
  (last?'<div class="mPlot">'+chart(p,true)+'<div class="mFoot"><span>'+observation(r,p[0][0])+'</span><span>'+observation(r,last[0])+'</span></div></div>':'')+
+ (r.attribution?'<p class="sub">'+esc(r.attribution)+(r.licenseUrl?' <a href="'+esc(r.licenseUrl)+'" target="_blank" rel="noopener noreferrer">Brugsvilkår</a>':'')+'</p>':'')+
  '<p class="statusNote">'+esc(why)+'</p>'+(r.kind==='close'?'<p class="sub">Denne graf og z-score bruger afsluttede timer. Kurskortet viser et selvstændigt signal fra løbende handler.</p>':'')+
- '<dl>'+[['Z-score',numberFmt(a.z,2)],['Snit af de foregående 20',numberFmt(a.mean,4)],['Observationer',p.length],['Kildens kontrolinterval',r.ttl?period:'Manuel'],['Senest forsøgt',when(r.attempted,true)],['Senest hentet',when(r.success,true)]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl><div class="tip"><h3>Til din analyse</h3><p>'+esc(d[9])+'</p></div><div class="detailbuttons"><a class="primary" target="_blank" rel="noopener noreferrer" href="'+esc(d[7])+'">Åbn datakilde</a>'+(last?'<button class="outlined" id="getPoints">'+ic('download')+'Hent CSV</button>':'')+signalSaveButton(id)+'<button class="outlined" id="mInfo">Kildeinfo</button></div>');
+ '<dl>'+[['Z-score',numberFmt(a.z,2)],['Snit af de foregående 20',numberFmt(a.mean,4)],['Observationer',p.length],['Kildens kontrolinterval',r.ttl?period:'Manuel'],['Senest forsøgt',when(r.attempted,true)],['Senest hentet',when(r.success,true)]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl><div class="tip"><h3>Til din analyse</h3><p>'+esc(d[9])+'</p></div><div class="detailbuttons"><a class="primary" target="_blank" rel="noopener noreferrer" href="'+esc(r.sourceUrl||d[7])+'">Åbn datakilde</a>'+(last?'<button class="outlined" id="getPoints">'+ic('download')+'Hent CSV</button>':'')+signalSaveButton(id)+'<button class="outlined" id="mInfo">Kildeinfo</button></div>');
  if(window.labEligible?.(r)){
   const link=document.createElement('a');link.className='outlined';link.href='#lab/'+id;link.textContent='Test i Quant Lab';link.onclick=()=>modal.close();$('#inner .detailbuttons').prepend(link)
  }
@@ -169,6 +178,7 @@ async function readStatus(){
  const rank=s=>({ok:0,pending:1,stale:2,error:3,key:4,manual:5}[s.status]??6);
  feedRows.sort((a,b)=>rank(a)-rank(b)||Number(Number.isFinite(b.insight.z))-Number(Number.isFinite(a.insight.z))||a.id-b.id);
  if(detailPending!==null&&feedBy(detailPending)){let i=detailPending;detailPending=null;feedDetail(i)}
+ return json.now;
 }
 async function refreshMarket(user=false){
  if(inFlight)return;inFlight=true;$('#sync').disabled=true;
@@ -194,7 +204,7 @@ $('.mtabs').setAttribute('role','group');
 $('.mtabs').setAttribute('aria-label','Filtrér datakilder efter status');
 $('.mtabs').innerHTML=panelFilters.map(([id,label])=>'<button data-mode="'+id+'" aria-controls="feedTable">'+label+' <b>–</b></button>').join('');
 $('#mcat').insertAdjacentHTML('afterend','<select id="signalOrder" aria-label="Sortér målinger"><option value="default">Standardrækkefølge</option><option value="z">Største udsving først</option><option value="recent">Nyeste måling først</option><option value="name">Kildenavn A–Å</option></select>');
-$('.mTools').insertAdjacentHTML('afterend','<div class="signalContext"><span id="signalCount" role="status"></span><button id="signalReset" data-signal-reset hidden>Nulstil</button><span class="signalKey">Udsving i forhold til de 20 foregående målinger <b class="flag high">Høj ≥ +2</b><b class="flag low">Lav ≤ −2</b></span></div>');
+$('#signalPage .mTools').insertAdjacentHTML('afterend','<div class="signalContext"><span id="signalCount" role="status"></span><button id="signalReset" data-signal-reset hidden>Nulstil</button><span class="signalKey">Udsving i forhold til de 20 foregående målinger <b class="flag high">Høj ≥ +2</b><b class="flag low">Lav ≤ −2</b></span></div>');
 $('#signalPage .mHero h1').textContent='Kryptokurser';
 $('#mNote').textContent='Live viser handler fra de seneste 45 sekunder. Ellers ser du seneste tilgængelige timelukning.';
 try{

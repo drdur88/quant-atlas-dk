@@ -129,3 +129,39 @@
  #signalPage .mRow .signalZ,#signalPage .mRow .num{padding-left:0}
  #signalPage .priceLine svg{display:none}
 }
+
+#sourceStatus .mTitle { justify-content:space-between; margin-bottom:18px }
+#sourceStatus .mTools { display:flex; flex-wrap:wrap; gap:10px }
+#sourceStatus .queryMarket { flex:1 1 260px; max-width:32rem }
+#sourceStatus select { background:white; border:1px solid var(--line); border-radius:8px; color:var(--ink); padding:0 12px; min-height:42px; font:inherit }
+#sourceStatus [role=status] { font-size:.88rem; color:var(--muted); margin:0 0 10px }
+.sourceScroll { background:white; border:1px solid var(--line); border-radius:10px; overflow-x:auto }
+#sourceStatus table { border-collapse:collapse; text-align:left; width:100%; min-width:730px }
+#sourceStatus th, #sourceStatus td { padding:13px 15px; border-bottom:1px solid var(--line); vertical-align:top; font-size:.92rem }
+#sourceStatus thead th { background:#f0f4f6; color:#47566a; font-size:.8rem; font-weight:600 }
+#sourceStatus tbody th { width:27%; font-weight:600 }
+#sourceStatus tbody td:first-of-type { width:22% }
+#sourceStatus tbody tr:last-child > * { border-bottom:0 }
+#sourceStatus small { display:block; font-size:.8rem; font-weight:400; color:var(--muted); line-height:1.45; margin-top:4px; overflow-wrap:anywhere }
+#sourceStatus .sourceNumber { font-variant-numeric:tabular-nums }
+#sourceStatus a, .sourceOpener { color:var(--green) }
+.sourceOpener { text-align:left; font:inherit; padding:0 }
+#sourceStatus a:hover, .sourceOpener:hover { text-decoration:underline }
+.sourceState { white-space:nowrap; font-size:.85rem; color:#465363 }
+.sourceState::before { content:""; display:inline-block; width:.5rem; height:.5rem; border-radius:50%; margin-right:.45rem; background:#82909f }
+.sourceState[data-state=ok]::before { background:#087c68 }
+.sourceState[data-state=error]::before { background:#ad4155 }
+.sourceState[data-state=stale]::before, .sourceState[data-state=key]::before { background:#ae7126 }
+@media(max-width:600px) {
+  #sourceStatus .queryMarket { flex:1 1 100%; max-width:none }
+  #sourceStatus select { width:100% }
+  #sourceStatus th, #sourceStatus td { padding:11px 12px }
+}
+
+#sourceStatus .sourceKind { color:#43556a; font-weight:600 }
+@media(max-width:650px) {
+  #worldTop .world-tabs { flex-wrap:wrap; gap:0 18px }
+  #worldTop .world-tabs a { height:38px; display:inline-flex; align-items:center }
+}
+.sourceCredits:not(:empty) { display:flex; flex-wrap:wrap; gap:.3rem 1rem; margin:.8rem 0; color:var(--muted) }
+.sourceCredits a { color:var(--green); text-decoration:underline }

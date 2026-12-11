@@ -156,7 +156,23 @@ export const fund={
   }
   throw Error('QMJ-kolonne ikke fundet');
  }},
- 65:{reason:'Vælg en region, faktor og vægtning hos JKP. Den konkrete fil vælges i udbyderens dynamiske downloadmenu og er ikke tilsluttet her.'},
+ 65:{label:'USA · månedligt afkast af book-to-market-faktoren (JKP)',unit:'%',ttl:10080,maxAge:550,
+  attribution:'Jensen, Kelly og Pedersen (2023), Is There a Replication Crisis in Finance? USA, be_me, vw_cap. Afkast omregnet til procent. CC BY-NC 4.0.',
+  sourceUrl:'https://jkpfactors.com/data',licenseUrl:'https://creativecommons.org/licenses/by-nc/4.0/',
+  run:async({get,unzip,csv})=>{
+   const base='[usa]_[be_me]_[monthly]_[vw_cap]';
+   const archive=await get('https://data.jkpfactors.com/public/'+encodeURIComponent(base)+'.zip',{binary:true});
+   const bytes=unzip(archive)[base+'.csv'];
+   if(!bytes)throw Error('JKP CSV mangler');
+   const [header,...rows]=csv(new TextDecoder().decode(bytes));
+   const fields=['location','name','freq','weighting','date','ret'].map(name=>header.indexOf(name));
+   if(fields.includes(-1))throw Error('Ukendt JKP-format');
+   return rows.flatMap(row=>{
+    const [country,name,freq,weight,date,value]=fields.map(i=>row[i]);
+    if(country!=='usa'||name!=='be_me'||freq!=='monthly'||weight!=='vw_cap'||!filled(value))return [];
+    return [[date,Number(value)*100]];
+   });
+  }},
  66:{label:'Open Source Asset Pricing · book-to-market, USA',unit:'%',ttl:10080,maxAge:450,run:async({get})=>{
   // Official Chen & Zimmermann dataset, long_short_returns config. Use the HF row viewer to avoid copying the full release.
   const url='https://datasets-server.huggingface.co/rows?dataset=OpenSourceAP%2FCrossSection&config=long_short_returns&split=train';
