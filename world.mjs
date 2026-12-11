@@ -1,8 +1,8 @@
-import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs'
+import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=2'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=9'
-import {showSourceStatus} from './source-status.mjs'
-import {layers,layerPoints,risks} from './layers.mjs?v=9'
+import {earth} from './earth.mjs?v=24'
+import {showSourceStatus} from './source-status.mjs?v=3'
+import {layers,layerPoints,risks} from './layers.mjs?v=25'
 const atlas=layers()
 const $=s=>document.querySelector(s)
 const dk='Europe/Copenhagen',minute=60000
@@ -29,6 +29,7 @@ window.mapPoints=()=>[
  ...exchanges.map(a=>({id:a.id,name:a.city+' · '+(marketNames[a.id]||a.id),layer:'Børser',tags:[a.id,a.name,a.region,a.zone].join(' '),hash:'#marked'})),
  ...layerPoints(data)
 ]
+window.radarWorld=async(force=false)=>{if(force||!data||Date.now()-lastRead>minute)await read();return data}
 window.loadMapIndex=async()=>{if(!data)await read().catch(()=>{});return window.mapPoints()}
 function closeSearch(focus=false){
  finder.hidden=true;trigger.setAttribute('aria-expanded','false')
@@ -102,6 +103,7 @@ function showVenue(id,grouped=false){
  <p class="venue-detail">${nameState[a.state]}${a.holiday?' · Børshelligdag':''} · ${nextChange(a)} dansk tid</p>
  <dl><div><dt>Lokalt nu</dt><dd>${date(Date.now(),a.zone)} ${clock(Date.now(),a.zone)}</dd></div><div><dt>Handelstid lokalt</dt><dd>${a.hours}</dd></div><div><dt>Næste skift lokalt</dt><dd>${date(a.next,a.zone)} ${clock(a.next,a.zone)}</dd></div><div><dt>Tidszone</dt><dd>${a.zone}</dd></div></dl>
  <div class="detailbuttons">${external(a.url,'Børsens hjemmeside')}</div>`).join('')}
+ <div class="exploreVenue">${['XCSE','XSTO','XHEL','XOSL'].includes(target.id)?'<a href="#samlinger/4">Nordiske markeder</a>':'<a href="#samlinger/1">Ordrebøger</a>'}<a href="#viden/likviditet">Likviditet</a><a href="#marked/signaler">Kurser og signaler</a></div>
  <p class="sub">${target.estimated?'Estimeret ud fra de sædvanlige åbningstider. ':''}Planlagt aktiehandel. Gældende åbningstider kan afvige ved ekstraordinære lukninger.</p>`)
  placeTools(target,"exchange")
 }
@@ -118,7 +120,7 @@ function clockBoard(){
  const prev=document.activeElement?.dataset.venue
  const top=rows.scrollTop
  rows.innerHTML=filtered.map(a=>`<button class="venue-row" data-venue="${a.id}" title="${a.name}">
-    <span class="country-flag" aria-hidden="true">${flags[a.id]}</span>
+    <span class="country-flag" aria-hidden="true">${Array.from(flags[a.id]||'',c=>String.fromCharCode(c.codePointAt(0)-127397)).join('')}</span>
     <span class="venue-city">${a.city}<small>${marketNames[a.id]||a.id} · ${clock(now,a.zone)} lokalt</small></span>
     <span class="venue-state ${a.state}">${nameState[a.state]}${a.estimated?'*':''}<small>${nextChange(a)}</small></span><span class="venue-chevron">›</span></button>`).join('')||'<p class="venue-none">Ingen åbne børser i dette udvalg. <button class="mapReset" data-all>Vis alle åbningstider</button></p>'
  rows.scrollTop=top
@@ -249,7 +251,7 @@ async function reload(manual=false){
    if(manual)toast('Kunne ikke gennemføre opdateringen')
  }finally{pending=false;$('#worldRefresh').disabled=false;$('#worldRefresh').removeAttribute('aria-busy')}
 }
-$('#worldRefresh').onclick=()=>reload(true)
+$('#worldRefresh').onclick=()=>{reload(true);window.refreshPulse?.()}
 window.switchWorld=(on,section)=>{
  closeSearch();active=on
  atlas.stop();if(!active){map?.close();return}
@@ -262,7 +264,7 @@ window.switchWorld=(on,section)=>{
  $('#worldRefresh').hidden=signals||sources
  $('#layers').hidden=$('#worldBoard').hidden=!home;$('#worldData').hidden=signals||sources;$('#signalPage').hidden=!signals
  $('#sourceStatus').hidden=!sources
- if(sources)showSourceStatus(location.hash.split('/')[2])
+ if(sources)showSourceStatus(location.hash.split('/')[2]??'')
  $('#worldData').classList.toggle('w-full',!home)
  $('#worldNews').hidden=pageKey==='raavarer';$('#worldRaw').hidden=pageKey==='nyheder'
  $('#newsTools').hidden=$('#rawTools').hidden=home
@@ -271,6 +273,7 @@ window.switchWorld=(on,section)=>{
     map=earth($('#earth'),(id,g)=>atlas.enabled()?atlas.open(id):showVenue(id,g))
     setupModes(map,()=>{atlas.stop();atlas.render(data);clockBoard();highlights(data,risks);hint()})
    }
+   map.resume()
    hint()
    atlas.activate(section,map,data)
    clockBoard()
@@ -284,7 +287,7 @@ function hint(){
  const el=$('#signalHint')
  el.hidden=modeNow()!=='intel'
  const k=location.hash.split('/')[1]
- el.textContent=({centralbanker:'Større ringe viser nyere rentebeslutninger.',geopolitik:'Større ringe viser flere omtaler de seneste 72 timer.',skibsruter:'Ringstørrelsen viser ændringen i antal passager.',forsyning:'Ringstørrelsen viser ændringen i havneimport.',energi:'Større ringe viser større lagerændringer.'})[k]||'Tid til næste åbning, pause eller lukning. Større ringe viser kortere tid.'
+ el.textContent=({afvigelser:'Større ringe viser en højere afvigelsesscore.',centralbanker:'Større ringe viser nyere rentebeslutninger.',geopolitik:'Større ringe viser flere omtaler de seneste 72 timer.',skibsruter:'Ringstørrelsen viser ændringen i antal passager.',forsyning:'Ringstørrelsen viser ændringen i havneimport.',energi:'Større ringe viser større lagerændringer.'})[k]||'Tid til næste åbning, pause eller lukning. Større ringe viser kortere tid.'
 }
 function tick(){
  if(!active||document.hidden)return

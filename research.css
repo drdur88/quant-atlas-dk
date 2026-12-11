@@ -166,3 +166,22 @@
  #research .r-settings p{font-size:.875rem}
  #eventJump button{font-size:.79rem;padding:8px 4px;overflow-wrap:anywhere}
 }
+.p-weights .lab-path{grid-column:1/-1}
+#research .res-table thead th:first-child{z-index:2}
+#research .res-table tbody tr:has([aria-current]) td:first-child{background:#e5f7f2}
+#research .p-risk .res-line{gap:6px}
+#research .res-grid .res-line strong{white-space:nowrap}
+#research .r-settings p{margin-top:0}
+@media(max-width:680px){
+ #research .res-table button{min-height:40px}
+ #research .res-time button{flex-shrink:0}
+ #research .x-row>span:first-child{overflow-wrap:anywhere}
+ #research .x-row>span:nth-child(2){white-space:nowrap}
+ #research .res-grid .res-line strong{white-space:normal}
+ #research .settings select{font-size:1rem}
+}
+@media(max-width:410px){
+ #research .x-settings label:nth-child(2){grid-column:1/-1}
+ #research .x-settings label:nth-child(3){grid-column:1/-1}
+ #research .settings:not(.x-settings) label:not(:first-child) select{font-size:.875rem}
+}

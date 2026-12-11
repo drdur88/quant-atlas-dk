@@ -1,0 +1,26 @@
+/* Keep private journal controls separate from the shared market filters. */
+.jr-filters,.jr-restore{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.jr-filters{margin-top:16px}
+.jr-filters button{
+  min-height:36px;border:1px solid #d5e0e8;background:#f8fafc;color:#35546d;
+  padding:7px 10px;font-size:.81rem;font-weight:550;border-radius:8px
+}
+.jr-filters button[aria-pressed=true]{border-color:#066d62;background:#066d62;color:white}
+.jr-filters button:not(:disabled):hover{background:#d7f4ed;color:#044a42;border-color:#066d62}
+.jr-restore{
+  border:1px solid #b2d5ce;background:#eef9f7;color:#184943;padding:15px 18px;
+  gap:14px;justify-content:space-between;margin-bottom:16px;border-radius:12px
+}
+.jr-restore [data-preview]{font-size:.875rem;flex:1 1 270px;line-height:1.55;overflow-wrap:anywhere}
+.jr-result{margin-top:8px;background:#eff5fa;padding:12px 14px;border-radius:9px;line-height:1.5;color:#20435d}
+.jr-result.done{background:#e5f7f1;color:#075b50}
+.jr-result.missing{background:#fff4da;color:#74470d}
+.jr-result small{color:inherit}
+.rd-entry h3{margin-top:5px}
+.rd-log [data-feedback]:empty{display:none}
+.rd-log [data-entries]>.rd-entry:first-of-type{padding-top:20px}
+.rd-log [data-entries]>.rd-entry:last-of-type{padding-bottom:0}
+@media(max-width:500px){
+  .jr-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .jr-filters button{font-size:.77rem;padding:6px;min-height:40px}
+}

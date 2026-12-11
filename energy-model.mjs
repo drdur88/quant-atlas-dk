@@ -1,4 +1,15 @@
 export const day=86400000
+
+// Keep the primary timeline intact, including timestamps without a peer.
+// The two columns always have the same unit, cadence and market basis.
+export function alignSeries(a,points,b){
+ if(!b||a.id===b.id||a.parts||b.parts||a.group!==b.group||
+   a.unit!==b.unit||a.intervalMs!==b.intervalMs)return null
+ const peer=new Map(b.points)
+ const rows=points.map(([t,v])=>[t,v,peer.get(t)??null])
+ return rows.some(row=>Number.isFinite(row[2]))?rows:null
+}
+
 export function spread(a,b,id,name){
  if(!a||!b||a.unit!==b.unit||a.intervalMs!==b.intervalMs)return
  const right=new Map(b.points)

@@ -1,0 +1,131 @@
+{
+  "managers": [
+    {
+      "id": "berkshire",
+      "name": "Berkshire Hathaway",
+      "cik": "0001067983",
+      "profile": "Warren Buffett",
+      "reports": [
+        {
+          "period": "2026-06-30",
+          "filed": "2026-08-14",
+          "accession": "0001193125-26-352200",
+          "entries": 89,
+          "total": 299253556246,
+          "positions": [
+            {"cusip":"037833100","name":"APPLE INC","kind":"COM","shares":227917808,"value":65950296923},
+            {"cusip":"025816109","name":"AMERICAN EXPRESS CO","kind":"COM","shares":151610700,"value":51282319275},
+            {"cusip":"191216100","name":"COCA COLA CO","kind":"COM","shares":400000000,"value":32508000000},
+            {"cusip":"02079K305","name":"ALPHABET INC","kind":"CAP STK CL A","shares":78791167,"value":28157599351},
+            {"cusip":"060505104","name":"BANK OF AMER CORP","kind":"COM","shares":483394015,"value":27543790975},
+            {"cusip":"166764100","name":"CHEVRON CORPORATION","kind":"COM","shares":84375856,"value":13986141890},
+            {"cusip":"674599105","name":"OCCIDENTAL PETE CORP","kind":"COM","shares":264941431,"value":12868205304},
+            {"cusip":"H1467J104","name":"CHUBB LIMITED","kind":"COM","shares":34249183,"value":11670066615},
+            {"cusip":"615369105","name":"MOODYS CORP","kind":"COM","shares":24669778,"value":11173435852},
+            {"cusip":"02079K107","name":"ALPHABET INC","kind":"CAP STK CL C","shares":27188433,"value":9606489032},
+            {"cusip":"500754106","name":"KRAFT HEINZ CO","kind":"COM","shares":325634818,"value":7691494401},
+            {"cusip":"23918K108","name":"DAVITA INC","kind":"COM","shares":28880209,"value":6425268898},
+            {"cusip":"247361702","name":"DELTA AIR LINES INC","kind":"COM NEW","shares":57320000,"value":5368591200},
+            {"cusip":"829933100","name":"SIRIUSXM HOLDINGS INC","kind":"COMMON STOCK","shares":124807117,"value":3686802237},
+            {"cusip":"92343E102","name":"VERISIGN INC","kind":"COM","shares":8989880,"value":2261494212},
+            {"cusip":"501044101","name":"KROGER CO","kind":"COM","shares":39000000,"value":2165670000},
+            {"cusip":"02005N100","name":"ALLY FINL INC","kind":"COM","shares":27000000,"value":1240650000},
+            {"cusip":"526057104","name":"LENNAR CORP","kind":"CL A","shares":13111741,"value":1186481443},
+            {"cusip":"530909308","name":"LIBERTY LIVE HOLDINGS INC","kind":"COM SHS SER C","shares":10587143,"value":1118425787},
+            {"cusip":"650111107","name":"NEW YORK TIMES CO MTN BE","kind":"CL A","shares":15700000,"value":1098686000},
+            {"cusip":"14040H105","name":"CAPITAL ONE FINL CORP","kind":"COM","shares":3000000,"value":601860000},
+            {"cusip":"530909100","name":"LIBERTY LIVE HOLDINGS INC","kind":"COM SER A","shares":4986588,"value":504941901},
+            {"cusip":"546347105","name":"LOUISIANA PAC CORP","kind":"COM","shares":5664793,"value":445592617},
+            {"cusip":"670346105","name":"NUCOR CORP","kind":"COM","shares":1857752,"value":413814258},
+            {"cusip":"55616P104","name":"MACYS INC","kind":"COM","shares":7347426,"value":173031882},
+            {"cusip":"62944T105","name":"NVR INC","kind":"COM","shares":11112,"value":75710501},
+            {"cusip":"526057302","name":"LENNAR CORP","kind":"CL B","shares":298117,"value":26445959},
+            {"cusip":"47233W109","name":"JEFFERIES FINANCIAL GROUP IN","kind":"COM","shares":433558,"value":21669229},
+            {"cusip":"23331A109","name":"D R HORTON INC","kind":"COM","shares":3564,"value":580504}
+          ]
+        },
+        {
+          "period": "2026-09-30",
+          "filed": "2026-11-16",
+          "accession": "0001193125-26-463399",
+          "entries": 89,
+          "total": 304196581325,
+          "positions": [
+            {"cusip":"037833100","name":"APPLE INC","kind":"COM","shares":227917808,"value":75901188420},
+            {"cusip":"025816109","name":"AMERICAN EXPRESS CO","kind":"COM","shares":151610700,"value":46104813870},
+            {"cusip":"191216100","name":"COCA COLA CO","kind":"COM","shares":400000000,"value":34432000000},
+            {"cusip":"02079K305","name":"ALPHABET INC","kind":"CAP STK CL A","shares":78791167,"value":27110464741},
+            {"cusip":"060505104","name":"BANK OF AMER CORP","kind":"COM","shares":455860908,"value":24812509222},
+            {"cusip":"166764100","name":"CHEVRON CORPORATION","kind":"COM","shares":84375856,"value":17230393553},
+            {"cusip":"674599105","name":"OCCIDENTAL PETE CORP","kind":"COM","shares":264941431,"value":14656559963},
+            {"cusip":"615369105","name":"MOODYS CORP","kind":"COM","shares":24669778,"value":11203286284},
+            {"cusip":"H1467J104","name":"CHUBB LIMITED","kind":"COM","shares":34249183,"value":11139546771},
+            {"cusip":"02079K107","name":"ALPHABET INC","kind":"CAP STK CL C","shares":27188433,"value":9264186660},
+            {"cusip":"500754106","name":"KRAFT HEINZ CO","kind":"COM","shares":325634818,"value":7398423065},
+            {"cusip":"247361702","name":"DELTA AIR LINES INC","kind":"COM NEW","shares":64450000,"value":5378997000},
+            {"cusip":"23918K108","name":"DAVITA INC","kind":"COM","shares":28697229,"value":5019719296},
+            {"cusip":"829933100","name":"SIRIUSXM HOLDINGS INC","kind":"COMMON STOCK","shares":124807117,"value":3230008188},
+            {"cusip":"526057104","name":"LENNAR CORP","kind":"CL A","shares":26034436,"value":2124149633},
+            {"cusip":"501044101","name":"KROGER CO","kind":"COM","shares":35000000,"value":2051700000},
+            {"cusip":"92343E102","name":"VERISIGN INC","kind":"COM","shares":5922136,"value":1670101573},
+            {"cusip":"530909308","name":"LIBERTY LIVE HOLDINGS INC","kind":"COM SHS SER C","shares":10587143,"value":1029599657},
+            {"cusip":"02005N100","name":"ALLY FINL INC","kind":"COM","shares":27000000,"value":1015740001},
+            {"cusip":"650111107","name":"NEW YORK TIMES CO MTN BE","kind":"CL A","shares":15700000,"value":1000090000},
+            {"cusip":"T19377109","name":"BENDING SPOONS SPA","kind":"COM SHS","shares":20689655,"value":689379305},
+            {"cusip":"530909100","name":"LIBERTY LIVE HOLDINGS INC","kind":"COM SER A","shares":4986588,"value":471930689},
+            {"cusip":"670346105","name":"NUCOR CORP","kind":"COM","shares":1580776,"value":369506390},
+            {"cusip":"546347105","name":"LOUISIANA PAC CORP","kind":"COM","shares":5664793,"value":365662388},
+            {"cusip":"14040H105","name":"CAPITAL ONE FINL CORP","kind":"COM","shares":1150000,"value":222030500},
+            {"cusip":"55616P104","name":"MACYS INC","kind":"COM","shares":7538800,"value":171658476},
+            {"cusip":"62944T105","name":"NVR INC","kind":"COM","shares":11112,"value":68387582},
+            {"cusip":"526057302","name":"LENNAR CORP","kind":"CL B","shares":553000,"value":44234470},
+            {"cusip":"47233W109","name":"JEFFERIES FINANCIAL GROUP IN","kind":"COM","shares":433558,"value":19826607},
+            {"cusip":"23331A109","name":"D R HORTON INC","kind":"COM","shares":3564,"value":487021}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "himalaya",
+      "name": "Himalaya Capital",
+      "cik": "0001709323",
+      "profile": "Li Lu",
+      "reports": [
+        {
+          "period": "2026-06-30",
+          "filed": "2026-08-14",
+          "accession": "0002043585-26-000022",
+          "entries": 8,
+          "total": 3702921098,
+          "positions": [
+            {"cusip":"02079K305","name":"ALPHABET INC","kind":"CAP STK CL A","shares":2543300,"value":908899121},
+            {"cusip":"02079K107","name":"ALPHABET INC","kind":"CAP STK CL C","shares":2451300,"value":866117829},
+            {"cusip":"722304102","name":"PDD HOLDINGS INC","kind":"SPON ADS","shares":10761119,"value":820858157},
+            {"cusip":"084670702","name":"BERKSHIRE HATHAWAY INC DEL","kind":"CL B NEW","shares":1108318,"value":554591244},
+            {"cusip":"27579R104","name":"EAST WEST BANCORP INC","kind":"COM","shares":2776351,"value":358399151},
+            {"cusip":"227046109","name":"CROCS INC","kind":"COM","shares":887093,"value":107018900},
+            {"cusip":"88034P109","name":"TENCENT MUSIC ENTERTAINM","kind":"SPON ADS","shares":6590836,"value":55033481},
+            {"cusip":"037833100","name":"APPLE INC","kind":"COM","shares":110600,"value":32003216}
+          ]
+        },
+        {
+          "period": "2026-09-30",
+          "filed": "2026-11-16",
+          "accession": "0002043585-26-000030",
+          "entries": 8,
+          "total": 3781431260,
+          "positions": [
+            {"cusip":"722304102","name":"PDD HOLDINGS INC","kind":"SPON ADS","shares":11761119,"value":916661615},
+            {"cusip":"02079K305","name":"ALPHABET INC","kind":"CAP STK CL A","shares":2543300,"value":875098664},
+            {"cusip":"02079K107","name":"ALPHABET INC","kind":"CAP STK CL C","shares":2451300,"value":835255962},
+            {"cusip":"084670702","name":"BERKSHIRE HATHAWAY INC DEL","kind":"CL B NEW","shares":1108318,"value":551886948},
+            {"cusip":"27579R104","name":"EAST WEST BANCORP INC","kind":"COM","shares":2776351,"value":344073179},
+            {"cusip":"88034P109","name":"TENCENT MUSIC ENTERTAINM","kind":"SPON ADS","shares":14824464,"value":117558000},
+            {"cusip":"227046109","name":"CROCS INC","kind":"COM","shares":887093,"value":104064880},
+            {"cusip":"037833100","name":"APPLE INC","kind":"COM","shares":110600,"value":36832012}
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -20,6 +21,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --prefix automation --ignore-scripts
+      - run: node --test automation/*.test.mjs
       - run: node automation/refresh.mjs
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
@@ -37,6 +39,7 @@ jobs:
             case "$file" in */*|README.md|.*) continue ;; esac
             cp -- "$file" site/quant-atlas-dk/
           done
+          cp -R -- history arena site/quant-atlas-dk/
           node -e "const fs=require('fs'),p='site/quant-atlas-dk/index.html';fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace(/(name=\x22atlas-snapshot\x22 content=\x22)\d+/,(_,prefix)=>prefix+require('./status.json').now))"
       - name: Test sider og profilsøgning i Chromium
         run: |
@@ -45,7 +48,7 @@ jobs:
           node automation/check.mjs
       - name: Gem kontrollerede data til næste kørsel
         run: |
-          git add -- status.json world.json energy.json papers.json
+          git add -- status.json world.json energy.json papers.json archive.json filings.json history/ arena/ monitor.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Opdatér testede dataudtræk'
             git push origin HEAD:main
@@ -54,6 +57,7 @@ jobs:
         with:
           path: site/quant-atlas-dk
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     permissions:

@@ -18,9 +18,9 @@ function scale(values, mode) {
   return [lo*step,hi*step,step];
 }
 // Time runs in observation order, so bank holidays don't introduce synthetic observations.
-export function drawLabChart(el, rows, mode='return', hourly=false, benchmarkLabel='Køb og behold') {
+export function drawLabChart(el, rows, mode='return', hourly=false, benchmarkLabel='Køb og behold', selection) {
   const w = el.clientWidth, h = el.clientHeight;
-  el.onpointermove=el.onpointerdown=el.onpointerleave=el.onkeydown=el.onblur=el.onfocus=el.onpointercancel=null;
+  el.onclick=el.onpointermove=el.onpointerdown=el.onpointerleave=el.onkeydown=el.onblur=el.onfocus=el.onpointercancel=null;
   el.replaceChildren();
   if(!w || !h || !rows?.length) return;
   const pos = mode==='position', dd = mode==='dd', last = rows.length-1;
@@ -45,7 +45,8 @@ export function drawLabChart(el, rows, mode='return', hourly=false, benchmarkLab
   const span = rows[last].time-rows[0].time;
   const useTime = hourly && span<86400000;
   const both = hourly && !useTime && w>545;
-  const n = Math.min(rows.length, Math.max(2, Math.min(7, Math.floor((right-left)/(both?104:66))+1)));
+  // End labels extend inwards. Reserve an extra half-label at both ends.
+  const n = Math.min(rows.length, Math.max(2, Math.min(7, Math.floor((right-left)/(both?108:62)))));
   for(let i=0;i<n;i++){
     const k=Math.round(last*i/Math.max(1,n-1)), t=rows[k].time;
     const label=useTime?hm(t):date.format(t)+(both?' '+hm(t):'');
@@ -66,20 +67,20 @@ export function drawLabChart(el, rows, mode='return', hourly=false, benchmarkLab
   el.setAttribute('aria-label',(pos?'Eksponering':dd?'Fald fra seneste top':'Akkumuleret afkast')+'. Brug piletasterne til at se værdier.');
   el.setAttribute('aria-valuemin','0');
   el.setAttribute('aria-valuemax',String(last));
-  let index = last;
+  let index = selection?.index ?? last;
   const value = v => pos ? (v*100).toLocaleString('da-DK',{maximumFractionDigits:2})+' %' : percent(v);
   function select(i,visible=true){
     index=Math.min(last,Math.max(0,i));
     const t=rows[index].time, title=fullDate.format(t)+(hourly?' · '+hm(t)+' UTC':'');
-    const label=pos?'Eksponering':'Strategi';
+    const label=pos?'Eksponering':selection?'Strategi':'Portefølje';
     el.setAttribute('aria-valuenow',String(index));
     el.setAttribute('aria-valuetext',title+', '+label+' '+value(a[index])+(pos?'':', '+benchmarkLabel+' '+value(b[index])));
-    if(!visible) return;
     const sx=x(index);
     line.setAttribute('x1',sx);line.setAttribute('x2',sx);
     one.setAttribute('cx',sx);one.setAttribute('cy',y(a[index]));
     if(two){two.setAttribute('cx',sx);two.setAttribute('cy',y(b[index]))}
-    cursor.setAttribute('visibility','visible');
+    cursor.setAttribute('visibility',visible||selection&&index!==last?'visible':'hidden');
+    if(!visible){tip.hidden=true;return}
     const entry=(name,v,c)=>'<div style="display:flex;justify-content:space-between;gap:14px"><span>'+name+'</span><b style="color:'+c+'">'+value(v)+'</b></div>';
     tip.innerHTML='<div style="font-size:11px;color:#c5d3df;margin-bottom:5px">'+title+'</div>'+entry(label,a[index],'#66e9ce')+(pos?'':entry(benchmarkLabel,b[index],'#d9e4ee'));
     tip.hidden=false;
@@ -87,17 +88,28 @@ export function drawLabChart(el, rows, mode='return', hourly=false, benchmarkLab
     tip.style.left=Math.max(0,Math.min(w-tw,sx+tw+14<=w?sx+14:sx-tw-14))+'px';
     tip.style.top=Math.max(0,Math.min(h-th,y(a[index])-th/2))+'px';
   }
-  function hide(){tip.hidden=true;cursor.setAttribute('visibility','hidden')}
-  select(last,false);
+  function hide(){select(selection?.index??index,false)}
+  function commit(){
+    if(!selection)return;
+    selection.index=index;
+    selection.onCommit(index);
+  }
+  hide();
   el.onpointerdown=el.onpointermove=e=>{
     const x0=e.clientX-el.getBoundingClientRect().left;
     select(Math.round(last*(x0-left)/(right-left)));
   };
   el.onpointerleave=el.onpointercancel=el.onblur=hide;
+  if(selection)el.onclick=e=>{
+    // Click commits a date. Merely moving a mouse or scrolling on touch never does.
+    const x0=e.clientX-el.getBoundingClientRect().left;
+    select(Math.round(last*(x0-left)/(right-left)));
+    commit();hide();
+  };
   el.onfocus=()=>select(index);
   el.onkeydown=e=>{
     if(e.key==='Escape'){ hide();return }
     const next={ArrowLeft:index-1,ArrowRight:index+1,ArrowUp:index+1,ArrowDown:index-1,Home:0,End:last};
-    if(Object.hasOwn(next,e.key)){e.preventDefault();select(next[e.key])}
+    if(Object.hasOwn(next,e.key)){e.preventDefault();select(next[e.key]);commit()}
   };
 }

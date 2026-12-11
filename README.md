@@ -1,1 +1,83 @@
-# quant-atlas-dk
+# QuantAtlas
+
+Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, investorprofiler og datakatalog. Den statiske side bruger publicerede dataudtræk. Der kræves ingen API-nøgler til at åbne den lokalt.
+
+## Prøv et forløb
+
+- **Markedsblik** · Klik på en af de fem målinger for at se historik, observationsdato og kilde. Vælg **Tilpas** for at ændre rækkefølge og udvalg. Den viste ændring gælder siden den foregående observation i den enkelte serie. Observationerne kan have forskellige datoer og frekvenser.
+- **Energi** · Åbn `#energi/el/DK1/1/DK2` for at sammenligne elprisområderne vest og øst for Storebælt. Vælg en periode, og hent de viste serier som CSV.
+- **Quant Lab** · Vælg en observation i strategitesten, åbn forklaringen, og gå videre til markedsregimet. En delt adresse fastholder indstillinger og tidspunkt, så længe observationen stadig indgår i det rullende dataudtræk.
+- **Videnscenter** · Start ved `#viden/signal/forloeb/test` og gå fra et signal til en backtest. Forskning, begreber og strategier har hver deres direkte links.
+- **People** · Åbn `investorer.html#profil/Howard%20Marks`. Vælg en forbindelse i netværket, og fordel point mellem personer. Fælles temaer er redaktionelle vurderinger. Pointene angiver vægten i dit eget udvalg.
+- **Datakatalog** · Åbn en kilde, følg dens status, eller sammenlign op til tre kilder. Under **Samlinger** finder du kilder grupperet efter analyseopgave.
+
+**Ctrl K** eller **⌘ K** åbner den fælles søgning. **Gemte** viser kilder, opslag, artikler, den gemte strategi og dine valgte profiler. Valgene opbevares i browseren på det aktuelle domæne.
+
+## Radar
+
+Vælg **Radar** i hovedmenuen. Smalle skærme har en rullemenu til de 12 visninger. De samme funktioner kan åbnes fra den fælles søgning.
+
+| Start | Hvad kan du gøre? |
+| --- | --- |
+| `#radar` | Læs Morgenblik. Vælg serier under Afvigelser og markér den aktuelle rapport som læst. Næste gang vises ændringer i de seneste målinger. Rapporten kan hentes som tekst. |
+| `#radar/afvigelser/14` | Undersøg VIX med robust afvigelse, CUSUM, Isolation Forest og Local Outlier Factor. Se de tre inputfaktorers Shapley-bidrag og beregn scoren med en alternativ sidste værdi. |
+| `#marked/afvigelser` | Find geografisk tilknyttede serier på globussen. Markøren viser den højeste aktive score for stedet. Markedssted, udgiver eller region kan være fælles for flere serier. |
+| `#radar/arena/14` | Sammenlign fire modeller og deres vægtede score med grundraten for store udsving. Skift mellem historiske trin og forhåndsregistrerede modelresultater. |
+| `#radar/overvaagning/14` | Følg ændringer, nye markeringer, kildesvigt og rettelser. Opret din egen grænse for en måling. |
+| `#radar/portefoelje` | Tilføj positioner og afprøv, hvordan ændringer i en faktor påvirker den beregnede værdi i DKK. Åbn også en simulering direkte fra Scenarier. |
+| `#radar/netvaerk/chokepoint6` | Åbn netværket fra Hormuzstrædet, justér et chok og redigér hver antagelse. Kun udgangspunktet og de viste referenceserier kommer fra målinger. Pilene og virkningerne er regneeksempler. |
+| `#radar/test/15/momentum` | Byg, test og gem en regel. Forslag rangeres kun på udviklingsperioden. Se en senere testperiode, gebyrer for egnede prisserier, bayesianske træfsandsynligheder og opfølgning efter registrering. |
+| `#radar/relationer/14` | Sammenlign tidsforskudte ændringer med en ekstra kontrolserie og se, om mønstret holder i en senere periode. Udforskningen dokumenterer ingen årsag. |
+| `#radar/replay/11` | Afspil en serie, vælg det arkiverede udtræk, vis rettelser og eksportér historikken frem til et valgt tidspunkt. |
+| `#radar/ejerskab` | Sammenlign originale 13F-HR-indberetninger fra Berkshire Hathaway og Himalaya Capital. Visningen knytter antal og værdier til kvartal, indberetningsdato og SEC-kilde. Den beskriver forvalterens indberetning, ikke personlige handler. |
+| `#radar/forskning` | Find mulige forsøg ud fra artikeltitler og metadata. Gem emner, åbn artiklen og afprøv en beslægtet regel. Forslaget er ikke en reproduktion af studiet. |
+| `#radar/journal` | Gem en analyse, beslutning eller prognose. Tilføj opfølgning, og eksportér eller indlæs en JSON-kopi. Journal, emner, læsestatus og gemte regler findes kun i din browser på det aktuelle domæne. |
+
+### Fra globus til portefølje
+
+Åbn **Markedsblik → Skibsruter → Hormuzstrædet**, justér chokket i Scenarier, og send det til Portefølje. Beløb og følsomheder er dine egne antagelser. Positionsværdier opdateres manuelt. En manglende valutakurs udelader totalen, så en delsum ikke forveksles med hele porteføljen. Positioner, noter og egne alarmer bliver i den lokale browser. Porteføljen og journalen har hver sin JSON-eksport.
+
+Opdateringen på `main` registrerer de seneste 4.000 ændringer i `monitor.json`, også når siden er lukket. Dine regler anvendes på den tilgængelige log i browseren. Browsernotifikationer kræver tilladelse og en synlig fane. Der leveres ingen pushbeskeder til en lukket browser.
+
+### Hvilke resultater kan sammenlignes?
+
+- **Morgenblik** adskiller serier med daglige eller hyppigere målinger fra langsommere serier. Markér hver gruppe som læst for sig. **Kildestatus** viser den estimerede frekvens, observationens alder ved udtræk og op til 30 forskellige henteforsøg pr. kilde. Et udtræk over seks timer får en særskilt bemærkning i Radar.
+- **Hypotesetest** bruger de første 70 % af serien til at udvælge og rangere regler. På den senere periode vises antallet af signaler og træf mod grundraten. Holms metode korrigerer de ensidige Fisher-test for samtlige afprøvede regler i hver periode. En positiv forskel er i sig selv utilstrækkelig. Tidsafhængighed mellem observationer kan påvirke testene. En regel, som vælges efter at have set testperioden, bør følges på nye observationer.
+- **Modelarena** tester trinvist på den historik, der vises. Den særskilte fremadtest gemmer modelresultater i `arena/index.json`, inden udfaldet kendes. Nye udfald gemmes pr. måned. Hvis næste værdi er dateret før eller ved registreringen, eller seriens definition skifter, springes vurderingen over. Selve registreringen er ikke et testresultat.
+
+### Hvornår kendte vi en observation?
+
+Hver planlagt opdatering beregner en fælles oversigt over afvigelser, regeltest og forskning. Morgenblik tilpasses i browseren, når siden åbnes. Der udsendes ingen e-mails. Tider for markedsdata og publicering kan være forskellige.
+
+`history/index.json` peger på en fil pr. UTC-måned med et komplet startudtræk og efterfølgende ændringer. Historik kan skifte mellem måneder og vise rettelser. Det første udtræk 11. december 2026 indeholder 5.088 observationer. Tidligere observationer kan allerede være revideret. Kun fra den første registrering kan man se, hvad QuantAtlas faktisk havde gemt.
+
+`archive.json` indeholder en hurtig kopi af op til 240 udtræk og højst 3 MB. Journalen og Morgenblik kan hente ældre resultater i månedsarkivet. En prognose vurderes mod den første tilgængelige observation fra og med fristen i et senere gyldigt udtræk. Resultatet gemmes lokalt og fastholdes ved senere rettelser. Mangler arkivdækning, vises det særskilt. Gemte hypoteser følger retningen i de først registrerede observationer efter registrering.
+
+Den eksisterende `SEC_CONTACT` bruges til automatiske opslag i SEC. Uden den eller ved afviste kald bevares de sidst kontrollerede indberetninger. De direkte links i Ejerændringer peger på de oprindelige dokumenter.
+
+## Udforsk globussen
+
+Prøv **Skibsruter** i stor visning. Søg efter Øresund, vælg **Fastgør på globussen** og derefter **Mål afstand**. Søg efter Gibraltarstrædet og vælg **Brug som slutpunkt**. **Vis begge** tilpasser udsnittet til de to steder. Afstanden er storcirkelafstanden på en kugle. Lysene på linjerne illustrerer udvalgte ruter og angiver hverken skibenes positioner eller deres sejlretning.
+
+- Træk for at dreje. Brug hjul, to fingre, dobbeltklik på kortet eller zoomskyderen. Hold **+** eller **−** nede for trinløs zoom fra 1× til 12×.
+- Hold på kortet i et halvt sekund for at sætte en nål. Nåle og udsnit bevares ved kortlagsskift. Et eksplicit regionsvalg flytter udsnittet. Nålene nulstilles ved genindlæsning.
+- **Sollys** simulerer dag og nat op til 12 timer før eller efter nu. Tidspunktet vises i dansk tid. Børsuret og markedsdataene ændres ikke. **Grænser** viser landegrænser. Kystlinjer og landenavne er omtrentlige.
+- Med fokus på globussen drejer piletasterne kortet. Shift giver mindre trin. P fastgør midtpunktet, mellemrum styrer rotation, og Home gendanner kortlagets udsnit. Escape afbryder en måling eller lukker den store visning.
+
+## Forhåndsvisning uden installation af pakker
+
+Kør `node automation/preview.mjs` fra projektmappen, og åbn `automation/preview/index.html` i en moderne browser. Behold `investorer.html` i samme mappe. Filerne indeholder projektets gemte udtræk og interaktive visninger. Livekurser og Google Maps 3D er slået fra. Personlige data i en lokal forhåndsvisning deles ikke automatisk med den udgivne side.
+
+## Lokal kørsel
+
+Start en HTTP-server i mappen over projektet med `python -m http.server 8123 --bind 127.0.0.1`. Åbn [QuantAtlas lokalt](http://127.0.0.1:8123/quant-atlas-dk/). Hvis mappen har et andet navn, skal du også ændre stien i adressen. Siden bruger ES-moduler og henter JSON via HTTP.
+
+## Test og udgivelse
+
+Fra projektmappen installerer `npm ci --prefix automation --ignore-scripts` testafhængighederne. Brug Node 24, og sæt `CHROME_PATH` til den installerede Chrome-fil, eller installer Playwrights Chromium. Kør beregningstest med `node --test automation/*.test.mjs`. Kør `node automation/check.mjs`, mens serveren kører. Testen bruger mappen `site/quant-atlas-dk`, hvis den findes, og ellers projektmappen. `ATLAS_URL` kan sættes til en anden lokal basisadresse med afsluttende skråstreg.
+
+Ved pull requests mod `main` tester `review.yml` det gemte udtræk og bygger en forhåndsvisning, der kan hentes fra kørslen. Den bruger læseadgang til projektet og publicerer ingen sider.
+
+På `main` klargør `pages.yml` data, tester siderne og udgiver til Pages ved ændringer, planlagte kørsler hver tredje time og manuelle kørsler. Websiden indeholder statiske filer fra roden samt `history/` og `arena/`. Datakildernes opdateringsjob ligger i `automation/`.
+
+**Opdatér** genindlæser de senest publicerede data. Observationstid, hentetid og sidens indlæsningstid kan være forskellige. De direkte handelsstrømme under **Kurser og signaler** er adskilt fra de historiske målinger.
