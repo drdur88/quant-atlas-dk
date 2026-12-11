@@ -1,16 +1,22 @@
 import {date,esc,notes} from './radar-common.mjs'
 import {ranked} from './radar-data.mjs'
 
+import {watchMonitor} from './radar-monitor.mjs'
+import {snapshotWarning} from './radar-quality.mjs'
+
 const $=id=>document.getElementById(id)
 const tabs=[
   ['','Morgenblik','brief'],
   ['afvigelser','Afvigelser','signals'],
-  ['netvaerk','Scenarier','network'],
+  ['arena','Modelarena','arena'],
   ['test','Hypotesetest','test'],
   ['relationer','Sammenhænge','links'],
+  ['netvaerk','Scenarier','network'],
   ['replay','Historik','replay'],
   ['ejerskab','Ejerændringer','filings'],
   ['forskning','Forskning','research'],
+  ['portefoelje','Portefølje','portfolio'],
+  ['overvaagning','Overvågning','monitor'],
   ['journal','Journal','journal']
 ]
 const nav=$('rdTabs'),main=$('rdMain')
@@ -63,23 +69,27 @@ async function render(active,force=false){
       nav.scrollLeft+=a.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-a.offsetWidth)/2
     }else a.removeAttribute('aria-current')
   })
+  $('rdAge').hidden=true
   $('rdDate').textContent='Henter data…'
   const root=document.createElement('div')
   root.className='rd-view'
   main.append(root)
   root.innerHTML='<div class="rd-empty" role="status">Indlæser '+name.toLocaleLowerCase('da')+'…</div>'
   try{
-    const worldNeeded=!key||key==='netvaerk'
+    const worldNeeded=!key||key==='netvaerk'||key==='portefoelje'
     const [page,status,world,energy,papers,filings,archive]=await Promise.all([
       import('./radar-'+module+'.mjs'),statusData(force),
       worldNeeded?window.radarWorld(force).catch(()=>null):null,
       key==='netvaerk'?load('energy',force):null,
       !key||key==='forskning'?load('papers',force):null,
       !key||key==='ejerskab'?load('filings',force):null,
-      key==='replay'||key==='journal'?load('archive',force):null
+      key==='replay'||key==='journal'||(!key&&notes().some(n=>n.forecast&&!n.result))?load('archive',force):null
     ])
     if(run!==revision)return
     $('rdDate').textContent=status?'Dataudtræk · '+date(status.now,true)+' DK':'Markedsdata utilgængelige'
+    const warning=status&&snapshotWarning(status.now)
+    $('rdAge').hidden=!warning
+    $('rdAge').textContent=warning||''
     if((!status&&['afvigelser','test','relationer'].includes(key))||(key==='netvaerk'&&!world)||(key==='forskning'&&!papers))
       throw Error('missing data')
     const ctx={status:status||{feeds:[]},world:world||{},energy,papers:papers||{items:[]},filings,archive,
@@ -96,6 +106,7 @@ async function render(active,force=false){
   }
 }
 $('rdRefresh').onclick=()=>render(true,true)
+watchMonitor()
 window.radarNotes=notes
 window.switchRadar=render
 render(!$('radar').hidden)

@@ -1,5 +1,7 @@
 import {scanFeeds} from './radar-models.mjs'
 
+import {qualityOf,isFast} from './radar-quality.mjs'
+
 // Explicit geographic anchors only. A country or publisher location is a
 // navigation aid, not evidence that an effect originates or spreads there.
 export const regions=[
@@ -20,21 +22,24 @@ export const regionFor=id=>regions.find(row=>row[4].includes(+id))
 const cache=new WeakMap()
 export function ranked(status){
   if(!status?.feeds)return []
-  if(!cache.has(status))cache.set(status,scanFeeds(status.feeds))
+  if(!cache.has(status)){
+    const feeds=new Map(status.feeds.map(f=>[f.id,f]))
+    cache.set(status,scanFeeds(status.feeds).map(r=>({...r,quality:qualityOf(feeds.get(r.id),status)})))
+  }
   return cache.get(status)
 }
-export function mapScores(status){
-  const rankedRows=ranked(status).filter(row=>row.status==='ok')
+export function mapScores(status,group='all'){
+  const rankedRows=ranked(status).filter(row=>row.quality.ready&&(group==='all'||isFast(row)===(group==='fast')))
   return regions.flatMap(([key,name,lon,lat,ids])=>{
     const rows=rankedRows.filter(row=>ids.includes(row.id))
     if(!rows.length)return []
     const r=rows[0]
-    return [{id:'rd-'+key,name,city:name,lon,lat,rows,date:r.time,detail:r.label+' · '+Math.round(r.score)+' / 100',value:r.score,unit:'point',color:r.flag?'#ffaf89':'#81e4fa'}]
+    return [{id:'rd-'+key,name,city:name,lon,lat,rows,date:r.time,detail:r.label+' · '+r.quality.frequency+' · '+Math.round(r.score)+' / 100',value:r.score,unit:'point',color:r.flag?'#ffaf89':'#81e4fa'}]
   }).sort((a,b)=>b.value-a.value)
 }
 
 // Stored by the scheduled refresh, including observation timestamps.
 // The private watch list and personal notes never enter the shared dataset.
 export function digest(status){
-  return {version:1,now:status.now,signals:ranked(status).map(r=>[r.id,r.time,+r.score.toFixed(2),r.flag,r.status])}
+  return {version:1,now:status.now,signals:ranked(status).map(r=>[r.id,r.time,+r.score.toFixed(2),r.flag&&r.quality.ready,r.status])}
 }

@@ -1,0 +1,39 @@
+name: QuantAtlas · test og forhåndsvisning
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: npm ci --prefix automation --ignore-scripts
+      - run: node --test automation/*.test.mjs
+      - name: Test det gemte udtræk i Chrome
+        run: |
+          mkdir -p site/quant-atlas-dk
+          git ls-files -z -- ':/*' | while IFS= read -r -d '' file; do
+            case "$file" in */*|README.md|.*) continue ;; esac
+            cp -- "$file" site/quant-atlas-dk/
+          done
+          cp -R -- history arena site/quant-atlas-dk/
+          export CHROME_PATH="$(command -v google-chrome)"
+          python3 -m http.server 8123 --directory site --bind 127.0.0.1 &
+          node automation/check.mjs
+      - name: Byg forhåndsvisning uden nøgler eller livekald
+        run: node automation/preview.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuantAtlas
+          path: automation/preview/*.html
+          if-no-files-found: error
+          retention-days: 10

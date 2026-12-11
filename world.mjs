@@ -1,8 +1,8 @@
 import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=2'
 import {exchanges,session} from './world-exchanges.mjs'
 import {earth} from './earth.mjs?v=24'
-import {showSourceStatus} from './source-status.mjs?v=2'
-import {layers,layerPoints,risks} from './layers.mjs?v=24'
+import {showSourceStatus} from './source-status.mjs?v=3'
+import {layers,layerPoints,risks} from './layers.mjs?v=25'
 const atlas=layers()
 const $=s=>document.querySelector(s)
 const dk='Europe/Copenhagen',minute=60000

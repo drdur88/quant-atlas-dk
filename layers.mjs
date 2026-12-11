@@ -98,16 +98,16 @@ export function layers(){
   cache=data
   if(key==='afvigelser'){
     const status=window.radarStatus
-    const points=mapScores(status)
+    const points=mapScores(status,['all','all','fast','slow'][choice])
     items=choice===1?points.filter(a=>a.rows[0].flag):points
     $('#layerTitle').textContent=specs[key][3]
     $('#layerSummary').textContent=specs[key][4]
-    $('#layerFilters').innerHTML=['Alle steder','65+ point'].map((s,i)=>'<button data-choice="'+i+'" aria-pressed="'+(choice===i)+'">'+s+'</button>').join('')
+    $('#layerFilters').innerHTML=['Alle steder','65+ point','Time og dag','Uge og længere'].map((s,i)=>'<button data-choice="'+i+'" aria-pressed="'+(choice===i)+'">'+s+'</button>').join('')
     $('#timeStrip').hidden=true
     map.update(items)
     legend.innerHTML='<span class="atlasDot" style="--tone:#ffaf89">65+ point</span><span class="atlasDot" style="--tone:#81e4fa">Under 65</span>'
     $('#layerCount').textContent=items.length+' steder'
-    list.innerHTML=items.map((a,i)=>'<button data-point="'+i+'" data-globe-id="'+a.id+'" aria-pressed="'+(selected===a.id)+'"><span>'+a.name+'<small>'+esc(a.rows[0].label)+' · '+when(a.date)+'</small></span><strong style="color:'+a.color+'">'+fmt(a.value)+' / 100</strong></button>').join('')||'<p class="venue-none">'+(!status?'Ingen målinger indlæst endnu.':choice?'Ingen steder over grænsen.':'Ingen brugbare målinger.')+'</p>'
+    list.innerHTML=items.map((a,i)=>'<button data-point="'+i+'" data-globe-id="'+a.id+'" aria-pressed="'+(selected===a.id)+'"><span>'+a.name+'<small>'+esc(a.rows[0].label)+' · '+a.rows[0].quality.frequency+' · '+when(a.date)+'</small></span><strong style="color:'+a.color+'">'+fmt(a.value)+' / 100</strong></button>').join('')||'<p class="venue-none">'+(!status?'Ingen målinger indlæst endnu.':choice===1?'Ingen steder over grænsen.':'Ingen brugbare målinger.')+'</p>'
     $('#layerNote').innerHTML='<a href="#radar/afvigelser" style="color:var(--mint)">Se alle målinger i Radar →</a> · Stederne er omtrentlige.'
     return
   }
@@ -167,7 +167,7 @@ export function layers(){
   for(const b of list.children)b.setAttribute('aria-pressed',String(items[b.dataset.point]?.id===id))
   let html='<h2 id="modalTitle">'+esc(a.name)+'</h2>'
   if(a.rows){
-    html+='<p>'+specs[key][5]+'</p>'+a.rows.map(r=>'<a class="layer-story" href="#radar/afvigelser/'+r.id+'"><small>'+when(r.time)+' · '+fmt(r.score)+' / 100</small>'+esc(r.label)+' →</a>').join('')
+    html+='<p>'+specs[key][5]+'</p>'+a.rows.map(r=>'<a class="layer-story" href="#radar/afvigelser/'+r.id+'"><small>'+when(r.time)+' · '+r.quality.frequency+' · '+fmt(r.score)+' / 100</small>'+esc(r.label)+' →</a>').join('')
   }else if(a.stories){
    html+='<p>'+specs[key][4]+' '+specs[key][5]+'</p>'+a.stories.map(s=>'<a class="layer-story" target="_blank" rel="noopener noreferrer" href="'+esc(s.url)+'"><small>'+esc(s.source)+' · '+new Date(s.time).toLocaleString('da-DK',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Copenhagen'})+' dansk tid</small>'+esc(s.title)+'</a>').join('')
   }else{

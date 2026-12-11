@@ -27,6 +27,9 @@
 .ht-pos{color:#05765e}
 .ht-neg{color:#b43e3b}
 .ht-view .ht-warn{color:#83490d;background:#fff5e3;padding:10px 12px;border-radius:8px}
+.ht-view .ht-check,.ht-count{display:grid;gap:2px;color:#29425a;background:#eff4f9;padding:10px 12px;border-radius:9px;font-size:.82rem;font-variant-numeric:tabular-nums}
+.ht-check b,.ht-count b{font-size:.89rem;color:var(--ht-ink)}
+.ht-count{margin-bottom:13px}
 .ht-legend{justify-content:flex-start;gap:18px;margin:20px 0 11px;font-size:.8rem}
 .ht-legend span,.ht-legend b{display:flex;align-items:center;gap:6px}
 .ht-legend span::before,.ht-legend b::before{content:'';display:block;width:18px;border-top:3px dashed #76899d}
@@ -45,8 +48,14 @@
 .ht-links{justify-content:flex-start;gap:10px 16px;font-size:.8rem;border-top:1px solid var(--ht-line);margin-top:20px;padding-top:16px}
 .ht-suggestions a{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:14px 0;border-top:1px solid var(--ht-line);font-size:.86rem}
 .ht-suggestions p,.ht-saved p{font-size:.82rem;margin-bottom:14px}
-.ht-suggestions a b{font-weight:600;grid-column:1/-1}
+.ht-suggestions a b,.ht-suggestions a small{font-weight:600;grid-column:1/-1}
+.ht-suggestions a small{font-weight:500;line-height:1.45}
+.ht-suggestions a strong{font-variant-numeric:tabular-nums;text-align:right}
 .ht-suggestions a span{color:var(--ht-mid);font-weight:450}
+.ht-suggestions a:hover{text-decoration:none}
+.ht-suggestions a:hover b{text-decoration:underline}
+.ht-analysis details{margin-top:14px}
+.ht-analysis a{text-decoration:underline;text-underline-offset:2px}
 .ht-saved>div{flex-wrap:nowrap;border-top:1px solid var(--ht-line);padding:10px 0}
 .ht-saved a{font-size:.84rem}
 .ht-saved small{font-weight:450;margin-top:4px}

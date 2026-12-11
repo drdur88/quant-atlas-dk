@@ -242,6 +242,7 @@ export function mount(root,ctx) {
       </details>
       <div class="nx-actions">
         <button type="button" data-nx-act="share">Kopiér link</button>
+        <button type="button" data-nx-act="portfolio">Test på min portefølje</button>
         <button type="button" data-nx-act="record">Til journal →</button>
       </div>
       <input hidden readonly aria-label="Kopiér scenarielink" data-nx-link><small role="status" data-nx-notice></small>
@@ -350,6 +351,7 @@ export function mount(root,ctx) {
     if(id||preset!=null||action==='reset')remember()
     if(action==='start')shock.focus()
     if(action==='map')ctx.map(row.id)
+    if(action==='portfolio')location.hash=scenarioLink(state).replace('#radar/netvaerk/','#radar/portefoelje/scenarie/')
     if(action==='share'){
       const url=new URL(scenarioLink(state),location.href).href
       try{

@@ -136,11 +136,16 @@
 #sourceStatus select { background:white; border:1px solid var(--line); border-radius:8px; color:var(--ink); padding:0 12px; min-height:42px; font:inherit }
 #sourceStatus [role=status] { font-size:.88rem; color:var(--muted); margin:0 0 10px }
 .sourceScroll { background:white; border:1px solid var(--line); border-radius:10px; overflow-x:auto }
-#sourceStatus table { border-collapse:collapse; text-align:left; width:100%; min-width:730px }
+#sourceStatus table { border-collapse:collapse; text-align:left; width:100%; min-width:780px; table-layout:fixed }
 #sourceStatus th, #sourceStatus td { padding:13px 15px; border-bottom:1px solid var(--line); vertical-align:top; font-size:.92rem }
 #sourceStatus thead th { background:#f0f4f6; color:#47566a; font-size:.8rem; font-weight:600 }
-#sourceStatus tbody th { width:27%; font-weight:600 }
-#sourceStatus tbody td:first-of-type { width:22% }
+#sourceStatus thead th:first-child { width:23% }
+#sourceStatus thead th:nth-child(2) { width:20% }
+#sourceStatus thead th:nth-child(3) { width:21% }
+#sourceStatus thead th:nth-child(4) { width:19% }
+#sourceStatus tbody th { font-weight:600 }
+#sourceStatus tbody :is(th,td) { overflow-wrap:anywhere }
+#sourceStatus #sourceCount { margin-top:10px }
 #sourceStatus tbody tr:last-child > * { border-bottom:0 }
 #sourceStatus small { display:block; font-size:.8rem; font-weight:400; color:var(--muted); line-height:1.45; margin-top:4px; overflow-wrap:anywhere }
 #sourceStatus .sourceNumber { font-variant-numeric:tabular-nums }
@@ -163,3 +168,6 @@
   #worldTop .world-tabs { flex-wrap:wrap; gap:0 18px }
   #worldTop .world-tabs a { height:38px; display:inline-flex; align-items:center }
 }
+#sourceQuality{color:#405c73;font-size:.86rem;line-height:1.55;border-bottom:1px solid #dfe8ef;padding:12px 0}
+#sourceQuality summary{color:#08665d;font-weight:580;cursor:pointer;width:fit-content}
+#sourceQuality p{max-width:85ch;margin:7px 0}

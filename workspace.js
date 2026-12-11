@@ -2,6 +2,9 @@
  const dialog=$('#finder'),term=$('#findTerm'),results=$('#findResults'),bar=$('#comparison')
  const pages=[
   ['People','people','people','investorer rådgivere investeringsmetode makkerpar portefølje netværk'],
+  ['Min portefølje','radar/portefoelje','chart','valuta risiko aktier eksponering beholdninger scenarie digital tvilling'],
+  ['Overvågning','radar/overvaagning','pulse','alarm varsling notifikationer ændringer grænser alerts'],
+  ['Modelarena','radar/arena','layers','konkurrence regime outliers validering træfsikkerhed model performance'],
   ['Morgenblik','radar','pulse','daglig rapport morgenbriefing radar intelligence'],
   ['Afvigelser','radar/afvigelser','pulse','radar anomaly anomalier outliers forklaring XAI SHAP LOF isolation forest'],
   ['Scenarier','radar/netvaerk','globe','what if simulator netværk afhængigheder Hormuz chok'],

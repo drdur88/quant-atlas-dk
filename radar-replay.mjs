@@ -1,56 +1,6 @@
-// Shared by the browser replay and the snapshot collector. No future run is
-// used to restore an earlier vintage, including labels, status and source time.
 import {download, esc} from './radar-common.mjs'
-
-export function snapshotAt(archive,cutoff) {
-  if (archive?.version!==1 || !Array.isArray(archive.runs) || !(Number.isFinite(cutoff) || cutoff===Infinity))
-    throw new Error('Ukendt arkivformat eller tidspunkt')
-  const history = new Map()
-  let now = null
-  for (const {at,changes} of archive.runs) {
-    if (!Number.isSafeInteger(at) || (now!==null && at<=now)) throw new Error('Ugyldig tidslinje')
-    if (at>cutoff) break
-    now = at
-    for (const patch of changes) {
-      const {id, label, unit} = patch
-      if (patch.drop) { history.delete(id); continue }
-      if (label!==undefined) history.set(id,{id,label,unit,values:new Map()})
-      const feed = history.get(id)
-      if (!feed || !Number.isSafeInteger(id)) throw new Error('Ukendt basisserie')
-      if ('success' in patch) feed.success = patch.success
-      if ('status' in patch) feed.status = patch.status
-      for (const time of patch.remove || []) feed.values.delete(time)
-      for (const block of patch.blocks || []) {
-        const [start, step] = block
-        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(step) || step<0 || block.length<3 ||
-          (!step && block.length>3)) throw new Error('Ugyldigt interval')
-        for (let i=2;i<block.length;i++) {
-          const value = block[i], time = start+(i-2)*step
-          if (!Number.isFinite(value) || !Number.isSafeInteger(time)) throw new Error('Ugyldig arkivværdi')
-          feed.values.set(time,value)
-        }
-      }
-    }
-  }
-  if (now===null) return null
-  const feeds = [...history.values()].map(({values,...fields}) => ({
-    ...fields, points:[...values].sort((a,b)=>a[0]-b[0])
-  })).sort((a,b)=>a.id-b.id)
-  return {now,feeds}
-}
-
-// Revised entries are [timestamp, new value, old value]. Removed entries
-// include observations that simply rolled outside the source's data window.
-export function diffPoints(before,after) {
-  const prior = new Map(before)
-  const added = [], revised = []
-  for (const [t,v] of after) {
-    if (!prior.has(t)) added.push([t,v])
-    else if (prior.get(t)!==v) revised.push([t,v,prior.get(t)])
-    prior.delete(t)
-  }
-  return {added,revised,removed:[...prior]}
-}
+import {snapshotAt, diffPoints, openHistory} from './history-store.mjs'
+export {snapshotAt, diffPoints}
 
 // Export the same prefix the user has seen, never later observations.
 export function replayCSV(feed,now,index) {
@@ -66,6 +16,7 @@ const format = new Intl.NumberFormat('da-DK',{maximumFractionDigits:6})
 const num = v => v && Math.abs(v)<.000001 ? v.toExponential(3).replace('.',',') : format.format(v)
 const signed = v => (v>0?'+':'')+num(v)
 const date = new Intl.DateTimeFormat('da-DK',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'})
+const monthName = new Intl.DateTimeFormat('da-DK',{year:'numeric',month:'long',timeZone:'UTC'})
 const clock = new Intl.DateTimeFormat('da-DK',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'})
 const stamped = new Intl.DateTimeFormat('da-DK',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'UTC'})
 const reading = t => date.format(t)+(t%86400000?' · '+clock.format(t):'')
@@ -102,7 +53,7 @@ function chart(el,points,index,gradient) {
 function revisions(feed,prior,first,latestOnly) {
   if (latestOnly) return 'Viser det indlæste udtræk. Arkivet er ikke tilgængeligt.'
   if (first) return 'Første gemte udtræk i arkivet. Ændringer kan sammenlignes fra næste udtræk.'
-  if (!prior || feed.unit!==prior.unit || feed.label!==prior.label)
+  if (!prior || feed.unit!==prior.unit || feed.label!==prior.label || feed.kind!==prior.kind || feed.seriesType!==prior.seriesType)
     return 'Ny serie eller ændret definition siden forrige udtræk.'
   const {added,revised,removed} = diffPoints(prior.points,feed.points)
   const changes = revised.slice().reverse().map(([t,v,old]) =>
@@ -115,6 +66,7 @@ function revisions(feed,prior,first,latestOnly) {
 export function mount(root,ctx) {
   const gradient = 'rrFill'+(++serial), controller = new AbortController()
   let disposed=false, timer, observer, archive, current, previous, feeds, feed, index, warning=''
+  let history, month
   let id = Number(ctx.parts?.[0] || 11)
   const cutoff = Number(ctx.parts?.[1] || Infinity), requested = Number(ctx.parts?.[2])
   const $ = sel => root.querySelector('.rr-'+sel)
@@ -130,26 +82,56 @@ export function mount(root,ctx) {
     observer?.disconnect()
     controller.abort()
   }
-  function fill(){
+  function fill(time=cutoff,at=requested){
     const snapshots = archive?.runs || []
+    const months=history?.months||[]
+    const last=history?.last??snapshots.at(-1)?.at
+    const count=months.reduce((n,m)=>n+m.count,0)
     root.innerHTML = `<section class="rr" aria-label="Afspil markedshistorik">
-      <div class="rr-filters">
+      <div class="rr-filters${month?' rr-durable':''}">
         <label>Markedsserie<select class="rr-series"></select></label>
+        ${month?`<label>Arkivmåned · UTC<select class="rr-month" ${months.length===1?'disabled':''}>
+          ${months.slice().reverse().map(m=>`<option value="${m.key}" ${m===month?'selected':''}>${monthName.format(m.first)}</option>`).join('')}
+        </select></label>`:''}
         <label>Arkiveret udtræk · UTC<select class="rr-vintage" ${snapshots.length>1?'':'disabled'}>
-        ${snapshots.length?snapshots.slice().reverse().map(({at})=>`<option value="${at}">${stamped.format(at)}${at===snapshots.at(-1).at?' · Seneste':''}</option>`).join(''):'<option>Indlæste data</option>'}
+        ${snapshots.length?snapshots.slice().reverse().map(({at})=>`<option value="${at}">${stamped.format(at)}${at===last?' · Seneste':''}</option>`).join(''):'<option>Indlæste data</option>'}
         </select></label>
       </div>
+      ${month?`<p class="rr-coverage">${format.format(count)} udtræk gemt siden ${date.format(history.first)}. ${count===1?'Nye udtræk bliver gemt automatisk.':'Vælg et udtræk for at se, hvad der var registreret på det tidspunkt.'}</p>`:''}
       <p class="rr-warning" role="status" hidden></p>
       <div class="rr-main"></div>
     </section>`
+    if(month)$('month').onchange=async e=>{
+      stop()
+      const next=months.find(m=>m.key===e.target.value)
+      $('month').disabled=true
+      $('main').inert=$('vintage').inert=$('series').inert=true
+      $('warning').textContent='Henter arkivmåned…'
+      $('warning').hidden=false
+      try{
+        const data=await history.loadMonth(next.key)
+        if(disposed)return
+        archive=data
+        month=next
+        warning=''
+        fill(next.last,NaN)
+        $('month').focus({preventScroll:true})
+      }catch{
+        if(disposed)return
+        $('main').inert=$('vintage').inert=$('series').inert=false
+        $('month').disabled=false
+        $('month').value=month.key
+        $('warning').textContent='Kunne ikke hente den valgte måned. Prøv igen.'
+      }
+    }
     $('series').onchange = e => { id=+e.target.value; warning=''; choose() }
     $('vintage').onchange = e => { warning=''; selectTime(+e.target.value) }
-    selectTime(cutoff,requested)
+    selectTime(time,at)
   }
   function selectTime(time,at) {
     stop()
     observer?.disconnect()
-    const previousTime = archive?.runs.findLast(run=>run.at<=(Number.isFinite(time)?time:Infinity))?.at
+    const previousTime = archive?.runs.findLast(run=>run.at<=time)?.at
     if (archive && previousTime==null) {
       // Do not leak or silently substitute later values for a pre-archive query.
       $('vintage').value=''
@@ -186,7 +168,7 @@ export function mount(root,ctx) {
     index=Number.isFinite(at)?points.findLastIndex(p=>p[0]<=at):points.length-1
     const notices = [warning]
     if (feed.status!=='ok') notices.push('Kilden er markeret i datakataloget. Viser sidst tilgængelige værdier.')
-    if (archive && ctx.status?.now>archive.runs.at(-1).at)
+    if (archive && ctx.status?.now>(history?.last??archive.runs.at(-1).at))
       notices.push('Der findes nyere data i kataloget end i arkivet.')
     $('warning').textContent=notices.filter(Boolean).join(' ')
     $('warning').hidden=!$('warning').textContent
@@ -226,6 +208,16 @@ export function mount(root,ctx) {
       <div class="rr-links"><a href="#radar/afvigelser/${id}">Radar i dag ↗</a><a href="#radar/test/${id}">Test på aktuelle data ↗</a></div>
       <div role="status" class="rr-feedback"></div>
     </aside>`
+    // At a month boundary only the comparison needs the previous checkpoint.
+    // A missing file there must not hide a valid current snapshot.
+    if(month&&current.now===month.first&&month.previous!==null){
+      const diff=$('diff'), selected=feed
+      diff.textContent='Henter forrige udtræk…'
+      history.at(month.previous).then(before=>{
+        if(!disposed&&diff.isConnected)
+          diff.innerHTML=revisions(selected,before.feeds.find(f=>f.id===selected.id))
+      }).catch(()=>{if(!disposed&&diff.isConnected)diff.textContent='Det forrige udtræk kunne ikke hentes.'})
+    }
     $('copy').hidden=!archive
     $('note').hidden=typeof ctx.record!=='function'
     function paint() {
@@ -294,14 +286,29 @@ export function mount(root,ctx) {
   }
   ;(async()=>{
     try {
+      const h=ctx.history||await openHistory({signal:controller.signal})
+      // The rolling copy can be newer briefly during a deployment.
+      if(!(ctx.archive?.runs.at(-1)?.at>h.last&&cutoff>h.last)){
+        const target=h.months.findLast(m=>m.first<=cutoff)||h.months[0]
+        archive=await h.loadMonth(target.key)
+        history=h
+        month=target
+      }
+    }catch{if(disposed)return}
+    if(disposed)return
+    if(archive){fill();return}
+    try {
       const data=ctx.archive || await fetch('./archive.json',{signal:controller.signal,cache:'no-cache'}).then(r=>{
         if (!r.ok) throw new Error('Arkivet er ikke tilgængeligt')
         return r.json()
       })
       if (disposed) return
-      if (data.runs.length && snapshotAt(data,Infinity)) archive=data
+      if (data.runs.length && snapshotAt(data,Infinity)){
+        archive=data
+        warning='Viser det korte arkiv. Hele historikken er midlertidigt utilgængelig.'
+      }
     } catch { if(disposed) return }
-    if(!archive && Number.isFinite(cutoff)){
+    if(!archive && cutoff!==Infinity){
       root.innerHTML='<p class="rr-notice">Arkivet kunne ikke åbnes. Det valgte udtræk kan derfor ikke vises. <a href="#radar/replay">Åbn seneste data</a></p>'
       return
     }

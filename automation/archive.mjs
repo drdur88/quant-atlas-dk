@@ -2,10 +2,10 @@
 // News, papers, energy and other raw files are versioned by the same Git commit.
 import {readFile, writeFile, rename, rm} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
-import {snapshotAt, diffPoints} from '../radar-replay.mjs'
+import {snapshotAt, diffPoints} from '../history-store.mjs'
 
 const validTime = t => Number.isSafeInteger(t) && Math.abs(t) <= 8640000000000000
-function normalize(status) {
+function normalize(status, detailed) {
   if (!validTime(status?.now) || !Array.isArray(status.feeds) || !status.feeds.length)
     throw new Error('Ugyldigt dataudtræk')
   const ids = new Set()
@@ -22,7 +22,9 @@ function normalize(status) {
     }).sort((a,b) => a[0]-b[0])
     if (sorted.some(([t],i) => i && t === sorted[i-1][0]))
       throw new Error('Gentaget tidspunkt i serie ' + id)
-    return {id,label,unit,status:state,success,points:sorted}
+    const meta={}
+    if(detailed)for (const field of ['kind','seriesType']) if(typeof feed[field]==='string')meta[field]=feed[field]
+    return {id,label,unit,...meta,status:state,success,points:sorted}
   }).sort((a,b) => a.id-b.id)
   return {now:status.now, feeds}
 }
@@ -49,9 +51,11 @@ function delta(before, after) {
     const {id,label,unit,status,success,points} = feed
     const prev = old.get(id)
     old.delete(id)
-    if (!prev || label !== prev.label || unit !== prev.unit) {
+    if (!prev || label !== prev.label || unit !== prev.unit || feed.kind!==prev.kind || feed.seriesType!==prev.seriesType) {
       // A definition change starts a fresh series, never a cross-unit revision.
-      changes.push({id,label,unit,status,success,blocks:pack(points)})
+      const meta={}
+      for (const field of ['kind','seriesType']) if(typeof feed[field]==='string')meta[field]=feed[field]
+      changes.push({id,label,unit,...meta,status,success,blocks:pack(points)})
       continue
     }
     const {added,revised,removed} = diffPoints(prev.points, points)
@@ -74,10 +78,10 @@ function trim(archive, count) {
   return {version:1,runs}
 }
 
-export function buildArchive(previous, results, {limit=240, maxBytes=3_000_000}={}) {
+export function buildArchive(previous, results, {limit=240, maxBytes=3_000_000, detailed=false}={}) {
   if (!Number.isSafeInteger(limit) || limit < 1 || !Number.isSafeInteger(maxBytes) || maxBytes < 1)
     throw new RangeError('Ugyldig arkivgrænse')
-  const series = normalize(results.status)
+  const series = normalize(results.status,detailed)
   const archive = previous ?? {version:1,runs:[]}
   const before = snapshotAt(archive, Infinity)
   if (before && series.now < before.now) throw new RangeError('Arkivtiden går baglæns')

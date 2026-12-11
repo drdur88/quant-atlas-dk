@@ -2,15 +2,18 @@ import {date,esc,num,signed,score,line,toggleWatch,watchlist} from './radar-comm
 import {explainFeed,ALERT_SCORE} from './radar-models.mjs'
 import {regionFor} from './radar-data.mjs'
 
+import {qualityOf,elapsed,isFast} from './radar-quality.mjs'
+
 const bar=(label,value,info)=>`<div class="rd-bar"><b>${esc(label)}</b><span>${num(value,1)}</span><i><em style="width:${Math.max(0,Math.min(100,value))}%"></em></i><small>${esc(info)}</small></div>`
 const heading=(label,link='<a href="#radar/afvigelser">← Alle serier</a>')=>`<div class="rd-head rd-breadcrumb">${link} <span>${esc(label)}</span></div>`
 function list(root,{status,signals}){
-  let mode='all'
+  let mode='all',group='all'
   const feeds=new Map(status.feeds.map(x=>[x.id,x]))
   const used=new Set(signals.map(f=>f.id))
   const excluded=status.feeds.filter(f=>!used.has(f.id))
-  root.innerHTML=`<div class="rd-intro"><div><h2>Afvigelser</h2><p>${signals.filter(r=>r.flag&&r.status==='ok').length} aktive markeringer · ${signals.length} serier vurderet · ${excluded.length} uden tilstrækkelige data</p></div><a class="rd-btn" href="#marked/afvigelser">Se på globussen →</a></div>
+  root.innerHTML=`<div class="rd-intro"><div><h2>Afvigelser</h2><p>${signals.filter(r=>r.flag&&r.quality.ready).length} aktive markeringer · ${signals.length} serier vurderet · ${excluded.length} uden tilstrækkelige data</p></div><a class="rd-btn" href="#marked/afvigelser">Se på globussen →</a></div>
     <div class="rd-block"><div class="rd-filters"><input type="search" placeholder="Søg efter serie eller enhed" aria-label="Søg efter serie eller enhed">
+    <select aria-label="Målefrekvens" data-frequency><option value="all">Alle intervaller</option><option value="fast">Time og dag</option><option value="slow">Uge og længere</option><option value="excluded">Kildetjek påkrævet</option></select>
     <div class="rd-actions"><button data-mode="all" aria-pressed="true">Alle</button><button data-mode="hot" aria-pressed="false">${ALERT_SCORE}+ point</button><button data-mode="mine" aria-pressed="false">Følger</button></div></div>
     <p class="rd-meta">Markér de serier, der skal med i Morgenblik. Uden valg vises hele markedet. Scoren går fra 0 til 100 og måler, hvor atypiske de seneste fem ændringer er for serien.</p>
     <div class="rd-sub" role="status"></div><div class="rd-list"></div></div>
@@ -18,10 +21,10 @@ function list(root,{status,signals}){
   const filter=root.querySelector('input'),container=root.querySelector('.rd-list')
   function draw(){
     const watched=watchlist()
-    const rows=signals.filter(r=>(mode==='all'||(mode==='hot'?r.flag&&r.status==='ok':watched.includes(r.id)))&&(r.label+' '+r.unit).toLocaleLowerCase('da').includes(filter.value.trim().toLocaleLowerCase('da')))
+    const rows=signals.filter(r=>group==='all'||(group==='excluded'?!r.quality.ready:r.quality.ready&&isFast(r)===(group==='fast'))).filter(r=>(mode==='all'||(mode==='hot'?r.flag&&r.quality.ready:watched.includes(r.id)))&&(r.label+' '+r.unit).toLocaleLowerCase('da').includes(filter.value.trim().toLocaleLowerCase('da')))
     root.querySelector('.rd-sub').textContent=rows.length+' vist · '+watched.length+' i din liste'
     container.innerHTML=rows.map(r=>`<div class="rd-item"><a href="#radar/afvigelser/${r.id}">${score(r)}
-      <span>${esc(r.label)}<small>${date(r.time)} · ${r.status!=='ok'?'Kontrollér kilde · ':''}${signed(r.change,4)} ${esc(r.changeUnit)}</small></span>
+      <span>${esc(r.label)}<small>${r.quality.frequency} · ${date(r.time,r.quality.period==='intraday')} · ${!r.quality.ready?r.quality.state+' · ':''}${signed(r.change,4)} ${esc(r.changeUnit)}</small></span>
       ${line(feeds.get(r.id).points)}<b>${num(r.value,4)} <small>${esc(r.unit)}</small></b></a><button aria-pressed="${watched.includes(r.id)}" data-watch="${r.id}" aria-label="Følg ${esc(r.label)}">${watched.includes(r.id)?'Følger':'Følg'}</button></div>`).join('')||'<p class="rd-empty">Ingen serier i dette udvalg. Vælg Alle for at finde flere.</p>'
   }
   root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
@@ -37,6 +40,7 @@ function list(root,{status,signals}){
       ;(next||root.querySelector('[data-mode="mine"]')).focus({preventScroll:true})
     }
   }
+  root.querySelector('[data-frequency]').onchange=e=>{group=e.target.value;draw()}
   filter.oninput=draw
   draw()
 }
@@ -48,17 +52,21 @@ export function mount(root,ctx){
     root.innerHTML=heading('Datadækning')+'<div class="rd-empty">Denne serie har ikke tilstrækkelig historik til en score. <a href="#marked/kildestatus">Tjek kildestatus →</a></div>'
     return
   }
+  const quality=qualityOf(feed,ctx.status)
   const watched=watchlist().includes(id),region=regionFor(id)
   const points=feed.points.slice(-70),cf=r.counterfactual,c=r.comparison
   const main=r.contributions.slice().sort((a,b)=>Math.abs(b.value)-Math.abs(a.value))[0]
   root.innerHTML=heading('Afvigelser · '+date(r.time))+
-    `<div class="rd-intro"><div><h2>${esc(r.label)}</h2><p>${r.status==='ok'?'':'Tidligere data · Tjek kildestatus · '}${r.referenceCount} referenceændringer · ${r.flag?'Markeret ved '+ALERT_SCORE+' point':'Under grænsen på '+ALERT_SCORE+' point'}</p></div>
+    `<div class="rd-intro"><div><h2>${esc(r.label)}</h2><p>${quality.ready?'':quality.state+' · '}${r.referenceCount} referenceændringer · ${r.flag?'Markeret ved '+ALERT_SCORE+' point':'Under grænsen på '+ALERT_SCORE+' point'}</p></div>
     <div class="rd-actions"><button class="rd-btn" aria-pressed="${watched}" data-watch>${watched?'Følger':'Følg serie'}</button><button class="rd-btn" data-note>Notér</button><a class="rd-btn primary" href="#radar/test/${id}/shock">Test en hypotese →</a></div></div>
+    <div class="rd-source"><a href="#marked/kildestatus/${id}">${quality.frequency} · ${elapsed(quality.age)} ved udtræk · ${quality.availability} →</a>
+      <div class="rd-actions"><a href="#radar/overvaagning/${id}">Opret alarm</a><a href="#radar/arena/${id}">Sammenlign modeller →</a></div>
+    </div>
     <div class="rd-grid">
     <section class="rd-feature"><div class="rd-cap">Seneste observation <span>${num(r.score,1)} / 100</span></div>
     <div class="rd-quote">${num(r.value,5)} <small>${esc(r.unit)}</small></div>
     <div class="rd-move">${signed(r.change,5)} ${esc(r.changeUnit)} · Medianændring ${signed(r.median,5)}</div>
-    ${line(points,true)}<div class="rd-times"><span>${date(points[0][0])}</span><span>${date(r.time)}</span></div>
+    ${line(points,true)}<div class="rd-times"><span>${date(points[0][0])}</span><span>${date(r.time,quality.period==='intraday')}</span></div>
     <a class="rd-go" href="#radar/replay/${id}">Genspil historikken <span>→</span></a></section>
     <section class="rd-block"><h3>Hvorfor denne score?</h3>
     <p>${Math.abs(main.value)<.05?'Ingen enkelt faktor flytter scoren mærkbart.':esc(main.name)+' bidrager mest med '+signed(main.value,1)+' point.'} Udgangspunktet er ${num(r.base,1)} point.</p>

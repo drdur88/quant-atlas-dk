@@ -1,6 +1,8 @@
 // One time series per fit. Train on observations before the five-step detection
 // window, including when replaying an older snapshot. Never use a pooled clock.
 export const ALERT_SCORE = 65
+// The arena evaluates each of these indices against the same fixed threshold.
+export const arenaNames = ['Samlet score','Robust z','CUSUM','Isolation Forest','Local Outlier Factor']
 const WINDOW = 5, HISTORY = 64, MIN_POINTS = 25
 const TREES = 24, NEIGHBOURS = 5
 const weights = [.35, .20, .20, .25]
@@ -138,6 +140,21 @@ function fit(points) {
   const details={time,value,previous,change:value-previous,z:z(value-previous),median:center,
     referenceCount:reference.length,scale,scaleMethod,score:result.score,flag:result.score>=ALERT_SCORE}
   return {details,rows,input,result,project,evaluate}
+}
+
+// Prefix-only score for the arena. All five-step inputs and the outcome
+// definition are frozen before the following observation is available.
+export function arenaScore(observations){
+  if(observations.length<MIN_POINTS)return null
+  const {details,input,result}=fit(observations)
+  return {
+    time:details.time, value:details.value, median:details.median, scale:details.scale,
+    turbulent:input[2]>=1.5, scores:[result.score,...result.scores]
+  }
+}
+
+export function arenaPoints(feed,through){
+  return series(feed).filter(([time])=>time<=through)
 }
 
 function summary(feed,fit) {

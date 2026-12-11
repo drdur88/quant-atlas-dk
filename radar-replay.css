@@ -3,6 +3,8 @@
 .rr-warning{color:#634a12;background:#fff9e8;border-color:#efdfb2}
 .rr-notice :is(button,a){color:#006550;text-decoration:underline}
 .rr-filters,.rr-main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(325px,1fr);gap:16px;align-items:start}
+.rr-filters.rr-durable{grid-template-columns:minmax(0,1.3fr) minmax(165px,.7fr) minmax(300px,1fr)}
+.rr .rr-coverage{color:#536984;font-size:.81rem;line-height:1.55;margin:-3px 0 0}
 .rr-filters label{min-width:0;display:grid;gap:7px;color:#425570;font-size:.81rem;font-weight:550}
 .rr select{display:block;width:100%;min-width:0;max-width:100%;text-overflow:ellipsis;cursor:pointer;background:white;font:inherit;font-size:.88rem;color:#10243a;border:1px solid #c6d5e1;border-radius:9px;padding:10px 12px;min-height:43px}
 .rr select:disabled{opacity:1;cursor:default}

@@ -1,3 +1,4 @@
+import {qualityOf,elapsed} from './radar-quality.mjs'
 const panel = document.querySelector('#sourceStatus')
 const query = panel.querySelector('input')
 const filter = panel.querySelector('select')
@@ -14,7 +15,7 @@ const valueFormat = new Intl.NumberFormat('da-DK',{maximumSignificantDigits:8})
 const fetchedFormat = new Intl.DateTimeFormat('da-DK',{
   dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Copenhagen'
 })
-let measured = null
+let measured = null, snapshot = null
 let issue = ''
 let lastRequest = 0
 let linkedSource = ''
@@ -35,6 +36,10 @@ function render() {
     const name = feed
       ? '<button type="button" class="sourceOpener" data-feed="'+id+'">'+esc(record[0])+'</button>'
       : '<button type="button" class="sourceOpener" data-detail="'+id+'">'+esc(record[0])+'</button>'
+    const q = feed && qualityOf(feed,snapshot)
+    const reliability = q?.attempts ? '<small>'+esc(q.availability)+'</small>' : ''
+    const cadence = point ? '<small>'+esc(q.frequency+' · '+elapsed(q.age)+' ved udtræk')+'</small>' : ''
+    const alert = state==='ok' && !reference && q && !q.ready ? '<small>'+esc(q.state)+'</small>' : ''
     const details = feed?.label || record[2]
     const value = point ? esc(valueFormat.format(point[1])+' '+feed.unit) : '–'
     const date = point ? '<small>'+esc(observation(feed,point[0]))+'</small>' : ''
@@ -45,9 +50,9 @@ function render() {
       ? '<small><a target="_blank" rel="noopener noreferrer" href="'+esc(feed.licenseUrl)+'">Brugsvilkår</a></small>' : ''
     const kind = reference ? '<small class="sourceKind">Referencedata</small>' : ''
     rows.push('<tr><th scope="row">'+name+'<small>'+esc(details)+'</small>'+kind+'</th>'+
-      '<td><span class="sourceState" data-state="'+esc(state)+'">'+esc(labels[state] ?? state)+'</span>'+note+'</td>'+
-      '<td class="sourceNumber">'+value+date+'</td>'+
-      '<td>'+esc(feed?.success ? fetchedFormat.format(feed.success) : '–')+'</td>'+
+      '<td><span class="sourceState" data-state="'+esc(state)+'">'+esc(labels[state] ?? state)+'</span>'+alert+note+'</td>'+
+      '<td class="sourceNumber">'+value+date+cadence+'</td>'+
+      '<td>'+esc(feed?.success ? fetchedFormat.format(feed.success) : '–')+reliability+'</td>'+
       '<td><a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer" aria-label="'+
         esc('Besøg '+record[0])+'">Kilde ↗</a>'+credit+licence+'</td></tr>')
   }
@@ -71,6 +76,7 @@ export async function showSourceStatus(id) {
   lastRequest = Date.now()
   try {
     const snapshotTime = await readStatus()
+    snapshot = window.radarStatus||{now:snapshotTime}
     measured = new Map(feedRows.map(feed => [feed.id,feed]))
     issue = ''
     if (location.hash.split('/')[1] === 'kildestatus') {
