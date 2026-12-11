@@ -21,17 +21,17 @@ body.earth-expanded > header.qa-top{position:static}
 .qa-tools .qa-saved{position:relative;gap:5px;height:40px}
 .qa-saved .saved-count{font-size:.73rem;color:#82f4d0;background:#15413f;font-weight:600;line-height:1.5;border-radius:5px}
 .qa-saved .saved-count:empty{display:none}
-.qa-tools #help{color:#b4c6d8}
-@media(max-width:1330px){.qa-tools #clock{display:none}.qa-top .qa-tools{gap:13px}}
-@media(max-width:1140px){.qa-tools .shortcut,.qa-saved .qa-wide{display:none}.qa-top nav{gap:1.65vw}.qa-top .qa-head{gap:2.4vw}.qa-top nav a{font-size:.87rem}}
-@media(max-width:1010px){.qa-top .qa-short{display:inline}.qa-top .qa-wide{display:none}.qa-top nav{gap:2.25vw}.qa-top .qa-head{gap:3vw}.qa-tools #omni span{display:none}.qa-tools #omni{padding:0;width:38px}}
-@media(max-width:830px){
+.qa-tools #help{color:#b4c6d8;margin-right:0}
+@media(max-width:1375px){.qa-tools #clock{display:none}.qa-top .qa-tools{gap:13px}}
+@media(max-width:1180px){.qa-tools .shortcut,.qa-saved .qa-wide{display:none}.qa-top nav{gap:1.65vw}.qa-top .qa-head{gap:2.4vw}.qa-top nav a{font-size:.87rem}}
+@media(max-width:1050px){.qa-top .qa-short{display:inline}.qa-top .qa-wide{display:none}.qa-top nav{gap:2.25vw}.qa-top .qa-head{gap:3vw}.qa-tools #omni span{display:none}.qa-tools #omni{padding:0;width:38px}}
+@media(max-width:860px){
   html{scroll-padding-top:104px}
   .qa-top .qa-head{height:auto;display:grid;grid-template-columns:1fr auto;grid-template-rows:55px 40px;gap:0}
   .qa-head .brand{font-size:1.16rem}
   .qa-head .brand img{width:29px}
   .qa-top nav{grid-column:1/-1;grid-row:2;justify-content:space-between;gap:0}
-  .qa-top nav a{font-size:clamp(.755rem,3.55vw,.9rem)}
+  .qa-top nav a{font-size:clamp(.755rem,3.25vw,.9rem)}
   .qa-top nav a:focus-visible{outline-offset:-3px}
   .qa-top .qa-tools{grid-row:1;grid-column:2;gap:10px}
   .qa-tools #omni span:first-of-type{display:inline}
@@ -42,4 +42,4 @@ body.earth-expanded > header.qa-top{position:static}
 }
 @media(max-width:410px){.qa-top .qa-tools{gap:5px}.qa-head .brand{gap:6px;font-size:1.1rem}.qa-tools #omni{padding:0 8px;gap:5px}}
 @media(max-width:368px){.qa-tools #omni span:first-of-type{display:none}.qa-tools #omni{width:34px}.qa-top .qa-tools{gap:3px}.qa-head .brand img{width:25px}.qa-head .brand{font-size:1.04rem}.qa-top nav a{font-size:.735rem}}
-@media(max-width:330px){.qa-tools #help{display:none}}
+@media(max-width:350px){.qa-top nav{gap:12px;overflow-x:auto;scrollbar-width:none}.qa-top .qa-head{grid-template-columns:minmax(0,1fr) auto}.qa-top nav a{flex:none}.qa-tools #help{display:none}}

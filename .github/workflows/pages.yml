@@ -20,6 +20,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --prefix automation --ignore-scripts
+      - run: node --test automation/*.test.mjs
       - run: node automation/refresh.mjs
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
@@ -45,7 +46,7 @@ jobs:
           node automation/check.mjs
       - name: Gem kontrollerede data til næste kørsel
         run: |
-          git add -- status.json world.json energy.json papers.json
+          git add -- status.json world.json energy.json papers.json archive.json filings.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Opdatér testede dataudtræk'
             git push origin HEAD:main

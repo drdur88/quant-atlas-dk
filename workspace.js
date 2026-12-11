@@ -2,6 +2,15 @@
  const dialog=$('#finder'),term=$('#findTerm'),results=$('#findResults'),bar=$('#comparison')
  const pages=[
   ['People','people','people','investorer rådgivere investeringsmetode makkerpar portefølje netværk'],
+  ['Morgenblik','radar','pulse','daglig rapport morgenbriefing radar intelligence'],
+  ['Afvigelser','radar/afvigelser','pulse','radar anomaly anomalier outliers forklaring XAI SHAP LOF isolation forest'],
+  ['Scenarier','radar/netvaerk','globe','what if simulator netværk afhængigheder Hormuz chok'],
+  ['Hypotesetest','radar/test','chart','backtest strategi handelsomkostninger'],
+  ['Sammenhænge','radar/relationer','layers','kausalitet causal discovery korrelation tidsforskydning'],
+  ['Historik','radar/replay','chart','market replay arkiv revisioner genspil markedet'],
+  ['Ejerændringer','radar/ejerskab','people','smart money 13f SEC Li Lu Berkshire Buffett'],
+  ['Forskningsradar','radar/forskning','file','research agent artikler ideer'],
+  ['Investeringsjournal','radar/journal','file','prognoser dagbog noter beslutninger'],
   ['Børsur','marked','globe','åbningstider aktier globus børser kort markeder'],
   ['Skibsruter','marked/skibsruter','globe','skibspassager shipping stræder portwatch'],
   ['Forsyningskæder','marked/forsyning','globe','havne import fragt supply chain'],
@@ -25,7 +34,7 @@
   ['Datakatalog','katalog','list','alle datakilder api csv sammenlign'],
   ['Samlinger','samlinger','folder','temaer'],
   ['Gemte','gemte','bookmark','favoritter bogmærker gemte kilder artikler profiler strategi opslag']
- ].map(([name,path,icon,tags])=>({name,path,icon,tags,kind:path==='people'?'Investorprofiler':path.startsWith('viden/')?'Forskning':path.startsWith('energi')?'Energi':path==='viden'?'Opslagsværk':path.startsWith('lab')?'Quant Lab':path.startsWith('marked')?'Markedsblik':'Katalog'}))
+ ].map(([name,path,icon,tags])=>({name,path,icon,tags,kind:path.startsWith('radar')?'Radar':path==='people'?'Investorprofiler':path.startsWith('viden/')?'Forskning':path.startsWith('energi')?'Energi':path==='viden'?'Opslagsværk':path.startsWith('lab')?'Quant Lab':path.startsWith('marked')?'Markedsblik':'Katalog'}))
  const groups=collections.map(([name,icon,desc],i)=>({name,icon,tags:desc,kind:'Samling',path:'samlinger/'+i}))
  const sources=data.map((r,i)=>({name:r[0],source:i,tags:[r[1],r[2],r[3],r[4],r[5],...r[6],r[8],...r[10]].join(' '),kind:r[2]+' · '+r[4]}))
  const key=a=>a.href?'u'+a.href:a.metric!=null?'v'+a.metric:a.path?'p'+a.path:a.point!=null?'m'+a.point:'s'+a.source
@@ -46,6 +55,7 @@
   return peopleRequest
  }
  function category(a){
+  if(a.path?.startsWith('radar'))return 'Radar'
   if(a.href||a.path==='people')return 'People'
   if(a.metric!=null||a.point!=null||/^(marked|energi)/.test(a.path))return 'Marked'
   if(a.source!=null||/^(katalog|samlinger)/.test(a.path))return 'Kilder'
@@ -53,7 +63,7 @@
   if(a.path?.startsWith('lab'))return 'Lab'
   return 'Andre'
  }
- controls.innerHTML=['Alle','Marked','Kilder','Viden','Lab','People'].map(group=>
+ controls.innerHTML=['Alle','Marked','Radar','Kilder','Viden','Lab','People'].map(group=>
   '<button type="button" aria-pressed="'+(group==='Alle')+'">'+group+'</button>').join('')
  controls.onclick=e=>{
   const button=e.target.closest('button')

@@ -111,6 +111,13 @@
     const heading = el('h2',focus.name);
     heading.setAttribute('aria-label','Netværk for ' + focus.name);
     $('profileInfo').replaceChildren(el('small',focus.caption),heading,el('p',focus.description),tags);
+    const filing = new Map([['Warren Buffett','berkshire'],['Li Lu','himalaya']]).get(focus.name);
+    if(filing){
+      const link=el('a','Se institutionens 13F-indberetninger →');
+      link.href='./#radar/ejerskab/'+filing;
+      link.style.cssText='display:inline-block;margin-top:12px;color:inherit;text-decoration:underline';
+      $('profileInfo').append(link);
+    }
     const read = links[focus.themes.find(t => links[t])];
     $('readMore').hidden = !read;
     if (read) {

@@ -110,7 +110,7 @@ export function earth(canvas,select){
     if(d<.015)continue
     const [x,y]=projection([a.lon,a.lat])
     if(x<0||y<0||x>w||y>h)continue
-    const signal=intel?mapSignal(a,now):{label:a.city,level:0}
+    const signal=a.rows?{label:a.city+' · '+Math.round(a.value),level:a.value/100}:intel?mapSignal(a,now):{label:a.city,level:0}
     const order=intel?10-9*signal.level:a.color?10:priority.indexOf(a.id)
     pts.push({a,x,y,...signal,order:a.id===focusId?-100:order<0?99:order,color:a.color||palette[a.state]})
    }

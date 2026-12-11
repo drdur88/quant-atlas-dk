@@ -1,0 +1,101 @@
+import {date,esc,notes} from './radar-common.mjs'
+import {ranked} from './radar-data.mjs'
+
+const $=id=>document.getElementById(id)
+const tabs=[
+  ['','Morgenblik','brief'],
+  ['afvigelser','Afvigelser','signals'],
+  ['netvaerk','Scenarier','network'],
+  ['test','Hypotesetest','test'],
+  ['relationer','Sammenhænge','links'],
+  ['replay','Historik','replay'],
+  ['ejerskab','Ejerændringer','filings'],
+  ['forskning','Forskning','research'],
+  ['journal','Journal','journal']
+]
+const nav=$('rdTabs'),main=$('rdMain')
+nav.innerHTML=tabs.map(([id,name])=>'<a href="#radar'+(id?'/'+id:'')+'">'+name+'</a>').join('')
+const select=$('rdSelect')
+for(const [id,name] of tabs)select.add(new Option(name,'#radar'+(id?'/'+id:'')))
+select.onchange=()=>{location.hash=select.value}
+let revision=0,cleanup,draft
+const files=new Map()
+function load(name,force){
+  if(!files.has(name)||force||Date.now()-files.get(name).time>180000){
+    const value=fetch('./'+name+'.json',{cache:'no-store',signal:AbortSignal.timeout(18000)})
+      .then(resp=>{if(!resp.ok)throw Error(name);return resp.json()})
+      .catch(()=>{files.delete(name);return null})
+    files.set(name,{time:Date.now(),value})
+  }
+  return files.get(name).value
+}
+async function statusData(force){
+  try{
+    if(force)await readStatus()
+    else await window.loadMeasurements()
+    return window.radarStatus
+  }catch{return null}
+}
+function record(entry){
+  draft={...entry,href:entry.href||location.hash}
+  location.hash='#radar/journal'+(entry.feedId?'/'+entry.feedId:'')
+}
+const map=async id=>{
+  if(!await window.focusMapPoint(id))window.toast?.('Stedet er ikke med i dette udtræk.')
+}
+const decode=s=>{try{return decodeURIComponent(s)}catch{return ''}}
+async function render(active,force=false){
+  const run=++revision
+  if(typeof cleanup==='function')cleanup()
+  cleanup=null
+  main.replaceChildren()
+  if(!active)return
+  const [path,...parts]=location.hash.split('/').slice(1).map(decode)
+  const tab=tabs.find(([id])=>id===(path||''))||tabs[0]
+  const [key,name,module]=tab
+  select.selectedIndex=tabs.indexOf(tab)
+  const prefill=key==='journal'?draft:undefined
+  draft=null
+  document.title=name+' · Radar · QuantAtlas'
+  Array.from(nav.children).forEach((a,i)=>{
+    if(tabs[i]===tab){
+      a.setAttribute('aria-current','page')
+      nav.scrollLeft+=a.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-a.offsetWidth)/2
+    }else a.removeAttribute('aria-current')
+  })
+  $('rdDate').textContent='Henter data…'
+  const root=document.createElement('div')
+  root.className='rd-view'
+  main.append(root)
+  root.innerHTML='<div class="rd-empty" role="status">Indlæser '+name.toLocaleLowerCase('da')+'…</div>'
+  try{
+    const worldNeeded=!key||key==='netvaerk'
+    const [page,status,world,energy,papers,filings,archive]=await Promise.all([
+      import('./radar-'+module+'.mjs'),statusData(force),
+      worldNeeded?window.radarWorld(force).catch(()=>null):null,
+      key==='netvaerk'?load('energy',force):null,
+      !key||key==='forskning'?load('papers',force):null,
+      !key||key==='ejerskab'?load('filings',force):null,
+      key==='replay'||key==='journal'?load('archive',force):null
+    ])
+    if(run!==revision)return
+    $('rdDate').textContent=status?'Dataudtræk · '+date(status.now,true)+' DK':'Markedsdata utilgængelige'
+    if((!status&&['afvigelser','test','relationer'].includes(key))||(key==='netvaerk'&&!world)||(key==='forskning'&&!papers))
+      throw Error('missing data')
+    const ctx={status:status||{feeds:[]},world:world||{},energy,papers:papers||{items:[]},filings,archive,
+      parts,record,map,prefill,signals:ranked(status)}
+    root.replaceChildren()
+    const result=await page.mount(root,ctx)
+    if(run===revision)cleanup=result
+    else if(typeof result==='function')result()
+  }catch(error){
+    if(run!==revision)return
+    console.warn('Radar',error)
+    root.innerHTML='<div class="rd-empty" role="alert"><h2>Kunne ikke åbne '+esc(name)+'</h2><p>Prøv at hente data igen, eller åbn en anden fane i Radar.</p><button class="rd-btn">Prøv igen</button></div>'
+    root.querySelector('button').onclick=()=>render(true,true)
+  }
+}
+$('rdRefresh').onclick=()=>render(true,true)
+window.radarNotes=notes
+window.switchRadar=render
+render(!$('radar').hidden)

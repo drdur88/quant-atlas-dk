@@ -182,6 +182,7 @@ async function fetchStatus(){
  const resp=await fetch('./status.json',{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!resp.ok)throw Error();
  let json=await resp.json();if(!json.feeds?.length)throw Error();
  if(!json.feeds.every(f=>Number.isInteger(f.id)&&data[f.id]&&Array.isArray(f.points)&&f.insight))throw Error('Ugyldige målinger')
+ window.radarStatus=json;
  feedRows=json.feeds;lastRead=Date.now();failed=false;
  const rank=s=>({ok:0,pending:1,stale:2,error:3,key:4,manual:5}[s.status]??6);
  feedRows.sort((a,b)=>rank(a)-rank(b)||Number(Number.isFinite(b.insight.z))-Number(Number.isFinite(a.insight.z))||a.id-b.id);

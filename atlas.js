@@ -171,11 +171,15 @@
     measure.textContent='Se måling · '+r.label+' →'
     measure.onclick=()=>feedDetail(id)
     box.prepend(measure)
+    box.insertAdjacentHTML('beforeend',link('Genspil historik','#radar/replay/'+id))
     if(window.labEligible?.(r)) box.insertAdjacentHTML('beforeend',link('Test i Quant Lab','#lab/'+id))
   }
   window.relatedMeasurement = r => {
     const links=[link('Kildestatus','#marked/kildestatus/'+r.id)]
     if(r.seriesType!=='reference'&&r.points.length)links.push(link('Forstå z-score','#viden/z-score'))
+    if(r.points?.length>=25)links.push(link('Forklar afvigelsen','#radar/afvigelser/'+r.id))
+    if(r.points?.length)links.push(link('Genspil historik','#radar/replay/'+r.id))
+    if(r.id===56)links.push(link('Se 13F-positioner','#radar/ejerskab'))
     if(activity[r.id]) links.unshift(link(...activity[r.id]))
     $('#inner').insertAdjacentHTML('beforeend','<div class="sourceRelated">'+links.join('')+'</div>')
   }
@@ -190,6 +194,8 @@
       ['chart','Quant Lab',Object.hasOwn(modelNames,pinned)?[[modelNames[pinned]+' · Åbn strategi','#lab/gemt']]:[],'#lab/gemt','Test en strategi','#lab'],
       ['people','People',people.filter(x=>Array.isArray(x)&&typeof x[0]==='string').map(([name])=>[name,'./investorer.html#profil/'+encodeURIComponent(name)]),'./investorer.html#portefolje','Find investorer','./investorer.html']
     ]
+    const notes=window.radarNotes?.()||[]
+    if(notes.length)cards.push(['file','Journal',notes.map(n=>[n.title,'#radar/journal']),'#radar/journal','Åbn journal','#radar/journal'])
     desk.innerHTML=cards.map(([icon,title,items,url,label,emptyUrl])=>`<article>
       <a class="deskHeading" href="${items.length?url:emptyUrl}">${ic(icon)}${title}<span>${items.length}</span></a>
       ${items.slice(0,2).map(([name,to])=>`<a href="${esc(to)}" title="${esc(name)}">${esc(name)}</a>`).join('')}

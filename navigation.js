@@ -6,6 +6,7 @@
   const icon = path => '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>'
   const sections = [
     ['marked', 'Markedsblik', 'Marked'],
+    ['radar', 'Radar'],
     ['energi', 'Energi'],
     ['lab', 'Quant Lab', 'Lab'],
     ['viden', 'Videnscenter', 'Viden'],

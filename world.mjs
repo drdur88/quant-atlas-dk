@@ -1,8 +1,8 @@
 import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=2'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=10'
+import {earth} from './earth.mjs?v=24'
 import {showSourceStatus} from './source-status.mjs?v=2'
-import {layers,layerPoints,risks} from './layers.mjs?v=10'
+import {layers,layerPoints,risks} from './layers.mjs?v=24'
 const atlas=layers()
 const $=s=>document.querySelector(s)
 const dk='Europe/Copenhagen',minute=60000
@@ -29,6 +29,7 @@ window.mapPoints=()=>[
  ...exchanges.map(a=>({id:a.id,name:a.city+' · '+(marketNames[a.id]||a.id),layer:'Børser',tags:[a.id,a.name,a.region,a.zone].join(' '),hash:'#marked'})),
  ...layerPoints(data)
 ]
+window.radarWorld=async(force=false)=>{if(force||!data||Date.now()-lastRead>minute)await read();return data}
 window.loadMapIndex=async()=>{if(!data)await read().catch(()=>{});return window.mapPoints()}
 function closeSearch(focus=false){
  finder.hidden=true;trigger.setAttribute('aria-expanded','false')
@@ -286,7 +287,7 @@ function hint(){
  const el=$('#signalHint')
  el.hidden=modeNow()!=='intel'
  const k=location.hash.split('/')[1]
- el.textContent=({centralbanker:'Større ringe viser nyere rentebeslutninger.',geopolitik:'Større ringe viser flere omtaler de seneste 72 timer.',skibsruter:'Ringstørrelsen viser ændringen i antal passager.',forsyning:'Ringstørrelsen viser ændringen i havneimport.',energi:'Større ringe viser større lagerændringer.'})[k]||'Tid til næste åbning, pause eller lukning. Større ringe viser kortere tid.'
+ el.textContent=({afvigelser:'Større ringe viser en højere afvigelsesscore.',centralbanker:'Større ringe viser nyere rentebeslutninger.',geopolitik:'Større ringe viser flere omtaler de seneste 72 timer.',skibsruter:'Ringstørrelsen viser ændringen i antal passager.',forsyning:'Ringstørrelsen viser ændringen i havneimport.',energi:'Større ringe viser større lagerændringer.'})[k]||'Tid til næste åbning, pause eller lukning. Større ringe viser kortere tid.'
 }
 function tick(){
  if(!active||document.hidden)return

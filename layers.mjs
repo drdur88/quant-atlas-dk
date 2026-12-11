@@ -1,3 +1,4 @@
+import {mapScores} from './radar-data.mjs'
 import {modeNow,placeTools} from './map-modes.mjs?v=2'
 import {change,onDate} from './insights.mjs'
 const $=s=>document.querySelector(s)
@@ -11,6 +12,7 @@ const specs={
  forsyning:['Forsyningskæder','M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M8 5l9 5',[97,20],'Havneimport','Estimeret import i ton over syv dage sammenlignet med ugen før.','IMF PortWatch estimerer losset gods fra skibsdata for udvalgte havne. Et fald kan skyldes sæson, efterspørgsel eller forsinkelser og dokumenterer ikke i sig selv en flaskehals.'],
  energi:['Energilagre','M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0M4 6v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',[-96,38,1.65],'Energilagre','Lagerbeholdning i USA sammenlignet med ugen før.','EIA opgør olie i millioner tønder og naturgas i milliarder kubikfod. Punkterne repræsenterer rapporteringsområder. Landstal og delområder overlapper og må ikke lægges sammen.'],
  centralbanker:['Centralbanker','M2 8l10-5 10 5H2Zm3 3v6m14-6v6M2 20h20M12 11v6m-3-6h6',[-33,48],'Rentebeslutninger','Senest fundne beslutning fra hver centralbank.','Datoen er offentliggørelsesdagen. Renterne kan træde i kraft senere. Åbn banken for at læse den oprindelige meddelelse.'],
+ afvigelser:['Afvigelser','M22 12a10 10 0 1 1-10-10m6 10a6 6 0 1 1-6-6m0 6L22 2',[-31,40],'Afvigelser','Den højeste score blandt områdets målinger. Vælg et sted for at se forklaringen.','Placeringerne er geografiske pejlemærker for måleområdet, markedet eller udgiveren. Kun aktive serier med mindst 25 observationer og en geografisk tilknytning indgår. En score på mindst 65 udløser en markering.'],
  geopolitik:['Geopolitik','M12 3 2 20h20ZM12 9v4m0 3v.2',[35,26],'Geopolitisk risiko','Overskrifter om konflikter og sanktioner de seneste 72 timer.','Markørerne angiver regioner nævnt i overskrifterne. Antallet måler medieomtale, ikke sandsynligheden for en hændelse eller dens alvor. Hver overskrift tæller én gang i den først nævnte region. Artikler uden en genkendt region udelades.']
 }
 const corridors=[
@@ -36,9 +38,9 @@ const sign=n=>n==null?'–':(n>0?'+':'')+fmt(n)
 const diff=a=>a.unit==='%'?sign(a.value-a.previous)+' pp.':delta(a)==null?'–':sign(delta(a))+' %'
 const source=k=>({oil:'EIA',gas:'EIA',euGas:'KYOS',ports:'IMF PortWatch',passages:'IMF PortWatch',banks:'Centralbanken',news:'Nyhedskilder'})[k]
 export function layerPoints(data){
- const groups={passages:'skibsruter',ports:'forsyning',oil:'energi',gas:'energi',euGas:'energi',banks:'centralbanker',news:'geopolitik'}
+ const groups={afvigelser:'afvigelser',passages:'skibsruter',ports:'forsyning',oil:'energi',gas:'energi',euGas:'energi',banks:'centralbanker',news:'geopolitik'}
  return Object.entries(groups).flatMap(([k,layer])=>{
-  const rows=data?.[k]?.items||[]
+  const rows=k==='afvigelser'?mapScores(window.radarStatus):data?.[k]?.items||[]
   return (k==='news'?risks(rows):rows).map(a=>({
    id:a.id,name:a.name,layer:specs[layer][0],tags:[a.id,a.country,bankNames[a.id],source(k),a.detail].filter(Boolean).join(' '),
    hash:'#marked/'+layer,choice:k==='euGas'?2:k==='gas'?1:0
@@ -94,6 +96,21 @@ export function layers(){
  function render(data){
   if(!enabled())return
   cache=data
+  if(key==='afvigelser'){
+    const status=window.radarStatus
+    const points=mapScores(status)
+    items=choice===1?points.filter(a=>a.rows[0].flag):points
+    $('#layerTitle').textContent=specs[key][3]
+    $('#layerSummary').textContent=specs[key][4]
+    $('#layerFilters').innerHTML=['Alle steder','65+ point'].map((s,i)=>'<button data-choice="'+i+'" aria-pressed="'+(choice===i)+'">'+s+'</button>').join('')
+    $('#timeStrip').hidden=true
+    map.update(items)
+    legend.innerHTML='<span class="atlasDot" style="--tone:#ffaf89">65+ point</span><span class="atlasDot" style="--tone:#81e4fa">Under 65</span>'
+    $('#layerCount').textContent=items.length+' steder'
+    list.innerHTML=items.map((a,i)=>'<button data-point="'+i+'" data-globe-id="'+a.id+'" aria-pressed="'+(selected===a.id)+'"><span>'+a.name+'<small>'+esc(a.rows[0].label)+' · '+when(a.date)+'</small></span><strong style="color:'+a.color+'">'+fmt(a.value)+' / 100</strong></button>').join('')||'<p class="venue-none">'+(!status?'Ingen målinger indlæst endnu.':choice?'Ingen steder over grænsen.':'Ingen brugbare målinger.')+'</p>'
+    $('#layerNote').innerHTML='<a href="#radar/afvigelser" style="color:var(--mint)">Se alle målinger i Radar →</a> · Stederne er omtrentlige.'
+    return
+  }
   const k=dataset(),d=data?.[k],bank=k==='banks',geo=k==='news',sea=maritime(),eu=k==='euGas'
   const [, , ,title,summary]=specs[key]
   $('#layerTitle').textContent=title
@@ -149,7 +166,9 @@ export function layers(){
   stop(false);selected=id;map.focus(a)
   for(const b of list.children)b.setAttribute('aria-pressed',String(items[b.dataset.point]?.id===id))
   let html='<h2 id="modalTitle">'+esc(a.name)+'</h2>'
-  if(a.stories){
+  if(a.rows){
+    html+='<p>'+specs[key][5]+'</p>'+a.rows.map(r=>'<a class="layer-story" href="#radar/afvigelser/'+r.id+'"><small>'+when(r.time)+' · '+fmt(r.score)+' / 100</small>'+esc(r.label)+' →</a>').join('')
+  }else if(a.stories){
    html+='<p>'+specs[key][4]+' '+specs[key][5]+'</p>'+a.stories.map(s=>'<a class="layer-story" target="_blank" rel="noopener noreferrer" href="'+esc(s.url)+'"><small>'+esc(s.source)+' · '+new Date(s.time).toLocaleString('da-DK',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Copenhagen'})+' dansk tid</small>'+esc(s.title)+'</a>').join('')
   }else{
    html+='<p class="sub">'+source(k)+' · '+when(a.date)+(a.cached?' · Tidligere gemt':'')+'</p>'
@@ -165,11 +184,14 @@ export function layers(){
    }
    html+='<p>'+(k==='euGas'?'Fyldningsgrad pr. land. Ændringen vises i procentpoint i forhold til ugen før.':specs[key][5])+'</p><div class="detailbuttons"><a class="primary" target="_blank" rel="noopener noreferrer" href="'+esc(a.url)+'">'+(k==='banks'?'Læs beslutningen':'Se hos '+source(k))+'</a></div>'
   }
+  if(['passages','ports','oil','gas','euGas'].includes(k))
+    html+='<div class="detailbuttons"><a class="primary" href="#radar/netvaerk/'+encodeURIComponent(id)+'">Simulér et scenarie →</a></div>'
   show(html)
   placeTools(a,({passages:"passage",ports:"port",banks:"bank",news:"region"})[k]||"area")
  }
  list.onclick=e=>{if(e.target.closest('[data-all]'))return $('#layerFilters').children[0].click();const b=e.target.closest('[data-point]');if(b)open(items[b.dataset.point].id)}
  $('#layerHelp').onclick=()=>show('<h2 id="modalTitle">'+specs[key][3]+'</h2><p>'+$('#layerSummary').textContent+'</p><p>'+(dataset()==='euGas'?'Markørerne viser landenes samlede fyldningsgrad.':specs[key][5])+'</p><p>Vælg et punkt på kortet eller i listen for at se datoer og kilder. Træk for at dreje globussen, eller brug piletasterne.</p>')
+ window.addEventListener('atlas:measurements',()=>{if(key==='afvigelser'&&!$('#market').hidden)render(cache)})
  return {activate,render,enabled,open,stop,reveal(id,index){
    stop()
    choice=index

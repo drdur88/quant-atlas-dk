@@ -99,6 +99,8 @@ plot.insertAdjacentHTML('afterend',`
     <div class="lab-path">
       <a id="pointExplain">Forklar signalet →</a>
       <a id="pointRegime">Se markedsregimet</a>
+      <a id="pointRadar">Test en hypotese</a>
+      <a id="pointReplay">Genspil serien</a>
       <a id="pointSource">Kildestatus</a>
     </div>
   </div>`)
@@ -252,6 +254,8 @@ function inspect(index){
   $('#pointLast').disabled=index===rows.length-1
   $('#pointSource').href='#marked/kildestatus/'+id
   $('#pointRegime').href=labLink('regimer')
+  $('#pointRadar').href='#radar/test/'+id
+  $('#pointReplay').href='#radar/replay/'+id
   $('#pointExplain').hidden=$('#explainDecision').hidden=isStart
   $('#pointExplain').href=$('#explainDecision').href=labLink('forklaring')
   $('#labAsOf').textContent=isStart?'Der er ingen beslutning ved testens start.':'Beslutning · '+date(point.decisionTime)
