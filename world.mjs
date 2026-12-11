@@ -1,8 +1,8 @@
-import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs'
+import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=2'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=9'
+import {earth} from './earth.mjs?v=10'
 import {showSourceStatus} from './source-status.mjs?v=2'
-import {layers,layerPoints,risks} from './layers.mjs?v=9'
+import {layers,layerPoints,risks} from './layers.mjs?v=10'
 const atlas=layers()
 const $=s=>document.querySelector(s)
 const dk='Europe/Copenhagen',minute=60000
@@ -272,6 +272,7 @@ window.switchWorld=(on,section)=>{
     map=earth($('#earth'),(id,g)=>atlas.enabled()?atlas.open(id):showVenue(id,g))
     setupModes(map,()=>{atlas.stop();atlas.render(data);clockBoard();highlights(data,risks);hint()})
    }
+   map.resume()
    hint()
    atlas.activate(section,map,data)
    clockBoard()

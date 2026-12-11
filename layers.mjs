@@ -1,4 +1,4 @@
-import {modeNow,placeTools} from './map-modes.mjs'
+import {modeNow,placeTools} from './map-modes.mjs?v=2'
 import {change,onDate} from './insights.mjs'
 const $=s=>document.querySelector(s)
 const day=86400000
@@ -78,7 +78,11 @@ export function layers(){
  function activate(k,m,data){
   const next=Object.hasOwn(specs,k)?k:'marked',changed=next!==key
   key=next;map=m;cache=data
-  if(changed){choice=0;selected='';list.scrollTop=0;map.region(...specs[key][2])}
+  if(changed){
+    choice=0;selected='';list.scrollTop=0
+    const [lon,lat,zoom]=specs[key][2]
+    map.region(lon,lat,zoom,true)
+  }
   $('#mapLayers').value=key
   for(const a of nav.children)if(a.dataset.layer===key)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')
   panel.hidden=!enabled();$('#exchangePanel').hidden=enabled()
@@ -117,13 +121,13 @@ export function layers(){
   items=all.map(a=>({...a,color:geo?coral:bank?blue:a.value<a.previous?gold:a.value>a.previous?mint:'#c4d2e0',city:bank?bankNames[a.id]||a.name:geo?a.name+' · '+a.value:key==='energi'?a.country||a.name.split(' · ').at(-1).replace('USA uden strategisk reserve','USA ekskl. reserve').replace('48 sammenhængende stater','USA · 48 stater'):a.name}))
   map.update(items,k==='passages'?corridors:[])
   const dots=geo?[[coral,'Regional omtale']]:bank?[[blue,'Rentebeslutning']]:[[mint,'Stigning'],[gold,'Fald'],['#c4d2e0','Uændret']]
-  legend.innerHTML=dots.map(([c,t])=>'<span class="atlasDot" style="--tone:'+c+'">'+t+'</span>').join('')+(k==='passages'?'<b class="routeKey">Ruter</b>':'')
+  legend.innerHTML=dots.map(([c,t])=>'<span class="atlasDot" style="--tone:'+c+'">'+t+'</span>').join('')+(k==='passages'?'<b class="routeKey">Ruteforløb</b>':'')
   $('#layerCount').textContent=items.length+' '+(geo?'regioner':bank?'banker':k==='ports'?'havne':k==='passages'?'punkter':'områder')
   const old=list.scrollTop,focus=document.activeElement?.dataset.point
   list.innerHTML=items.map((a,i)=>{
    const label=bank?a.detail:geo?a.stories[0].title:when(a.date)
    const metric=bank?when(a.date):geo?a.value+(a.value===1?' artikel':' artikler'):fmt(a.value,sea?0:2)+' '+esc(k==='passages'&&a.value===1?'passage':a.unit)
-   return '<button data-point="'+i+'" aria-pressed="'+(selected===a.id)+'"><span>'+esc(bank?a.city:a.name)+'<small class="bankTitle">'+esc(label)+(a.cached?' · Tidligere gemt':'')+'</small></span><strong style="color:'+a.color+'">'+metric+(geo||bank?'':'<small style="color:inherit">'+diff(a)+'</small>')+'</strong></button>'
+   return '<button data-point="'+i+'" data-globe-id="'+esc(a.id)+'" aria-pressed="'+(selected===a.id)+'"><span>'+esc(bank?a.city:a.name)+'<small class="bankTitle">'+esc(label)+(a.cached?' · Tidligere gemt':'')+'</small></span><strong style="color:'+a.color+'">'+metric+(geo||bank?'':'<small style="color:inherit">'+diff(a)+'</small>')+'</strong></button>'
   }).join('')||'<p class="venue-none">'+(!data&&!error?'Henter observationer…':!d?.success?'Ingen gemte observationer endnu. Prøv Opdatér igen senere.':geo?'Ingen regionale omtaler matcher de seneste 72 timer.':'Ingen observationer i dette udvalg.')+'</p>'
   if(!items.length&&data&&d?.success){
    if(geo)list.insertAdjacentHTML('beforeend','<a class="mapReset" href="#marked/nyheder">Åbn verdensnyheder</a>')
@@ -131,7 +135,7 @@ export function layers(){
   }
   list.scrollTop=old
   if(focus!=null)list.children[+focus]?.focus({preventScroll:true})
-  $('#layerNote').textContent=source(k)+(d?.success?' · '+(d.attempted>d.success||d.due+3600000<Date.now()?'Sidst gemt ':'Hentet ')+when(d.success)+' kl. '+new Date(d.success).toLocaleTimeString('da-DK',{timeZone:'Europe/Copenhagen',hour:'2-digit',minute:'2-digit'}):'')+(k==='passages'?' · Skematiske ruter, forsinkede tal':'')
+  $('#layerNote').textContent=source(k)+(d?.success?' · '+(d.attempted>d.success||d.due+3600000<Date.now()?'Sidst gemt ':'Hentet ')+when(d.success)+' kl. '+new Date(d.success).toLocaleTimeString('da-DK',{timeZone:'Europe/Copenhagen',hour:'2-digit',minute:'2-digit'}):'')+(k==='passages'?' · Forsinkede tal. Lysene viser skematiske ruter, ikke skibspositioner eller sejlretninger.':'')
  }
  $('#layerFilters').onclick=e=>{
   if(e.target.dataset.choice==null)return

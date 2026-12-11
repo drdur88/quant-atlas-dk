@@ -13,6 +13,15 @@ Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, in
 
 **Ctrl K** eller **⌘ K** åbner den fælles søgning. **Gemte** viser kilder, opslag, artikler, den gemte strategi og dine valgte profiler. Valgene opbevares i browseren på det aktuelle domæne.
 
+## Udforsk globussen
+
+Prøv **Skibsruter** i stor visning. Søg efter Øresund, vælg **Fastgør på globussen** og derefter **Mål afstand**. Søg efter Gibraltarstrædet og vælg **Brug som slutpunkt**. **Vis begge** tilpasser udsnittet til de to steder. Afstanden er storcirkelafstanden på en kugle. Lysene på linjerne illustrerer udvalgte ruter og angiver hverken skibenes positioner eller deres sejlretning.
+
+- Træk for at dreje. Brug hjul, to fingre, dobbeltklik på kortet eller zoomskyderen. Hold **+** eller **−** nede for trinløs zoom fra 1× til 12×.
+- Hold på kortet i et halvt sekund for at sætte en nål. Nåle og udsnit bevares ved kortlagsskift. Et eksplicit regionsvalg flytter udsnittet. Nålene nulstilles ved genindlæsning.
+- **Sollys** simulerer dag og nat op til 12 timer før eller efter nu. Tidspunktet vises i dansk tid. Børsuret og markedsdataene ændres ikke. **Grænser** viser landegrænser. Kystlinjer og landenavne er omtrentlige.
+- Med fokus på globussen drejer piletasterne kortet. Shift giver mindre trin. P fastgør midtpunktet, mellemrum styrer rotation, og Home gendanner kortlagets udsnit. Escape afbryder en måling eller lukker den store visning.
+
 ## Lokal kørsel
 
 Start en HTTP-server i mappen over projektet med `python -m http.server 8123 --bind 127.0.0.1`. Åbn [QuantAtlas lokalt](http://127.0.0.1:8123/quant-atlas-dk/). Hvis mappen har et andet navn, skal du også ændre stien i adressen. Siden bruger ES-moduler og henter JSON via HTTP.

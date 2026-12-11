@@ -18,8 +18,11 @@ export function setupModes(map,refresh){
  group.onclick=e=>{const b=e.target.closest('[data-view]');if(!b||mode===b.dataset.view)return;set(b.dataset.view);refresh()}
  set(mode)
  $('#modeHelp').onclick=()=>show(`<h2 id="modalTitle">Visninger på globussen</h2>
+ <h3>Udforsk og mål</h3><p>Brug hjulet, to fingre eller zoomskyderen. Hold + eller − nede for trinløs zoom. Dobbeltklik et sted uden en markør for at flyve tættere på. Træk for at dreje og stoppe automatisk rotation.</p>
+ <p>Hold et sted på globussen i et halvt sekund for at sætte en nål. Vælg Mål afstand og tryk på det andet sted. Den korte bue følger en kugle og tager hverken højde for terræn eller sejlruter. Vælg en nål i listen for at finde den igen på tværs af kortlag. Vis begge tilpasser zoom til de to steder.</p>
+ <p>Piletaster drejer kortet. Hold Shift nede for mindre trin. P fastgør midten, mellemrum styrer rotation, og Home vender tilbage til kortlagets startvisning.</p>
  <h3>Atlas</h3><p>Vælg et kortlag. Træk for at dreje, og vælg et punkt for at se kilden og de seneste tal.</p>
- <h3>Earth</h3><p>Satellitbilledet er NASAs Blue Marble fra august 2004. Markørerne opdateres uafhængigt af billedet. Vælg et punkt for at åbne Google Earth eller forbinde Google Maps 3D.</p>
+ <h3>Earth</h3><p>Satellitbilledet er NASAs Blue Marble fra august 2004. Markørerne opdateres uafhængigt af billedet. Sollys beregner dag og nat for det valgte tidspunkt. Det påvirker kun belysningen. Vælg et punkt for at åbne Google Earth eller forbinde Google Maps 3D.</p>
  <h3>Intelligence</h3><p>På børskortet viser tiden næste åbning, pause eller lukning. Større ringe markerer kortere tid til næste skift. På de øvrige kort viser ringene større udsving, nyere rentebeslutninger eller flere nyhedsoverskrifter.</p>
  <p>Ringen når fuld størrelse ved 20 % ændring, 5 procentpoint for fyldningsgrad eller 10 overskrifter. Tallene er visuelle pejlemærker. Omtale måler hverken alvor eller sandsynlighed. Se dato og beregning ved at vælge et punkt.</p>`)
 }
@@ -42,10 +45,20 @@ export function highlights(data,risks){
 }
 export function placeTools(a,kind){
  const target=$('#modalTitle')
- if(!target||mode!=='earth')return
+ if(!target)return
+ const pin=document.createElement('button')
+ pin.id='placePin'
+ pin.textContent=$('#globeBox').classList.contains('measuring')?'Brug som slutpunkt':'Fastgør på globussen'
+ pin.onclick=()=>{$('#modal').close();window.dispatchEvent(new CustomEvent('atlas:pin',{detail:a}))}
+ if(mode!=='earth'){
+  const group=document.createElement('div')
+  group.className='placeTools';group.append(pin);target.after(group)
+  return
+ }
  const height=({region:5000000,area:900000,port:16000,passage:100000,exchange:5000,bank:5000})[kind]
  const url='https://earth.google.com/web/@'+a.lat+','+a.lon+',0a,'+height+'d,35y,0h,20t,0r'
  target.insertAdjacentHTML('afterend',`<div class="placeTools"><a href="${url}" rel="noopener noreferrer" target="_blank">Åbn i Google Earth</a><button id="show3d">Google Maps 3D</button></div><div id="geoDetail" hidden></div>`)
+ $('#inner .placeTools').prepend(pin)
  const detail=$('#geoDetail'),button=$('#show3d'),modal=$('#modal')
  let remove
  function dispose(){remove?.();remove=null;detail.replaceChildren();detail.hidden=true;modal.classList.remove('has3d');button.textContent='Google Maps 3D'}

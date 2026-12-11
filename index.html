@@ -8,7 +8,7 @@
 <link rel="icon" href="brand.svg"><link rel="preload" href="Inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css"><script defer src="data.js"></script><script defer src="app.js?v=21"></script><script defer src="market.js?v=21"></script><link rel="stylesheet" href="market.css?v=6">
 <link rel="stylesheet" href="lab.css?v=21"><link rel="stylesheet" href="research.css?v=21"><script type="module" src="lab.mjs?v=21"></script>
-<link rel="stylesheet" href="world.css?v=5"><script type="module" src="world.mjs?v=21"></script>
+<link rel="stylesheet" href="world.css?v=5"><script type="module" src="world.mjs?v=22"></script>
 <link rel="stylesheet" href="workspace.css?v=5"><script defer src="workspace.js?v=21"></script>
 <link rel="stylesheet" href="knowledge.css?v=21">
 <script defer src="knowledge-data.js?v=7"></script><script defer src="papers.js?v=21"></script><script defer src="knowledge.js?v=21"></script>
@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="energy.css?v=21"><script type="module" src="energy.mjs?v=21"></script>
 <link rel="stylesheet" href="navigation.css?v=1">
 <link rel="stylesheet" href="atlas.css?v=1">
+<link rel="stylesheet" href="globe.css?v=1">
 <script defer src="atlas.js?v=1"></script>
 </head>
 <body>
@@ -60,9 +61,34 @@
 <button data-view="intel" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 13h5l3-9 4 16 3-10 2 3h3"/></svg>Intelligence</button>
 </div><button id="modeHelp" aria-label="Om globusvisningerne">i</button></div>
 <div class="globe-view" id="globeBox">
-<canvas id="earth" tabindex="0" aria-label="Drej globussen med piletasterne eller træk med mus eller finger. Brug plus og minus for at zoome. Punkterne findes også i listen."></canvas>
-<div class="earth-controls"><button id="expandEarth" title="Forstør kort" aria-label="Forstør kort"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button><button id="zoomIn" aria-label="Zoom ind">+</button><button id="zoomOut" aria-label="Zoom ud">−</button><button id="homeEarth" title="Nulstil globus" aria-label="Nulstil globus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="18" height="18"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.5" ry="8"/><path d="M4 12h16"/></svg></button></div>
+<canvas id="earth" tabindex="0" aria-label="Drej med piletasterne eller ved at trække. Zoom med plus og minus, hjul eller to fingre. Hold på kortet for at sætte en nål, eller brug P for midten. Mellemrum starter og stopper rotation. Home nulstiller. Punkterne findes også i listen."></canvas>
+<div class="earth-controls"><button id="expandEarth" title="Forstør kort" aria-label="Forstør kort"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button><button id="zoomIn" title="Zoom ind · hold for at fortsætte" aria-label="Zoom ind">+</button>
+<div class="globeZoom"><input type="range" min="0" max="100" step="0.1" value="0" aria-label="Zoomniveau" id="zoomLevel"><span id="zoomValue">1×</span></div>
+<button id="zoomOut" title="Zoom ud · hold for at fortsætte" aria-label="Zoom ud">−</button><button id="homeEarth" title="Nulstil globus" aria-label="Nulstil globus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="18" height="18"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.5" ry="8"/><path d="M4 12h16"/></svg></button></div>
+<div id="globeActions" role="group" aria-label="Værktøjer til globussen">
+<button id="globeSpin" title="Drej globussen automatisk" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M19.5 9A8 8 0 1 0 20 14M20 4v5h-5"/><path class="orbitPlay" d="m10 9 5 3-5 3z"/><path class="orbitPause" d="M10 10v4m4-4v4"/></svg><span>Rotér</span></button>
+<button id="globeSun" title="Vis sollys og skygge på satellitkortet" aria-pressed="false" aria-controls="sunPanel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.25"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m-14.14 0 1.42-1.42m11.3-11.3 1.42-1.42"/></svg><span>Sollys</span></button>
+<button id="globeBorders" title="Vis eller skjul landegrænser" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"/></svg><span>Grænser</span></button>
+<button id="globePin" title="Fastgør kortets midtpunkt (P)" aria-label="Fastgør kortets midtpunkt"><svg viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Fastgør</span></button>
+</div>
+<div id="holdRing" hidden aria-hidden="true"></div>
+<div id="globeHover" hidden aria-hidden="true"><b></b><small></small></div>
+<div id="globeCoords" aria-hidden="true"></div>
 <div class="earth-key"><span class="opened">Åben</span><span class="paused">Pause</span><span>Lukket</span></div>
+</div>
+<div id="globeDock">
+<button hidden id="dockToggle" aria-expanded="true" aria-controls="pinPanel sunPanel">Skjul panel</button>
+<div id="sunPanel" hidden>
+<label for="sunShift">Sollys <output id="sunClock" for="sunShift"></output></label>
+<input id="sunShift" type="range" min="-12" max="12" value="0" step="0.25" aria-label="Forskyd sollyset op til 12 timer">
+<button id="sunNow">Nu</button>
+<small>Simuleret lys i dansk tid. Børsur og målinger følger fortsat deres egne tidspunkter.</small>
+</div>
+<div id="pinPanel" hidden>
+<div id="pinList"></div>
+<div id="pinInfo" role="status"></div>
+<div class="pinTools"><button id="pinFit" hidden>Vis begge</button><button id="pinMeasure">Mål afstand</button><button id="pinClear">Fjern nål</button></div>
+</div>
 </div>
 <div id="earthSource" hidden><span role="status" id="earthStatus">Vælg et punkt for at se stedet i 3D</span><a target="_blank" rel="noopener noreferrer" href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/">NASA Earth Observatory · 2004</a></div>
 <div id="signalHint" hidden></div></div>
