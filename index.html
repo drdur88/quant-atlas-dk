@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuantAtlas · Datakatalog</title>
+<meta name="description" content="Søg i 100 datakilder til kvantitativ analyse. Filtrér på adgang, region, dataformat og frekvens, og gem kilder til din næste backtest.">
+<link rel="icon" href="brand.svg"><link rel="preload" href="Inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css"><script defer src="data.js"></script><script defer src="app.js?v=10"></script><script defer src="market.js?v=5"></script><link rel="stylesheet" href="market.css?v=5">
+<link rel="stylesheet" href="lab.css?v=5"><link rel="stylesheet" href="research.css?v=5"><script type="module" src="lab.mjs?v=6"></script>
+<link rel="stylesheet" href="world.css?v=5"><script type="module" src="world.mjs?v=9"></script>
+<link rel="stylesheet" href="workspace.css?v=5"><script defer src="workspace.js?v=10"></script>
+<link rel="stylesheet" href="knowledge.css?v=7">
+<script defer src="knowledge-data.js?v=7"></script><script defer src="papers.js?v=8"></script><script defer src="knowledge.js?v=12"></script>
+<link rel="stylesheet" href="map-modes.css?v=9">
+<link rel="stylesheet" href="energy.css?v=10"><script type="module" src="energy.mjs?v=10"></script>
+</head>
+<body>
+<a class="skip-main" href="#content">Gå til indhold</a>
+<header>
+<div class="wrap navline">
+<a class="brand" href="#marked" aria-label="QuantAtlas, startside"><img src="brand.svg" alt="">QuantAtlas</a>
+<nav aria-label="Hovedmenu">
+<a href="#marked" data-nav="marked" aria-label="Markedsblik"><span class="wide-name">Markedsblik</span><span class="short-name">Marked</span></a>
+<a href="#energi" data-nav="energi">Energi</a>
+<a href="#lab" data-nav="lab"><span>Quant </span>Lab</a>
+<a href="#viden" data-nav="viden" aria-label="Videnscenter">Viden<span>scenter</span></a>
+<a href="#katalog" data-nav="katalog" aria-label="Datakatalog"><span class="wide-name">Datakatalog</span><span class="short-name">Katalog</span></a>
+<a href="#samlinger" data-nav="samlinger">Samlinger</a>
+<a href="#gemte" data-nav="gemte" aria-label="Gemte kilder"><span data-icon="bookmark"></span><span class="nav-copy">Gemte</span><span class="saved-count"></span></a>
+</nav>
+<div class="rightnav"><button id="omni" type="button" aria-label="Søg i hele QuantAtlas" title="Søg i hele QuantAtlas" aria-keyshortcuts="Control+k Meta+k"><span data-icon="search"></span><span>Søg</span><span class="shortcut">Ctrl K</span></button><time id="clock"></time><button class="iconbtn" id="help" title="Hjælp og genveje" aria-label="Hjælp og genveje" data-icon="help"></button></div>
+</div>
+</header>
+<main id="content" tabindex="-1">
+<div class="banner"><canvas id="mesh" aria-hidden="true"></canvas>
+<div class="wrap hero"><h1>Datakatalog</h1><p id="intro">Globale datakilder til kvantitativ analyse og handel.</p>
+<div class="searchbox"><span data-icon="search"></span><input id="search" type="search" aria-label="Søg i datakataloget" placeholder="Søg efter datakilder, aktivklasser eller nøgleord…" autocomplete="off"><kbd>/</kbd><button hidden id="clearSearch" aria-label="Ryd søgning" class="iconbtn" data-icon="x"></button></div>
+</div></div>
+<div class="filterbar"><div class="wrap filters"><div id="facets"></div><button id="export" aria-label="Eksportér filtrerede datakilder som CSV"><span data-icon="download"></span>Eksportér<span class="csv-label">CSV</span></button></div></div>
+<div class="wrap catalog">
+<div id="picked"></div><div class="sectionhead"><div class="heading"><h2>Alle datakilder</h2><span id="count" aria-live="polite"></span></div>
+<div class="controls"><div id="sortWrap" class="dropdown"><button id="sort" aria-expanded="false"></button><div id="sortMenu" class="menu" hidden></div></div>
+<div id="view"><button data-view="grid" data-icon="grid" title="Kortvisning" aria-label="Kortvisning"></button><button data-view="list" data-icon="list" title="Listevisning" aria-label="Listevisning"></button></div></div></div>
+<div id="collectionIntro"></div>
+<div id="results"></div>
+<div id="moreArea"></div>
+</div>
+<section id="energy" hidden>
+<div class="enTop"><div class="wrap">
+<div class="world-title"><h1>Energimarkeder</h1><div class="world-tools"><span id="enSync" role="status"></span><button class="refresh" id="enRefresh" aria-label="Opdatér energidata"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 0 1 16-4l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 4l-2-3m0 6v-6h6"/></svg>Opdatér</button></div></div>
+<div class="world-tabs" aria-label="Energimarkeder" role="navigation"><a href="#energi">Priser</a><a href="#energi/el">El og produktion</a><a href="#energi/lagre">Lagre og ruter</a><a href="#energi/nyt">Nyheder og viden</a></div>
+<div id="enDesk"></div>
+</div></div><div class="wrap" id="enLower"></div>
+</section>
+<section id="market" hidden>
+<div id="worldTop"><div class="wrap">
+<div class="world-title"><h1>Globale markeder</h1><div class="world-tools"><span id="worldDate"></span><button id="worldRefresh" class="refresh" title="Kontrollér nye data" aria-label="Kontrollér nye data"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 0 1 16-4l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 4l-2-3m0 6v-6h6"/></svg>Opdatér</button></div></div>
+<div class="world-tabs" role="navigation" aria-label="Markedsblik"><a href="#marked" data-world="overblik">Overblik</a><a href="#marked/nyheder" data-world="nyheder">Nyheder</a><a href="#marked/raavarer" data-world="raavarer">Råvarer</a><a href="#marked/signaler" data-world="signaler">Kurser og signaler</a></div>
+<div id="layers" role="navigation" aria-label="Kortlag"></div>
+<div id="worldBoard">
+<div class="geoStack">
+<div class="geoBar">
+<div id="viewModes" role="group" aria-label="Globusvisning">
+<button data-view="atlas" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>Atlas</button>
+<button data-view="earth" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M4 8l5 2 2-1 1-3 3-2m6 8-4-1-3 2-1 5-3-3v-3L4 9"/></svg>Earth</button>
+<button data-view="intel" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 13h5l3-9 4 16 3-10 2 3h3"/></svg>Intelligence</button>
+</div><button id="modeHelp" aria-label="Om globusvisningerne">i</button></div>
+<div class="globe-view" id="globeBox">
+<canvas id="earth" tabindex="0" aria-label="Drej globussen med piletasterne eller træk med mus eller finger. Brug plus og minus for at zoome. Punkterne findes også i listen."></canvas>
+<div class="earth-controls"><button id="expandEarth" title="Forstør kort" aria-label="Forstør kort"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button><button id="zoomIn" aria-label="Zoom ind">+</button><button id="zoomOut" aria-label="Zoom ud">−</button><button id="homeEarth" title="Nulstil globus" aria-label="Nulstil globus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="18" height="18"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.5" ry="8"/><path d="M4 12h16"/></svg></button></div>
+<div class="earth-key"><span class="opened">Åben</span><span class="paused">Pause</span><span>Lukket</span></div>
+</div>
+<div id="earthSource" hidden><span role="status" id="earthStatus">Vælg et punkt for at se stedet i 3D</span><a target="_blank" rel="noopener noreferrer" href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/">NASA Earth Observatory · 2004</a></div>
+<div id="signalHint" hidden></div></div>
+<section id="layerPanel" hidden>
+<div class="venue-head"><h2 id="layerTitle"></h2><span id="layerCount"></span><button aria-label="Om kortlaget" id="layerHelp">i</button></div>
+<div id="layerSummary"></div>
+<div id="layerFilters"></div>
+<div id="timeStrip" hidden><button aria-label="Afspil dage" id="playDays">Afspil</button><input id="dayIndex" type="range" min="0" max="7" value="7" aria-label="Vælg observationsdag"><output id="timeLabel" for="dayIndex">Hele ugen</output></div><div id="layerList"></div>
+<div id="layerNote"></div>
+</section>
+<section id="exchangePanel">
+<div class="venue-head"><h2>Børsur</h2><span id="openCount"></span><button id="venueHelp" title="Om børstiderne" aria-label="Om børstiderne" data-icon="info"></button></div>
+<div class="venue-filters"><div id="venueSwitch"><button data-status="all" aria-pressed="true">Alle</button><button data-status="open" aria-pressed="false">Åbne nu</button></div><select id="venueRegion" aria-label="Verdensdel"><option value="">Hele verden</option></select></div>
+<div id="venueRows" aria-label="Børser"></div>
+<div class="venue-foot">Ordinær handel · Skift vises i dansk tid</div>
+</section>
+<section id="intelReadout" hidden></section>
+</div>
+</div></div>
+<div class="wrap" id="worldData">
+<section id="worldNews" class="world-card">
+<div class="w-heading"><h2>Verdensnyheder</h2><a href="#marked/nyheder">Se alle →</a></div>
+<div id="newsTabs" class="w-tabs"></div>
+<div id="newsTools"><input type="search" id="newsQuery" placeholder="Søg i overskrifter og kilder…" aria-label="Søg i nyheder"><select id="newsRegion" aria-label="Nyhedsregion"><option value="">Alle regioner</option></select><select id="newsSource" aria-label="Nyhedskilde"><option value="">Alle kilder</option></select></div>
+<div id="newsList" aria-live="polite">Henter overskrifter…</div>
+<button class="outlined" id="newsMore" hidden>Vis flere nyheder</button><p id="newsNote"></p>
+</section>
+<section id="worldRaw" class="world-card">
+<div class="w-heading"><h2>Råvarehandel</h2><a href="#marked/raavarer">Se alle →</a></div>
+<div id="rawTabs" class="w-tabs"></div>
+<div id="rawTools"><span>Daglig volumen i futureskontrakter</span><button class="outlined" id="rawExport">Hent CSV</button></div>
+<div id="rawList">Henter handelsmængder…</div><p id="rawNote"></p>
+</section>
+</div>
+<div id="signalPage" hidden>
+<div class="mHero"><div class="wrap">
+<div class="mTitle"><div><h1>Markedsblik</h1><p id="mNote">Kurser fra fire børser og signaler fra de gratis datakilder.</p></div><button id="sync" class="refresh">Opdatér data</button></div>
+<div class="quotes"></div></div></div>
+<div class="wrap monitor">
+<div class="mTitle"><div><h2>Signaloverblik</h2><p id="mSummary" aria-live="polite">Henter seneste målinger…</p></div><a class="learn-link" href="#viden/z-score">Hvad er en z-score?</a><button class="outlined" id="how">Sådan beregnes signaler</button></div>
+<div class="mtabs"></div>
+<div class="mTools"><label class="queryMarket"><span data-icon="search"></span><input type="search" id="mq" aria-label="Søg i signaler" placeholder="Søg efter kilde eller måling…"></label><select aria-label="Filtrér på kategori" id="mcat"><option value="">Alle kategorier</option></select><button id="seriesExport" aria-label="Eksportér observationer som CSV"><span data-icon="download"></span>Eksportér CSV</button></div>
+<div id="feedTable"></div>
+</div></div></section>
+<section id="lab" hidden>
+<div class="lab-hero"><div class="wrap">
+<div><h1>Quant Lab</h1><p>Test en strategi på historiske kurser, og sammenlign med køb og behold.</p></div>
+<div class="lab-actions"><button id="labGuide"><span data-icon="info"></span>Metode</button><button id="labExport" disabled><span data-icon="download"></span>Eksportér CSV</button></div>
+</div></div>
+<div class="wrap lab-base">
+<div class="research-tabs" role="navigation" aria-label="Analyser i Quant Lab">
+<a href="#lab" data-section="test">Strategitest</a>
+<a href="#lab/portefolje" data-section="portefolje">Portefølje</a>
+<a href="#lab/regimer" data-section="regimer">Markedsregimer</a>
+<a href="#lab/forklaring" data-section="forklaring">Modelforklaring</a>
+</div>
+<div id="research" hidden></div>
+<div id="labState" class="lab-panel" role="status">Henter gemte kurser…</div>
+<div id="labPanel" hidden>
+<div class="lab-grid">
+<form class="lab-panel lab-config" id="labForm">
+<div class="lab-top"><h2>Opsætning</h2><button type="reset">Nulstil</button></div>
+<label>Kursserie<select id="labAsset" name="asset"></select></label>
+<label>Strategi<select id="labStrategy" name="strategy"><option value="trend">Trendfilter</option><option value="momentum">Momentum</option><option value="ridge">Ridge-regression</option></select></label>
+<label>Tilbageblik<select name="lookback"><option value="10">10 perioder</option><option value="20" selected>20 perioder</option><option value="30">30 perioder</option></select></label>
+<label>Omkostning pr. handel<select name="fee"><option value="0">0 bp · 0,00 %</option><option value="2">2 bp · 0,02 %</option><option value="5">5 bp · 0,05 %</option><option value="10" selected>10 bp · 0,10 %</option><option value="25">25 bp · 0,25 %</option><option value="50">50 bp · 0,50 %</option><option value="100">100 bp · 1,00 %</option></select></label>
+<label>Maks. eksponering<select name="exposure"><option>25 %</option><option>50 %</option><option>75 %</option><option selected>100 %</option></select></label>
+<label>Volatilitetsmål pr. periode<select name="risk"><option value="0">Fra</option><option value="0.1">0,10 %</option><option value="0.25">0,25 %</option><option value="0.5">0,50 %</option><option value="1">1,00 %</option><option value="2">2,00 %</option></select></label>
+<p>Testen genberegnes ved hver ændring.</p><a class="learn-link" href="#viden/backtest">Sådan læser du en backtest</a>
+</form>
+<div class="lab-panel lab-result">
+<div class="lab-top"><div><h2 id="labName"></h2><p id="labPeriod"></p></div><span class="lab-badge">Simulering</span></div>
+<div id="labStats" aria-live="polite"></div>
+<div class="lab-top lab-plot-top">
+<div id="labModes" role="group" aria-label="Vælg graf"><button data-plot="return" aria-pressed="true">Afkast</button><button data-plot="dd" aria-pressed="false">Drawdown</button><button data-plot="position" aria-pressed="false">Eksponering</button></div>
+<div class="lab-key"><span id="labLegend"></span><span id="labBenchmark">Køb og behold</span></div>
+</div>
+<div id="labPlot"></div>
+<p id="labCaption"></p>
+</div>
+</div>
+<div class="lab-grid lab-lower">
+<div class="lab-panel lab-compare"><h2>Sammenlign strategier</h2><p>Samme periode og gebyrer. Vælg en strategi for at se kurven.</p>
+<table><thead><tr><th>Strategi</th><th>Afkast</th><th>Største fald</th><th>Gns. investeret</th><th>Gebyrer</th></tr></thead><tbody id="labCompare"></tbody></table><p id="labCosts"></p></div>
+<div class="lab-panel lab-features"><h2>Modellens input</h2><p id="labAsOf"></p><div id="labFeatures"></div><p id="labDecision"></p><a class="lab-jump" id="explainDecision" href="#lab/forklaring">Forklar beslutningen →</a></div>
+</div>
+<p id="labCaveat"></p>
+</div>
+</div></section><section id="knowledge" hidden></section></main>
+<footer><div class="wrap"><span>QuantAtlas</span><button id="method">Om kataloget og datavilkår</button></div></footer>
+<dialog id="modal" aria-labelledby="modalTitle"><div id="inner"></div></dialog>
+<dialog id="finder" aria-label="Søg i QuantAtlas">
+<div class="find-line"><span data-icon="search"></span><input id="findTerm" type="search" autocomplete="off" aria-label="Søg på tværs af QuantAtlas" placeholder="Søg efter sted, kilde, strategi eller begreb…" autofocus><button class="iconbtn" aria-label="Luk søgning" data-icon="x" id="findClose"></button></div>
+<div id="findResults"></div><div class="find-foot"><span id="findCount" role="status"></span><span>Piletaster for at vælge · Enter for at åbne</span></div></dialog>
+<div id="comparison" hidden></div>
+<div id="toast" role="status"></div>
+</body></html>
