@@ -1,5 +1,3 @@
-import {parquetMetadata} from 'hyparquet'
-
 const day = 86400000
 const copenhagen = {latitude:'55.68', longitude:'12.57', timezone:'GMT'}
 
@@ -42,38 +40,13 @@ async function copper({get,csv}) {
   })
 }
 
-async function parquetSuffix(get,url,length) {
-  // The download server intermittently responds with HTTP 416 or a truncated range.
-  for (let attempt = 1; attempt <= 4; attempt++) {
-    try {
-      const bytes = await get(url,{headers:{Range:'bytes=-'+length,'Accept-Encoding':'identity'},binary:true})
-      if (bytes.length === length && String.fromCharCode(...bytes.subarray(-4)) === 'PAR1') return bytes
-    } catch (error) {
-      if (!['HTTP 416','range'].includes(error.message) || attempt === 4) throw error
-    }
-  }
-  throw Error('nodata')
-}
-
-async function monthlyFlightCounts({get}) {
-  const index = await get('https://www.opdi.aero/flight-list-data')
-  const pattern = /href="(https:\/\/www\.eurocontrol\.int\/performance\/data\/download\/OPDI\/v\d+\/flight_list\/flight_list_(\d{4})(0[1-9]|1[012])\.parquet)"/gi
-  const files = new Map()
-  for (const [,url,year,month] of index.matchAll(pattern)) {
-    files.set(Date.UTC(Number(year),Number(month),0),url)
-  }
-  const points = []
-  for (const [monthEnd,url] of [...files].sort(([a],[b]) => a-b).slice(-12)) {
-    // Read the length and PAR1 magic, then only the metadata footer. No flight rows are requested.
-    const tail = await parquetSuffix(get,url,8)
-    const size = new DataView(tail.buffer,tail.byteOffset,8).getUint32(0,true)+8
-    if (size <= 8 || size > 2000000) throw Error('size')
-    const footer = await parquetSuffix(get,url,size)
-    const count = Number(parquetMetadata(footer,{geoparquet:false}).num_rows)
-    if (!Number.isSafeInteger(count) || count < 1) throw Error('nodata')
-    points.push([monthEnd,count])
-  }
-  return points
+async function flightCoverage({get}) {
+  // EUROCONTROL maintains these public counts in the configuration used to publish its portal.
+  const config = await get('https://raw.githubusercontent.com/euctrl-pru/opdi-portal/main/R/portal_config.R')
+  const end = /^\s*end\s*=\s*as\.Date\("(\d{4}-\d{2}-\d{2})"\)/m.exec(config)?.[1]
+  const millions = /^\s*flights\s*=\s*"\+(\d+(?:\.\d+)?)M"/m.exec(config)?.[1]
+  if (!end || !millions || Number(millions) <= 0) throw Error('nodata')
+  return [[end,Number(millions)]]
 }
 
 export const newResearch = {
@@ -105,12 +78,12 @@ export const newResearch = {
     unit:'tusind ton', ttl:10080, maxAge:800, run:copper
   },
   82: {
-    label:'Europæisk luftrum · flyvninger i OPDI’s månedlige flyveliste',
-    unit:'flyvninger', ttl:10080, maxAge:190,
-    attribution:'OpenSky Network og EUROCONTROL Performance Review Commission (OPDI). Antal rækker i den publicerede flyveliste pr. kalendermåned. Dækningen afhænger af modtagernetværket.',
-    sourceUrl:'https://www.opdi.aero/flight-list-data',
+    label:'OpenSky/OPDI · samlet flydækning siden januar 2022 (nedre grænse)',
+    unit:'mio. flyvninger', ttl:10080, maxAge:190, seriesType:'reference', noSignal:true,
+    attribution:'OpenSky Network og EUROCONTROL Performance Review Commission (OPDI). Hvert punkt viser udgiverens afrundede nedre grænse for det samlede antal registrerede flyvninger siden januar 2022. Datoen er udgivelsens sidste dækningsdag.',
+    sourceUrl:'https://github.com/euctrl-pru/opdi-portal/blob/main/R/portal_config.R',
     licenseUrl:'https://www.opdi.aero/about',
-    run:monthlyFlightCounts
+    run:flightCoverage
   },
   84: {
     label:'København · vindprognose i 10 meters højde fra ECMWF IFS',
