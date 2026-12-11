@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {readdirSync} from 'node:fs'
 import {chromium} from 'playwright'
 const base='http://127.0.0.1:8123/quant-atlas-dk/'
-const browser=await chromium.launch()
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 try {
   const page=await browser.newPage()
   const errors=[]

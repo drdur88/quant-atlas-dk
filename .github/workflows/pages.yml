@@ -10,13 +10,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
       - run: npm ci --prefix automation --ignore-scripts
@@ -31,7 +31,7 @@ jobs:
           node -e "const fs=require('fs'),p='site/quant-atlas-dk/index.html';fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace(/(name=\x22atlas-snapshot\x22 content=\x22)\d+/,(_,prefix)=>prefix+require('./status.json').now))"
       - name: Test sider og profilsøgning i Chromium
         run: |
-          ./automation/node_modules/.bin/playwright install --with-deps chromium
+          export CHROME_PATH="$(command -v google-chrome)"
           python3 -m http.server 8123 --directory site --bind 127.0.0.1 &
           node automation/check.mjs
       - name: Gem kontrollerede data til næste kørsel
@@ -46,7 +46,7 @@ jobs:
           path: site/quant-atlas-dk
   deploy:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write
