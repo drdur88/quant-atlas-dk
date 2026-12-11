@@ -242,12 +242,7 @@ async function reload(manual=false){
  pending=true;$('#worldRefresh').disabled=true;$('#worldRefresh').setAttribute('aria-busy','true')
  try{
   await read()
-  if(Object.values(data).some(r=>r.due<=Date.now())){
-    const res=await fetch('/api/world',{method:'POST',headers:{'X-QuantAtlas':'refresh'},signal:AbortSignal.timeout(50000)})
-    if(!res.ok)throw Error()
-    const {updates}=await res.json();await read()
-    if(manual)toast(updates.length?'Kontrol gennemført':'Andre opdateringer er i gang')
-  }else if(manual)toast('De senest gemte data er indlæst')
+  if(manual)toast('Seneste publicerede data indlæst')
  }catch{
    if(!data){atlas.failed();$('#newsList').textContent=$('#rawList').textContent='Kunne ikke hente data. Prøv Opdatér igen.'}
    if(manual)toast('Kunne ikke gennemføre opdateringen')
@@ -262,7 +257,7 @@ window.switchWorld=(on,section)=>{
    if(b.dataset.world===pageKey)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')
  }
  const home=pageKey==='overblik',signals=pageKey==='signaler'
- $('#worldDate').textContent=format(Date.now(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+ $('#worldDate').textContent='Dataudtræk: '+format(Number(document.querySelector('meta[name=atlas-snapshot]').content),{dateStyle:'long',timeStyle:'short'})+' · dansk tid'
  $('#worldRefresh').hidden=!home&&signals
  $('#layers').hidden=$('#worldBoard').hidden=!home;$('#worldData').hidden=signals;$('#signalPage').hidden=!signals
  $('#worldData').classList.toggle('w-full',!home)

@@ -1,0 +1,46 @@
+import {DatabaseSync} from 'node:sqlite'
+import {readFileSync, writeFileSync} from 'node:fs'
+import {overview, refresh, all} from './feeds/engine.mjs'
+import {worldRefresh, worldStatus} from './feeds/world.mjs'
+import {energyRefresh, energyStatus} from './feeds/energy.mjs'
+import {refreshPapers, paperStatus} from './feeds/papers.mjs'
+
+const read = name => JSON.parse(readFileSync(name+'.json','utf8'))
+const sql = new DatabaseSync(':memory:')
+for (const file of ['0000_lean_adam_destine.sql','0001_amusing_wild_pack.sql']) {
+  sql.exec(readFileSync(new URL(file,import.meta.url),'utf8'))
+}
+const addFeed = sql.prepare('INSERT INTO feeds(id,attempted,success,due,error,points) VALUES(?,?,?,?,?,?)')
+for (const f of read('status').feeds) {
+  addFeed.run(f.id,f.attempted ?? 0,f.success ?? null,f.due ?? 0,f.status==='error'?f.reason:null,JSON.stringify(f.points))
+}
+const addGroup = sql.prepare('INSERT INTO world_cache(key,attempted,success,due,payload) VALUES(?,?,?,?,?)')
+for (const groups of [read('world'),read('energy').groups,read('papers').sources]) {
+  for (const [key,g] of Object.entries(groups)) {
+    addGroup.run(key,g.attempted ?? 0,g.success ?? null,g.due ?? 0,JSON.stringify(g.items))
+  }
+}
+// The feed readers use the same prepared-statement interface as the hosted database.
+function prepare(query, args=[]) {
+  const stmt=sql.prepare(query)
+  return {
+    bind: (...values)=>prepare(query,values),
+    all: ()=>({results:stmt.all(...args)}),
+    first: ()=>stmt.get(...args),
+    run: ()=>({meta:stmt.run(...args)})
+  }
+}
+const db={prepare}
+const env={DB:db}
+const tasks=[worldRefresh(db),energyRefresh(db),refreshPapers(db)]
+async function market() {
+  for(let i=0;i<Math.ceil(all.length/4);i++){
+    const batch=await refresh(env)
+    if(!batch.remaining) break
+  }
+}
+await Promise.all([...tasks,market()])
+const results={status:await overview(env),world:await worldStatus(db),energy:await energyStatus(db),papers:await paperStatus(db)}
+for(const [name,value] of Object.entries(results)) writeFileSync(name+'.json',JSON.stringify(value)+'\n')
+console.log('Market series:',results.status.feeds.length,'with observations:',results.status.feeds.filter(f=>f.points.length).length)
+

@@ -68,7 +68,7 @@ function tradeScore(id){
 function paintQuote(spec){
  let [id,symbol,exchange,color,mark]=spec,b=nodeMap.get(id),r=feedBy(id),live=pricesNow[id],ok=!!live&&Date.now()-live[0]<45000,fallback=r?.points.at(-1);
  const p=ok?live:fallback,tag=ok?'Live':fallback?r.status==='ok'?'Timeluk':'Historik':'';
- const stamp=ok?dkTime(live[0]):fallback?('Luk '+when(fallback[0],true)):r?.status==='error'?'Ingen kurs':'Afventer kurs';
+ const stamp=ok?refTime(live[0])+' '+dkTime(live[0]):fallback?('Luk '+when(fallback[0],true)):r?.status==='error'?'Ingen kurs':'Afventer kurs';
  const plot=ok?seriesLive[id]||[]:r?.points.slice(-36)||[];
  const html='<span class="liveTop"><strong><span class="coin" style="--coin:'+color+'">'+mark+'</span>'+symbol+'</strong><span class="liveFlag '+(ok?'ok':'')+'">'+tag+'</span></span><span class="priceLine">'+(p?numberFmt(p[1],2):'–')+chart(plot)+'</span><span class="mFoot"><span>'+exchange+(ok?' · handel':'')+'</span><span>'+stamp+'</span></span><span class="liveScore">'+(ok?tradeScore(id)||'Afventer handel':fallback?'Historisk timelukning':'Afventer børsdata')+'</span>';
  if(b.innerHTML!==html)b.innerHTML=html;
@@ -131,7 +131,7 @@ function marketPaint(){
  $('#seriesExport').disabled=!rows.some(s=>s.points.length);
  $('#feedTable').innerHTML=rows.length?'<div class="mHead"><span>Kilde og måling</span><span>Seneste værdi</span><span>Udvikling</span><span>Z-score</span><span>Signal / status</span><span></span></div>'+rows.map(r=>{
    const last=r.points.at(-1),d=data[r.id],a=r.insight;
-   const stamp=last?observation(r,last[0]):r.status==='error'?esc(r.reason):esc(d[5]);
+   const stamp=last?'Observation: '+observation(r,last[0]):r.status==='error'?esc(r.reason):esc(d[5]);
    const freshness=r.success?'<small class="signalAge" title="Senest hentet '+when(r.success,true)+'">'+signalAge(r)+'</small>':'';
    const z=r.status==='ok'?numberFmt(a.z,2):'–';
    return '<button class="mRow" data-market="'+r.id+'"><span class="origin">'+logo(d)+'<span><strong>'+esc(d[0])+(saved.has(d[0])?'<span class="signalBookmark" aria-label="Gemt kilde">'+ic('bookmark')+'</span>':'')+'</strong><small>'+esc(r.label||d[2])+'</small></span></span><span class="num"><strong>'+(last?numberFmt(last[1])+' '+esc(r.unit):'–')+'</strong><small>'+stamp+'</small></span><span class="rowtrend">'+(chart(r.points.slice(-60))||'–')+'</span><span class="signalZ"><span>Z-score </span>'+z+'</span><span class="stat">'+flag(r)+(a.state==='short'?'<small>'+r.points.length+' af 21 målinger</small>':freshness)+'</span>'+ic('down')+'</button>'
@@ -155,13 +155,13 @@ function feedDetail(id){
  show(title+'<div class="signalHead"><div class="bigPrice">'+(last?numberFmt(last[1],4)+' <span class="unitText">'+esc(r.unit)+'</span>':'Ingen måling')+'</div>'+flag(r)+'</div>'+
  (last?'<div class="mPlot">'+chart(p,true)+'<div class="mFoot"><span>'+observation(r,p[0][0])+'</span><span>'+observation(r,last[0])+'</span></div></div>':'')+
  '<p class="statusNote">'+esc(why)+'</p>'+(r.kind==='close'?'<p class="sub">Denne graf og z-score bruger afsluttede timer. Kurskortet viser et selvstændigt signal fra løbende handler.</p>':'')+
- '<dl>'+[['Z-score',numberFmt(a.z,2)],['Snit af de foregående 20',numberFmt(a.mean,4)],['Observationer',p.length],['Kontrolinterval ved åben side',r.ttl?period:'Manuel'],['Senest forsøgt',when(r.attempted,true)],['Senest hentet',when(r.success,true)]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl><div class="tip"><h3>Til din analyse</h3><p>'+esc(d[9])+'</p></div><div class="detailbuttons"><a class="primary" target="_blank" rel="noopener noreferrer" href="'+esc(d[7])+'">Åbn datakilde</a>'+(last?'<button class="outlined" id="getPoints">'+ic('download')+'Hent CSV</button>':'')+signalSaveButton(id)+'<button class="outlined" id="mInfo">Kildeinfo</button></div>');
+ '<dl>'+[['Z-score',numberFmt(a.z,2)],['Snit af de foregående 20',numberFmt(a.mean,4)],['Observationer',p.length],['Kildens kontrolinterval',r.ttl?period:'Manuel'],['Senest forsøgt',when(r.attempted,true)],['Senest hentet',when(r.success,true)]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl><div class="tip"><h3>Til din analyse</h3><p>'+esc(d[9])+'</p></div><div class="detailbuttons"><a class="primary" target="_blank" rel="noopener noreferrer" href="'+esc(d[7])+'">Åbn datakilde</a>'+(last?'<button class="outlined" id="getPoints">'+ic('download')+'Hent CSV</button>':'')+signalSaveButton(id)+'<button class="outlined" id="mInfo">Kildeinfo</button></div>');
  if(window.labEligible?.(r)){
   const link=document.createElement('a');link.className='outlined';link.href='#lab/'+id;link.textContent='Test i Quant Lab';link.onclick=()=>modal.close();$('#inner .detailbuttons').prepend(link)
  }
  if(last)$('#getPoints').onclick=()=>exportSeries([r]);$('#mInfo').onclick=()=>detail(id)
 }
-function howSignals(){show('<h2 id="modalTitle">Sådan beregnes signaler</h2><p>Hver tilsluttet kilde bidrager med én udvalgt måling. Vi sammenligner den seneste observation med de 20 foregående i samme serie.</p><div class="tip"><h3>Z-score</h3><p>Træk gennemsnittet af de 20 værdier fra den nyeste værdi. Dividér forskellen med stikprøvens standardafvigelse.</p></div><p>En z-score på mindst +2 eller højst −2 markeres som et udsving. Det beskriver niveauet i serien og siger ikke i sig selv noget om fremtidige afkast.</p><h3>Handels-z på kurskort</h3><p>På hvert livekort bruger vi den samme formel på handler fra den åbne fane. Vi gemmer højst én observation pr. sekund og nulstiller ved en pause over 45 sekunder. Det korte signal kan derfor afvige fra timekurven i tabellen.</p><h3>Datakvalitet</h3><p>Vi tilbageholder signaler ved hentefejl, for gamle data, manglende historik eller uændrede værdier. For kurser skal de seneste 21 timer også være sammenhængende og afsluttede.</p><h3>Tid og opdateringer</h3><p>Live betyder, at browseren har modtaget en handel med et tidsstempel inden for 45 sekunder. Ellers vises den sidst registrerede timelukning med tidspunkt, hvis den findes. Kurver på kurskort viser seneste handler eller timelukninger. Prisfelterne bruger henholdsvis USD og USDT. BTC-PERP er en terminskontrakt uden udløb.</p><p>Makrotal vises med deres referenceperiode, som kan ligge før offentliggørelsen. Tallene kan blive revideret. Kurver viser observationer med ens afstand, også når tidsintervallerne varierer.</p><p>Databasen gemmer op til 150 målinger pr. serie. Opdatér data kontrollerer kilder, hvis kontrolinterval er gået. Kilder med licens- eller adgangskrav vises særskilt.</p>')}
+function howSignals(){show('<h2 id="modalTitle">Sådan beregnes signaler</h2><p>Hver tilsluttet kilde bidrager med én udvalgt måling. Vi sammenligner den seneste observation med de 20 foregående i samme serie.</p><div class="tip"><h3>Z-score</h3><p>Træk gennemsnittet af de 20 værdier fra den nyeste værdi. Dividér forskellen med stikprøvens standardafvigelse.</p></div><p>En z-score på mindst +2 eller højst −2 markeres som et udsving. Det beskriver niveauet i serien og siger ikke i sig selv noget om fremtidige afkast.</p><h3>Handels-z på kurskort</h3><p>På hvert livekort bruger vi den samme formel på handler fra den åbne fane. Vi gemmer højst én observation pr. sekund og nulstiller ved en pause over 45 sekunder. Det korte signal kan derfor afvige fra timekurven i tabellen.</p><h3>Datakvalitet</h3><p>Vi tilbageholder signaler ved hentefejl, for gamle data, manglende historik eller uændrede værdier. For kurser skal de seneste 21 timer også være sammenhængende og afsluttede.</p><h3>Tid og opdateringer</h3><p>Live betyder, at browseren har modtaget en handel med et tidsstempel inden for 45 sekunder. Ellers vises den sidst registrerede timelukning med tidspunkt, hvis den findes. Kurver på kurskort viser seneste handler eller timelukninger. Prisfelterne bruger henholdsvis USD og USDT. BTC-PERP er en terminskontrakt uden udløb.</p><p>Makrotal vises med deres referenceperiode, som kan ligge før offentliggørelsen. Tallene kan blive revideret. Kurver viser observationer med ens afstand, også når tidsintervallerne varierer.</p><p>Databasen gemmer op til 150 målinger pr. serie. GitHub Actions kontrollerer kilderne hver tredje time. Opdatér indlæser de senest publicerede data. Kilder med licens- eller adgangskrav vises særskilt.</p>')}
 async function readStatus(){
  const resp=await fetch('./status.json',{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!resp.ok)throw Error();
  let json=await resp.json();if(!json.feeds?.length)throw Error();
@@ -172,18 +172,10 @@ async function readStatus(){
 }
 async function refreshMarket(user=false){
  if(inFlight)return;inFlight=true;$('#sync').disabled=true;
- let count=0,errors=0;
+
  try{
   await readStatus();marketPaint();
-  if(feedRows.some(r=>r.due!==null&&r.due<=Date.now()))for(let i=0;i<19&&marketActive&&!document.hidden;i++){
-   let r=await fetch('/api/refresh',{method:'POST',headers:{'X-QuantAtlas':'refresh'},signal:AbortSignal.timeout(55000)});
-   if(!r.ok)throw Error();
-   let result=await r.json();count+=result.updates.filter(e=>e.status==='ok').length;errors+=result.updates.filter(e=>e.status==='error').length;
-   if(!result.remaining)break;
-   if(i%2===0){await readStatus();marketPaint()}
-  }
-  if(count+errors>0)await readStatus();
-  if(user)toast(count+errors?count+' kilder hentet · '+errors+' fejl':'Ingen kilder skal hentes endnu')
+  if(user)toast('Seneste publicerede data indlæst')
  }catch{failed=true;if(user)toast('Kunne ikke gennemføre opdateringen. Prøv igen.')}
  finally{inFlight=false;$('#sync').disabled=false;marketPaint()}
 }
@@ -195,7 +187,7 @@ function switchMarket(on){
 }
 for(const s of streams){let b=document.createElement('button');b.className='quote';b.dataset.market=s[0];$('.quotes').append(b);nodeMap.set(s[0],b);paintQuote(s)}
 $('#sync').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 0 1 16-4l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 4l-2-3m0 6v-6h6"/></svg>Opdatér data';
-$('#sync').onclick=()=>refreshMarket(true);$('#sync').title='Hent de kilder, der er klar til opdatering';$('#sync').setAttribute('aria-label','Opdatér data');
+$('#sync').onclick=()=>refreshMarket(true);$('#sync').title='Genindlæs publicerede data';$('#sync').setAttribute('aria-label','Opdatér data');
 $('#how').innerHTML=ic('info')+'Sådan beregnes signaler';$('#how').onclick=howSignals;$('#how').setAttribute('aria-label','Sådan beregnes signaler');
 $('#mcat').innerHTML+=[...new Set(data.filter(r=>r[4]==='Gratis').map(r=>r[2]))].sort((a,b)=>a.localeCompare(b,'da')).map(v=>'<option>'+esc(v)+'</option>').join('');
 $('.mtabs').setAttribute('role','group');

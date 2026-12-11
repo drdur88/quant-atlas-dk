@@ -128,19 +128,7 @@ async function refresh(manual=false){
  busy=true;$('#enRefresh').disabled=true;$('#enSync').textContent='Henter…'
  try{
   await load()
-  const due=Object.values(snapshot.groups).some(g=>g.due<=Date.now())
-  const worldDue=Object.values(snapshot.world).some(g=>g.due<=Date.now())
-  if(due||worldDue){
-   const tasks=[...(due?['energy']:[]),...(worldDue?['world']:[])]
-   const results=await Promise.allSettled(tasks.map(async path=>{
-    const r=await fetch('/api/'+path,{method:'POST',headers:{'X-QuantAtlas':'refresh'},signal:AbortSignal.timeout(55000)})
-    if(!r.ok)throw Error()
-    await r.json()
-   }))
-   await load()
-   if(results.some(r=>r.status==='rejected'))throw Error()
-  }
-  $('#enSync').textContent='Kontrolleret kl. '+time(checked)
+  $('#enSync').textContent='Indlæst kl. '+time(checked)
   if(manual)toast('Senest gemte energidata indlæst')
  }catch{
   failed=true;$('#enSync').textContent=snapshot?'Viser gemte tal':'Ingen forbindelse';render()
