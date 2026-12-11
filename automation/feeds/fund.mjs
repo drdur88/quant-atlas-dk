@@ -1,3 +1,4 @@
+import {xbrlValidationRate} from './xbrl.mjs'
 // Fundamental and risk indicators. Use filing dates, never period end, for SEC releases.
 // Snapshot series store a single observation per UTC date. Daily repeats are idempotent.
 const day = () => new Date().toISOString().slice(0,10);
@@ -83,12 +84,7 @@ export const fund={
   f.form.forEach((type,i)=>{let row=months.get(f.filingDate[i]?.slice(0,7));if(type==='4'&&row)row[1]++});
   return [...months.values()];
  }},
- 58:{label:'XBRL · andel med valideringsfejl, 25 rapporter fra første resultatside',unit:'%',ttl:1440,maxAge:4,run:async({get})=>{
-  const page=JSON.parse(await get('https://filings.xbrl.org/api/filings?page%5Bsize%5D=25'));
-  const counts=page.data.map(v=>v.attributes.error_count);
-  if(counts.length!==25||!counts.every(filled))throw Error('Fejltælling mangler');
-  return [[day(),counts.filter(x=>+x>0).length*4]];
- }},
+ 58:{label:'XBRL · andel med valideringsfejl, 25 rapporter fra første resultatside',unit:'%',ttl:1440,maxAge:4,run:xbrlValidationRate},
  59:{label:'Storbritannien · aktive PLC-selskaber',unit:'selskaber',ttl:1440,maxAge:4,secret:'COMPANIES_HOUSE_API_KEY',run:async({get,key})=>{
   const result=JSON.parse(await get('https://api.company-information.service.gov.uk/advanced-search/companies?company_type=plc&company_status=active&size=1',{headers:{Authorization:'Basic '+btoa(key+':')}}));
   if(result.items?.[0]?.company_type!=='plc'||result.items?.[0]?.company_status!=='active')throw Error('PLC-filter kunne ikke bekræftes');

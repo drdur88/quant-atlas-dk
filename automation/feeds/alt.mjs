@@ -1,5 +1,7 @@
 // Provider-specific observations, not trading recommendations. All intervals in UTC.
 // Only public provider endpoints are used. No intermediary credentials are forwarded.
+import {fetchQuarterPower} from './power.mjs'
+import { gdelt } from './gdelt.mjs'
 const day=86400000, iso=t=>new Date(t).toISOString(), ymd=t=>iso(t).slice(0,10),
   ago=d=>ymd(Date.now()-d*day), compact=d=>ago(d).replaceAll('-',''),
   pad=n=>String(n).padStart(2,'0'), month=(y,m,d=1)=>y+'-'+pad(m)+'-'+pad(d),
@@ -16,7 +18,6 @@ function excelDate(v) {
   if((/\d{4}/.test(s))&&Number.isFinite(Date.parse(s)))return ymd(Date.parse(s));
   return '';
 }
-const utc=s=>s&&!/(Z|[+-]\d\d:\d\d)$/i.test(s)?s+'Z':s;
 async function oil({get,excel}){
   // EIA's open spot-price workbook offers the same RWTC data without a v2 key.
   try{
@@ -98,10 +99,7 @@ async function wiki({get}){
   return last(json.items.map(x=>[month(x.timestamp.slice(0,4),x.timestamp.slice(4,6),x.timestamp.slice(6,8)),n(x.views)]));
 }
 export const alt={
-  9:{label:'Andel af nyheder om inflation',unit:'%',ttl:60,maxAge:2,run:async({get})=>{
-    const a=parse(await get('https://api.gdeltproject.org/api/v2/doc/doc?query=inflation&mode=timelinevol&format=json&timespan=24h'));
-    return last(a.timeline[0].data.map(r=>[r.date.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/,'$1-$2-$3T$4:$5:$6Z'),n(r.value)]));
-  }},
+  9:gdelt,
   11:{label:'WTI-spotpris i Cushing',unit:'USD/tønde',ttl:360,maxAge:8,run:oil},
   21:{label:'Største søgetrend i USA · nedre skøn',unit:'søgninger',ttl:60,maxAge:1,run:async({get})=>{
     const rss=await get('https://trends.google.com/trending/rss?geo=US');
@@ -110,9 +108,12 @@ export const alt={
     // One aggregate snapshot per hour, not the volume for a fixed search term.
     return [[iso(Math.floor(Date.now()/3600000)*3600000),Math.max(...counts)]];
   }},
-  23:{label:'Elspot i Vestdanmark · DK1',unit:'DKK/MWh',ttl:15,maxAge:1,run:async({get})=>{
-    const a=parse(await get(q('https://api.energidataservice.dk/dataset/DayAheadPrices',{start:ago(3),end:ago(-1),filter:JSON.stringify({PriceArea:['DK1']}),sort:'TimeUTC desc',limit:400})));
-    return last(a.records.filter(r=>r.PriceArea==='DK1').map(r=>[utc(r.TimeUTC),n(r.DayAheadPriceDKK)]));
+  23:{label:'Elspot i Vestdanmark · DK1',unit:'DKK/MWh',ttl:15,maxAge:1,
+  attribution:'Energinet, Energi Data Service. DayAheadPriceDKK for DK1 pr. MWh, dateret ved starten af leveringskvarteret i UTC.',
+  sourceUrl:'https://www.energidataservice.dk/tso-electricity/DayAheadPrices',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',
+  run:async({get})=>{
+    const now=Date.now(),zones=await fetchQuarterPower(get,now)
+    return zones.find(zone=>zone.id==='DK1')?.points.filter(([t])=>t<=now).slice(-120)||[]
   }},
   70:{label:'Elspot i Vestdanmark · DK1',unit:'EUR/MWh',ttl:15,maxAge:1,secret:'ENTSOE_TOKEN',run:entsoe},
   71:{label:'Amerikansk majs · producentpris',unit:'USD/bushel',ttl:1440,maxAge:110,secret:'USDA_API_KEY',run:async({get,key})=>{

@@ -6,6 +6,7 @@ const localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Copenhagen',yea
 const isoTime=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?$/
 const offsetTime=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/
 const primary='https://api.energidataservice.dk/dataset/DayAheadPrices?limit=2000&filter='+encodeURIComponent(JSON.stringify({PriceArea:zones}))+'&sort=TimeUTC%20DESC'
+const dayAheadRequests=new WeakMap()
 function series(id,rows,intervalMs,now){
   const hourly=intervalMs===hour
   const points=[...rows].sort(([a],[b])=>a-b)
@@ -37,23 +38,33 @@ async function hourlyPrices(get,id,today,now){
   return series(id,rows,hour,now)
 }
 
-export async function fetchPower(get,now=Date.now()){
+export async function fetchQuarterPower(get,now=Date.now()){
+  // Markedsblik and Energi share the same daily auction results and the same API quota.
+  const checked=Date.now()
+  let batch=dayAheadRequests.get(get)
+  if(!batch||batch.expires<=checked){
+    batch={expires:checked+15*60000,response:get(primary,{timeoutMs:12000}).then(JSON.parse)}
+    dayAheadRequests.set(get,batch)
+  }
+  const data=await batch.response
+  if(data?.dataset!=='DayAheadPrices'||!Array.isArray(data.records))throw Error('nodata')
   const today=Date.parse(localDay.format(now)),first=new Date(today-7*day).toISOString().slice(0,10),last=new Date(today+day).toISOString().slice(0,10)
   const prices={DK1:new Map(),DK2:new Map()}
-  try{
-    const data=JSON.parse(await get(primary,{timeoutMs:12000}))
-    if(data?.dataset==='DayAheadPrices'&&Array.isArray(data.records)){
-      for(const row of data.records){
-        if(!zones.includes(row?.PriceArea)||!Number.isFinite(row.DayAheadPriceDKK)||!isoTime.test(row.TimeUTC))continue
-        const t=Date.parse(row.TimeUTC.replace(/Z?$/,'Z'))
-        if(!Number.isFinite(t)||t%quarter)continue
-        const date=localDay.format(t)
-        if(date>=first&&date<=last)prices[row.PriceArea].set(t,row.DayAheadPriceDKK)
-      }
-    }
-  }catch{ /* Rate limits and outages are covered by the hourly alternate. */ }
-  const main=zones.map(id=>series(id,prices[id],quarter,now)).filter(Boolean)
+  for(const row of data.records){
+    if(!zones.includes(row?.PriceArea)||!Number.isFinite(row.DayAheadPriceDKK)||!isoTime.test(row.TimeUTC))continue
+    const t=Date.parse(row.TimeUTC.replace(/Z?$/,'Z'))
+    if(!Number.isFinite(t)||t%quarter)continue
+    const date=localDay.format(t)
+    if(date>=first&&date<=last)prices[row.PriceArea].set(t,row.DayAheadPriceDKK)
+  }
+  return zones.map(id=>series(id,prices[id],quarter,now)).filter(Boolean)
+}
+
+export async function fetchPower(get,now=Date.now()){
+  let main=[]
+  try{main=await fetchQuarterPower(get,now)}catch{ /* The energy page also offers a separate hourly source. */ }
   if(main.length===zones.length)return main
+  const today=Date.parse(localDay.format(now))
   const alternate=(await Promise.all(zones.map(id=>hourlyPrices(get,id,today,now)))).filter(Boolean)
   if(alternate.length>main.length)return alternate
   if(main.length)return main

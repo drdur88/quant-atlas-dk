@@ -12,6 +12,8 @@ for (const file of ['0000_lean_adam_destine.sql','0001_amusing_wild_pack.sql']) 
 }
 const addFeed = sql.prepare('INSERT INTO feeds(id,attempted,success,due,error,points) VALUES(?,?,?,?,?,?)')
 for (const f of read('status').feeds) {
+  // The retired GDELT DOC series measured a share of articles. Ngram observations count words.
+  if (f.id===9 && f.unit==='%') continue
   addFeed.run(f.id,f.attempted ?? 0,f.success ?? null,f.due ?? 0,f.status==='error'?f.reason:null,JSON.stringify(f.points))
 }
 const addGroup = sql.prepare('INSERT INTO world_cache(key,attempted,success,due,payload) VALUES(?,?,?,?,?)')
