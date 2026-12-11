@@ -144,7 +144,16 @@ function exportSeries(rows){
  let csv=cells.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n');
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='QuantAtlas-maalinger.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
-function openWhenReady(id){detailPending=id;if(feedBy(id)){detailPending=null;feedDetail(id)}else if(!inFlight)refreshMarket()}
+async function openWhenReady(id){
+ detailPending=id
+ if(feedBy(id)){detailPending=null;feedDetail(id);return}
+ try{await readStatus()}catch{}
+ if(detailPending===id){
+   detailPending=null
+   toast('Ingen måling tilgængelig. Se kildestatus.')
+ }
+}
+window.addEventListener('hashchange',()=>{detailPending=null})
 function feedDetail(id){
  const r=feedBy(id);if(!r)return;
  const d=data[id],p=r.points,last=p.at(-1),a=r.insight;
@@ -160,16 +169,25 @@ function feedDetail(id){
  if(window.labEligible?.(r)){
   const link=document.createElement('a');link.className='outlined';link.href='#lab/'+id;link.textContent='Test i Quant Lab';link.onclick=()=>modal.close();$('#inner .detailbuttons').prepend(link)
  }
+ window.relatedMeasurement?.(r)
  if(last)$('#getPoints').onclick=()=>exportSeries([r]);$('#mInfo').onclick=()=>detail(id)
 }
 function howSignals(){show('<h2 id="modalTitle">Sådan beregnes signaler</h2><p>Hver tilsluttet kilde bidrager med én udvalgt måling. Vi sammenligner den seneste observation med de 20 foregående i samme serie.</p><div class="tip"><h3>Z-score</h3><p>Træk gennemsnittet af de 20 værdier fra den nyeste værdi. Dividér forskellen med stikprøvens standardafvigelse.</p></div><p>En z-score på mindst +2 eller højst −2 markeres som et udsving. Det beskriver niveauet i serien og siger ikke i sig selv noget om fremtidige afkast.</p><h3>Handels-z på kurskort</h3><p>På hvert livekort bruger vi den samme formel på handler fra den åbne fane. Vi gemmer højst én observation pr. sekund og nulstiller ved en pause over 45 sekunder. Det korte signal kan derfor afvige fra timekurven i tabellen.</p><h3>Datakvalitet</h3><p>Vi tilbageholder signaler ved hentefejl, for gamle data, manglende historik eller uændrede værdier. For kurser skal de seneste 21 timer også være sammenhængende og afsluttede.</p><h3>Tid og opdateringer</h3><p>Live betyder, at browseren har modtaget en handel med et tidsstempel inden for 45 sekunder. Ellers vises den sidst registrerede timelukning med tidspunkt, hvis den findes. Kurver på kurskort viser seneste handler eller timelukninger. Prisfelterne bruger henholdsvis USD og USDT. BTC-PERP er en terminskontrakt uden udløb.</p><p>Makrotal vises med deres referenceperiode, som kan ligge før offentliggørelsen. Tallene kan blive revideret. Kurver viser observationer med ens afstand, også når tidsintervallerne varierer.</p><p>Databasen gemmer op til 150 målinger pr. serie. GitHub Actions kontrollerer kilderne hver tredje time. Opdatér indlæser de senest publicerede data. Kilder med licens- eller adgangskrav vises særskilt.</p>')}
-async function readStatus(){
+let statusRequest=null
+function readStatus(){
+ if(!statusRequest)statusRequest=fetchStatus().finally(()=>{statusRequest=null})
+ return statusRequest
+}
+async function fetchStatus(){
  const resp=await fetch('./status.json',{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!resp.ok)throw Error();
  let json=await resp.json();if(!json.feeds?.length)throw Error();
+ if(!json.feeds.every(f=>Number.isInteger(f.id)&&data[f.id]&&Array.isArray(f.points)&&f.insight))throw Error('Ugyldige målinger')
  feedRows=json.feeds;lastRead=Date.now();failed=false;
  const rank=s=>({ok:0,pending:1,stale:2,error:3,key:4,manual:5}[s.status]??6);
  feedRows.sort((a,b)=>rank(a)-rank(b)||Number(Number.isFinite(b.insight.z))-Number(Number.isFinite(a.insight.z))||a.id-b.id);
  if(detailPending!==null&&feedBy(detailPending)){let i=detailPending;detailPending=null;feedDetail(i)}
+ if(Number.isFinite(json.now))document.querySelector('meta[name="atlas-snapshot"]').content=json.now
+ window.dispatchEvent(new CustomEvent('atlas:measurements',{detail:json.now}))
  return json.now;
 }
 async function refreshMarket(user=false){

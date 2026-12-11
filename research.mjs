@@ -1,7 +1,7 @@
 import {runPortfolio} from './portfolio-engine.mjs'
 import {analyzeRegimes} from './regimes.mjs'
 import {runLab} from './lab-engine.mjs'
-import {drawLabChart} from './lab-chart.mjs'
+import {drawLabChart} from './lab-chart.mjs?v=2'
 
 const $=s=>document.querySelector(s)
 const root=$('#research')
@@ -59,7 +59,7 @@ function portfolio({series,formatTime,pct,tone,saveCSV,guide,download,fields,sav
       result=runPortfolio(assets,settings)
     }catch(e){
       download.disabled=true
-      $('#pOutput').innerHTML='<div class="lab-panel"><h2>Historikken er for kort</h2><p>Porteføljen kræver mindst 80 fælles timelukninger for BTC/USD og ETH/USD.</p></div>'
+      $('#pOutput').innerHTML='<div class="lab-panel"><h2>Historikken er for kort</h2><p>Porteføljen kræver mindst 80 fælles timelukninger for BTC/USD og ETH/USD.</p><div class="lab-path"><a href="#marked/kildestatus/15">Tjek Coinbase</a><a href="#marked/kildestatus/92">Tjek Kraken</a><a href="#lab">Test en enkelt serie</a></div></div>'
       return
     }
     const {rows,stats:s,correlation,volatility,asOf}=result
@@ -81,11 +81,12 @@ function portfolio({series,formatTime,pct,tone,saveCSV,guide,download,fields,sav
     ${row('Korrelation',num(correlation[0][1]))}
     ${row('Timevolatilitet · BTC',pct(volatility[0],false))}
     ${row('Timevolatilitet · ETH',pct(volatility[1],false))}</div>
+    <div class="lab-path"><a href="#lab/15">Test BTC/USD</a><a href="#lab/92">Test ETH/USD</a></div>
     </section>
     <section class="lab-panel p-main">
     <div class="lab-top">${chartTitle(heading,date(rows[0].time)+' – '+date(rows.at(-1).time)+' UTC')}<span class="lab-badge">Simulering</span></div>
     <div class="res-stats" aria-live="polite">${stat('Nettoafkast',pct(s.total),tone(s.total))}${stat('Lige vægt',pct(s.buyHold))}${stat('Største fald',pct(s.maxDD,false))}${stat('Gebyrer',pct(s.cost,false))}</div>
-    <div class="lab-difference" role="status">${difference(s.total,s.buyHold,'lige vægt')}</div>
+    <div class="lab-difference${s.total-s.buyHold<-.00005?' below':''}" role="status">${difference(s.total,s.buyHold,'lige vægt')}</div>
     <div class="lab-top lab-plot-top"><div class="res-switch"><button data-pmode="return" aria-pressed="${mode==='return'}">Afkast</button><button data-pmode="dd" aria-pressed="${mode==='dd'}">Drawdown</button></div>
     <div class="lab-key"><span>Portefølje</span><span class="equal-key">Lige vægt</span></div></div>
     <div id="pPlot"></div>
@@ -149,9 +150,10 @@ function regimes(ctx){
   function refresh(){
     resize?.disconnect()
     asset.value=$('#rAsset').value
-    history.replaceState(null,'','#lab/regimer/'+asset.value)
     const r=series.find(x=>x.id===+asset.value),hourly=r.kind==='close'
     const rows=analyzeRegimes(r.points),events=rows.map((a,i)=>({...a,i})).filter(a=>a.anomaly).reverse()
+    // Reuse the engine's first eligible interval instead of assuming a fixed start date.
+    const firstTest=runLab(r.points).rows[1].time
     const date=t=>formatTime(t,hourly)+(hourly?' UTC':'')
     const name=ctx.instruments.get(r.id)
     $('#rName').textContent=name+' · '+(hourly?'timekurser':'dagskurser')
@@ -196,6 +198,7 @@ function regimes(ctx){
     const choose=slider(rows,i=>{
       index=i
       const a=rows[i]
+      ctx.setPoint('regimer',a.time)
       plot.highlight?.(i)
       $('#jumpPast').disabled=!events.some(a=>a.i<i)
       $('#jumpFuture').disabled=!events.some(a=>a.i>i)
@@ -207,8 +210,11 @@ function regimes(ctx){
       $('#rTime').setAttribute('aria-valuetext',date(a.time))
       $('#rReadout').innerHTML=chartTitle(trendName[a.trend],date(a.time))+`<div class="r-price">${num(a.price,a.price>=100?2:4)} <span class="${tone(a.change)}">${pct(a.change)}</span></div>`+
         row('Trendscore',num(a.score))+row('Volatilitet · 20',pct(a.vol,false))+row('Forhold til forrige vindue',a.volRatio==null?'–':num(a.volRatio)+' ×')+
-        row('Afkastets z-score',num(a.z))+`<div class="res-note">${a.highVol?'Forhøjet volatilitet. ':''}${a.anomaly?flag(a)+' i forhold til de seneste 20 perioder.':a.z==null?'For lidt variation til en z-score.':'Afkastet ligger inden for to standardafvigelser.'}</div>`
-    })
+        row('Afkastets z-score',num(a.z))+`<div class="res-note">${a.highVol?'Forhøjet volatilitet. ':''}${a.anomaly?flag(a)+' i forhold til de seneste 20 perioder.':a.z==null?'For lidt variation til en z-score.':'Afkastet ligger inden for to standardafvigelser.'}</div>`+
+        (a.time<firstTest?'<p class="res-foot">Denne observation ligger før den første testperiode.</p>':'')+
+        `<div class="lab-path">${a.time<firstTest?'':`<a href="${ctx.labLink('forklaring')}">Forklar periodens position →</a><a href="${ctx.labLink('test')}">Se strategitesten</a>`}<a href="#marked/kildestatus/${r.id}">Kildestatus</a><a href="#viden/z-score">Om z-score</a></div>`
+    },ctx.pointIndex(rows,ctx.selectedTime))
+    ctx.selectedTime=undefined
     $('#jumpPast').onclick=()=>choose(events.find(a=>a.i<index).i)
     $('#jumpFuture').onclick=()=>choose(forward.find(a=>a.i>index).i)
     $('#jumpBig').onclick=()=>choose(largest.i)
@@ -223,7 +229,7 @@ function regimes(ctx){
 function explain(ctx){
   const {guide,download,saveCSV,formatTime,form,asset,pct,tone,series,strategies,model}=ctx
   const start=Object.hasOwn(strategies,model)?model:form.elements.strategy.value
-  let selectedTime
+  let selectedTime=ctx.selectedTime,previousId
   root.innerHTML=`<div class="lab-panel lab-config settings x-settings">
     ${seriesPicker(ctx)}${field('xModel','Strategi',strategies,start)}
     ${field('xLook','Tilbageblik',{10:'10 perioder',20:'20 perioder',30:'30 perioder'},form.elements.lookback.value)}
@@ -244,14 +250,17 @@ function explain(ctx){
     const ridge=options.strategy==='ridge'
     const {rows:all,featureNames}=runLab(r.points,options),rows=all.slice(1)
     const stamp=t=>formatTime(t,hourly)+(hourly?' UTC':'')
-    history.replaceState(null,'','#lab/forklaring/'+id+'/'+options.strategy)
+    if(previousId!==undefined&&previousId!==id)selectedTime=undefined
+    previousId=id
+    ctx.restore(form,{strategy:options.strategy,lookback:String(options.lookback),exposure:options.exposure+' %',risk:String(options.risk)})
+    ctx.savePrefs('strategy',ctx.fields(form))
     const pp=v=>(v>=.000005?'+':'')+num(v*100,3)
-    const retained=rows.findIndex(a=>a.decisionTime===selectedTime)
     slider(rows,i=>{
       const a=rows[i],{base,contributions:c,samples}=a.explanation
-      selectedTime=a.decisionTime
+      selectedTime=a.time
+      ctx.setPoint('forklaring',a.time)
       $('#xSamples').textContent=ridge?samples+' træningseksempler':'Fast regel'
-      $('#xTime').textContent=ctx.instruments.get(id)+' · '+stamp(a.decisionTime)
+      $('#xTime').textContent=ctx.instruments.get(id)+' · Beslutning '+stamp(a.decisionTime)
       $('#rTime').setAttribute('aria-valuetext',stamp(a.decisionTime))
       const max=Math.max(...c.map(Math.abs),1e-12)
       const impact=c.map((v,j)=>({v,j})).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v))
@@ -263,14 +272,11 @@ function explain(ctx){
       const rule=a.signal<=0?'Signalet var ikke positivt, så hele beløbet forblev kontant.':a.position+1e-10<options.exposure/100?'Volatilitetsmålet begrænsede den investerede andel.':'Det positive signal gav den maksimalt tilladte eksponering.'
       $('#xSummary').innerHTML=chartTitle(strategies[options.strategy],ridge?'Forventet afkast før omkostninger':'Reglens signalværdi')+
         `<div class="x-value ${tone(a.signal*10)}">${pct(a.signal,true,3)}</div><p>${detail}</p>`+
-        row('Eksponering',pct(a.position,false,1))+row('Kontanter',pct(1-a.position,false,1))+`<div class="res-note">${rule}</div><p>Positionen gjaldt fra ${stamp(a.entryTime)}.</p><a class="lab-jump" id="xBack" href="#lab/${id}">Se strategitesten</a>`
-      $('#xBack').onclick=()=>{
-        form.elements.strategy.value=options.strategy
-        form.elements.lookback.value=options.lookback
-        form.elements.exposure.value=options.exposure+' %'
-        form.elements.risk.value=options.risk
-      }
-    },retained<0?rows.length-1:retained)
+        row('Eksponering',pct(a.position,false,1))+row('Kontanter',pct(1-a.position,false,1))+`<div class="res-note">${rule}</div><p>Positionen gjaldt fra ${stamp(a.entryTime)} til ${stamp(a.time)}.</p>`+
+        row('Kursændring i perioden',pct(a.price/all[i].price-1))+
+        row('Strategi efter gebyrer',pct(a.equity/all[i].equity-1))+
+        `<div class="lab-path"><a id="xBack" href="${ctx.labLink('test')}">Se strategitesten →</a><a href="${ctx.labLink('regimer')}">Se markedsregimet</a></div>`
+    },ctx.pointIndex(rows,selectedTime))
     $('#xFoot').textContent=(r.status==='ok'?'':'Kilden er forsinket. ')+(ridge?'Hvert bidrag er en standardiseret inputværdi ganget med modellens koefficient. Forklaringen viser modellens beregning og kan ikke fastslå årsager. ':'Reglen bruger ét input til signalet. Volatilitet kan desuden begrænse positionen. ')+'Afrunding kan give små forskelle.'
     download.onclick=()=>saveCSV('QuantLab-forklaring-'+id+'-'+options.strategy,
       ['kilde_id','model','tilbageblik','maks_pct','volmaal_pct','beslutning_utc','start_utc','slut_utc','traeningseksempler','udgangspunkt',...featureNames,...featureNames.map(n=>'Bidrag '+n),'signal','eksponering'],

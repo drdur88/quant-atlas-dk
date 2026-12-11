@@ -17,6 +17,7 @@ const fetchedFormat = new Intl.DateTimeFormat('da-DK',{
 let measured = null
 let issue = ''
 let lastRequest = 0
+let linkedSource = ''
 
 function render() {
   if (!measured) {
@@ -33,7 +34,7 @@ function render() {
     const point = feed?.points.at(-1)
     const name = feed
       ? '<button type="button" class="sourceOpener" data-feed="'+id+'">'+esc(record[0])+'</button>'
-      : '<strong>'+esc(record[0])+'</strong>'
+      : '<button type="button" class="sourceOpener" data-detail="'+id+'">'+esc(record[0])+'</button>'
     const details = feed?.label || record[2]
     const value = point ? esc(valueFormat.format(point[1])+' '+feed.unit) : '–'
     const date = point ? '<small>'+esc(observation(feed,point[0]))+'</small>' : ''
@@ -50,15 +51,19 @@ function render() {
       '<td><a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer" aria-label="'+
         esc('Besøg '+record[0])+'">Kilde ↗</a>'+credit+licence+'</td></tr>')
   }
-  body.innerHTML = rows.join('')
+  body.innerHTML = rows.join('') || '<tr><td colspan="5"><button type="button" class="sourceOpener" data-reset>Ingen kilder matcher. Ryd søgning og filtre</button></td></tr>'
   const result = 'Viser '+rows.length+' af '+catalogue.length+' kilder'
   summary.textContent = issue ? result+' · '+issue : result
 }
 
 export async function showSourceStatus(id) {
   if (id !== undefined && /^\d+$/.test(id) && data[Number(id)]) {
-    query.value = data[Number(id)][0]
+    linkedSource = data[Number(id)][0]
+    query.value = linkedSource
     filter.value = ''
+  } else if (id === '' && linkedSource) {
+    if (query.value === linkedSource) query.value = ''
+    linkedSource = ''
   }
   render()
   if (reload.disabled) return
@@ -89,6 +94,12 @@ reload.addEventListener('click',() => showSourceStatus())
 query.addEventListener('input',render)
 filter.addEventListener('change',render)
 body.addEventListener('click',event => {
+  if(event.target.closest('[data-reset]')){
+    query.value = filter.value = ''
+    render()
+    query.focus()
+    return
+  }
   const opener = event.target.closest('button[data-feed]')
   if (opener) openWhenReady(Number(opener.dataset.feed))
 })

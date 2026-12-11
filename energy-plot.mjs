@@ -1,6 +1,6 @@
 // The horizontal scale uses elapsed time, including market closures. Never
 // synthesize prices between a missing pair of power-market observations.
-export function plot(el,points,{unit='',intraday=false,now=Date.now(),color='#5ee5c1'}={}){
+export function plot(el,points,{unit='',intraday=false,now=Date.now(),color='#5ee5c1',labelA='',labelB=''}={}){
  const rows=(points||[]).filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]))
  const last=rows.length-1
  el.replaceChildren()
@@ -20,12 +20,16 @@ export function plot(el,points,{unit='',intraday=false,now=Date.now(),color='#5e
  canvas.setAttribute('aria-valuemax',String(last))
  const tip=document.createElement('div')
  tip.style.cssText='position:absolute;z-index:2;max-width:95%;pointer-events:none;background:#071726f5;border:1px solid #45667b;border-radius:8px;box-shadow:0 6px 20px #0003;padding:8px 11px;font:500 13px/1.5 Inter,sans-serif;color:#c0d4e3;font-variant-numeric:tabular-nums'
- const stamp=document.createElement('div'),amount=document.createElement('strong')
- amount.style.cssText='display:block;color:white;font-size:15px;font-weight:600'
- tip.append(stamp,amount);tip.hidden=true
+ const stamp=document.createElement('div'),amount=document.createElement('strong'),peer=document.createElement('strong')
+ const peerColor='#ffce80'
+ amount.style.cssText='display:block;color:white;font-size:14px;font-weight:600'
+ peer.style.cssText=amount.style.cssText+'color:'+peerColor
+ tip.append(stamp,amount)
+ if(labelB)tip.append(peer)
+ tip.hidden=true
  el.append(canvas,tip)
  const start=rows[0][0],stop=rows[last][0],span=stop-start
- const values=rows.map(p=>p[1]),min=Math.min(...values),max=Math.max(...values)
+ const values=rows.flatMap(([,a,b])=>Number.isFinite(b)?[a,b]:[a]),min=Math.min(...values),max=Math.max(...values)
  const intervals=rows.slice(1).map(([t],i)=>t-rows[i][0]).filter(n=>n>0).sort((a,b)=>a-b)
  const gap=intraday?(intervals[Math.floor(intervals.length/2)]||900000)*1.6:Infinity
  const zone=intraday?'Europe/Copenhagen':'UTC'
@@ -43,15 +47,17 @@ export function plot(el,points,{unit='',intraday=false,now=Date.now(),color='#5e
  const ticks=Array.from({length:Math.round((high-low)/step)+1},(_,i)=>low+i*step)
  const tickValue=v=>label.format(Math.abs(v)<step*.00001?0:v)
  const left=6,top=14
- let w,h,right,bottom,selected=last,active=false
+ const current=Math.max(0,rows.findLastIndex(([t])=>t<=now))
+ let w,h,right,bottom,selected=current,active=false
  const x=t=>left+(span?(t-start)/span:.5)*(right-left)
  const y=v=>top+(high-v)/(high-low)*(bottom-top)
  function setValue(){
-  const [t,v]=rows[selected]
+  const [t,v,b]=rows[selected]
   stamp.textContent=full.format(t)
-  amount.textContent=fmt.format(v)+' '+unit
+  amount.textContent=(labelB?labelA+' · ':'')+fmt.format(v)+' '+unit
+  if(labelB)peer.textContent=labelB+' · '+(Number.isFinite(b)?fmt.format(b)+' '+unit:'Ingen måling')
   canvas.setAttribute('aria-valuenow',String(selected))
-  canvas.setAttribute('aria-valuetext',stamp.textContent+', '+amount.textContent)
+  canvas.setAttribute('aria-valuetext',[stamp,amount,peer].map(n=>n.textContent).filter(Boolean).join(', '))
  }
  function line(x1,y1,x2,y2,stroke,width=1){
   ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()
@@ -105,9 +111,26 @@ export function plot(el,points,{unit='',intraday=false,now=Date.now(),color='#5e
     a=i+1
    }
   }
-  const [t,v]=rows[active?selected:last],px=x(t),py=y(v)
+  if(labelB){
+   ctx.setLineDash([6,4]);ctx.strokeStyle=peerColor;ctx.lineWidth=2
+   let start=-1
+   for(let i=0;i<=last;i++){
+    const [t,,b]=rows[i]
+    if(!Number.isFinite(b))continue
+    if(start===-1){ctx.beginPath();ctx.moveTo(x(t),y(b));start=i}
+    else ctx.lineTo(x(t),y(b))
+    if(i===last||!Number.isFinite(rows[i+1][2])||rows[i+1][0]-t>gap){
+     if(i===start)dot(x(t),y(b),2.3,peerColor)
+     else ctx.stroke()
+     start=-1
+    }
+   }
+   ctx.setLineDash([])
+  }
+  const [t,v,b]=rows[active?selected:current],px=x(t),py=y(v)
   if(active){
    ctx.setLineDash([3,3]);line(px,top,px,bottom,'#c8ddeb99');line(left,py,right,py,'#c8ddeb66');ctx.setLineDash([])
+   if(Number.isFinite(b))dot(px,y(b),3.5,peerColor)
   }
   ctx.globalAlpha=.18;dot(px,py,7,color);ctx.globalAlpha=1
   dot(px,py,4,'#0c2032');dot(px,py,active?3.5:3,color)

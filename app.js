@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const symbols={
+ people:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5"/>',
  bookmark:'<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/>',
  help:'<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 1 1 4.4 2.3c-1.2.8-1.7 1.1-1.7 2.5M12 17h.01"/>',
  search:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
@@ -27,8 +28,6 @@ const symbols={
 };
 function ic(n){return '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+symbols[n]+'</svg>'}
 $$('[data-icon]').forEach(i=>i.innerHTML=ic(i.dataset.icon))
-function clock(){let d=new Date();$('#clock').textContent=d.toISOString().slice(11,19)+' UTC'}
-clock();setInterval(clock,1000)
 function mesh(){
  const c=$('#mesh'),w=c.clientWidth,h=c.clientHeight,d=Math.min(2,window.devicePixelRatio||1);
  c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.scale(d,d);
@@ -164,7 +163,7 @@ function empty(title,body,action,icon='search'){return '<div class="empty">'+ic(
 const compareIds=new Set()
 function render(){
  let stack=page==='samlinger'&&collection===null,isSaved=page==='gemte',col=collections[collection],term=q.value.trim();
- $('.saved-count').textContent=saved.size||'';
+ window.atlasBadge(saved.size);
  $('.filterbar').hidden=stack;$('.controls').hidden=stack;
  $('kbd').hidden=!!term;$('#clearSearch').hidden=!q.value;
  $('#moreArea').innerHTML='';$('#collectionIntro').innerHTML='';
@@ -172,22 +171,26 @@ function render(){
  let blank=empty('Ingen resultater','Prøv et andet søgeord, eller ryd dine filtre.','<button class="outlined" id="resetAll">Nulstil søgning</button>');
  if(stack){
   let res=collections.filter(c=>match(c.join(' '),term));
-  $('h2').textContent=term?'Søgeresultater':'Alle samlinger';$('#count').textContent=res.length;
+  $('.catalog h2').textContent=term?'Søgeresultater':'Alle samlinger';$('#count').textContent=res.length;
   $('#results').innerHTML=res.map(c=>'<article class="collection"><div class="symbol">'+ic(c[1])+'</div><h3><a href="#samlinger/'+collections.indexOf(c)+'">'+esc(c[0])+'</a></h3><p class="desc">'+esc(c[2])+'</p><div class="meta"><span>'+ic('layers')+c[4].length+' datakilder</span></div></article>').join('')||blank;return
  }
  let base=data.filter(r=>(!isSaved||saved.has(r[0]))&&(!col||col[4].includes(r[0]))&&match([r[0],r[1],r[2],r[3],r[4],r[5],...r[6],r[8],r[9],...r[10]].join(' '),term));
  filtered=base.filter(r=>matches(r));renderFilters(base);
  if(col){
    const remaining=data.filter(r=>col[4].includes(r[0])&&!saved.has(r[0])).length
-   const target=({0:['centralbanker','Centralbanker'],3:['signaler','Kurser og signaler'],4:['','Børsur'],5:['energi','Energilagre'],6:['signaler','Kurser og signaler'],7:['nyheder','Nyheder'],8:['forsyning','Havneimport']})[collection]
-   $('#collectionIntro').innerHTML='<p>'+esc(col[3])+'</p><div class="collectionActions"><button class="outlined" id="saveGroup" '+(remaining?'':'disabled')+'>'+ic(remaining?'bookmark':'check')+(remaining?'Gem alle kilder':'Alle kilder gemt')+'</button>'+(target?'<a class="link" href="#marked/'+target[0]+'">'+target[1]+'</a>':'')+'<a class="link" href="#samlinger">Se alle samlinger</a></div>'
+   const target=[
+    ['marked/centralbanker','Se centralbanker'],['viden/likviditet','Forstå likviditet'],['viden/value','Undersøg value'],
+    ['marked/signaler','Kurser og signaler'],['marked','Børsur'],['energi/el/DK1/1/DK2','Sammenlign DK1 og DK2'],
+    ['marked/signaler','Kurser og signaler'],['marked/nyheder','Nyheder'],['marked/forsyning','Havneimport']
+   ][collection]
+   $('#collectionIntro').innerHTML='<p>'+esc(col[3])+'</p><div class="collectionActions"><button class="outlined" id="saveGroup" '+(remaining?'':'disabled')+'>'+ic(remaining?'bookmark':'check')+(remaining?'Gem alle kilder':'Alle kilder gemt')+'</button>'+(target?'<a class="link" href="#'+target[0]+'">'+target[1]+'</a>':'')+'<a class="link" href="#samlinger">Se alle samlinger</a></div>'
  }
  if(sort===1||sort===2)filtered.sort((a,b)=>(sort===1?1:-1)*a[0].localeCompare(b[0],'da'));
  if(sort===3||sort===4){let f=sort===3?prices:freq,k=sort===3?4:5;filtered.sort((a,b)=>f.indexOf(a[k])-f.indexOf(b[k]))}
  if(col&&!sort)filtered.sort((a,b)=>col[4].indexOf(a[0])-col[4].indexOf(b[0]));
- $('h2').textContent=col?col[0]:isSaved?'Gemte kilder':term?'Søgeresultater':$('#picked').innerHTML?'Datakilder':'Alle datakilder';
+ $('.catalog h2').textContent=col?col[0]:isSaved?'Gemte kilder':term?'Søgeresultater':$('#picked').innerHTML?'Datakilder':'Alle datakilder';
  $('#count').textContent=filtered.length;$('#export').disabled=!filtered.length;
- $$('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===view);b.setAttribute('aria-pressed',b.dataset.view===view)})
+ $$('#view [data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===view);b.setAttribute('aria-pressed',b.dataset.view===view)})
  if(isSaved&&!saved.size)blank=empty('Ingen gemte kilder endnu','Brug bogmærket på et kort for at gemme kilden i denne browser.','<a class="primary" href="#katalog">Udforsk kataloget</a>','bookmark');
  $('#results').innerHTML=filtered.slice(0,limit).map(card).join('')||blank;
  if(filtered.length>limit)$('#moreArea').innerHTML='<span>Viser '+limit+' af '+filtered.length+' datakilder</span><button id="more" class="outlined">Vis flere '+ic('down')+'</button>'
@@ -196,12 +199,20 @@ const catalogStates=new Map()
 let lastSection=''
 function route(){
  if(modal.open)modal.close()
+ if($('#finder').open)$('#finder').close()
  if(lastSection)catalogStates.set(lastSection,{filters,sort,term:q.value,limit,scroll:window.scrollY})
 
  window.rememberReading?.()
  let [p,c]=location.hash.slice(1).split('/');
  page=['katalog','gemte','samlinger','lab','viden','energi'].includes(p)?p:'marked';
  const active=page==='marked';
+ const navPage=page==='samlinger'?'katalog':page;
+ const links=$('#catalogLinks')
+ links.hidden=!['katalog','samlinger'].includes(page)
+ $('#savedDesk').hidden=page!=='gemte'
+ if(!links.hidden)links.innerHTML='<div class="wrap" role="navigation" aria-label="Datakilder">'+
+  [['katalog','Alle kilder'],['samlinger','Samlinger'],['marked/kildestatus','Kildestatus'],['gemte','Gemte']].map(([key,title])=>
+    '<a href="#'+key+'" '+(page===key?'aria-current="page"':'')+'>'+title+'</a>').join('')+'</div>'
  document.body.classList.toggle('market-page',active||page==='lab'||page==='viden'||page==='energi');
  $('#knowledge').hidden=page!=='viden';
  $('#lab').hidden=page!=='lab';
@@ -219,17 +230,22 @@ function route(){
  lastSection=section
  document.body.classList.toggle('show-catalog',!!section)
 
- $$('[data-nav]').forEach(a=>{a.classList.toggle('active',a.dataset.nav===page);if(a.dataset.nav===page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ $$('[data-nav]').forEach(a=>{a.classList.toggle('active',a.dataset.nav===navPage);if(a.dataset.nav===navPage)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(page==='energi'){document.title='QuantAtlas · Energimarkeder';window.scrollTo(0,0);return}
  if(page==='viden'){window.showKnowledge?.(c);return}
  if(page==='lab'){document.title='QuantAtlas · Quant Lab';window.scrollTo(0,0);return}
  if(active){document.title=c==='kildestatus'?'Kildestatus · QuantAtlas':'QuantAtlas · Markedsblik';window.scrollTo(0,0);return}
  let stack=page==='samlinger'&&collection===null;
- let [t,s]=page==='gemte'?['Gemte kilder','Dit personlige udvalg af datakilder i denne browser.']:stack?['Samlinger','Datakilder samlet efter analysen, du vil udføre.']:collection!==null?['Samlinger',collections[collection][2]]:['Datakatalog','Globale datakilder til kvantitativ analyse og handel.'];
- $('h1').textContent=t;$('#intro').textContent=s;
+ let [t,s]=page==='gemte'?['Gemte','Dine kilder, opslag, artikler, strategier og profiler i denne browser.']:stack?['Samlinger','Datakilder samlet efter analysen, du vil udføre.']:collection!==null?['Samlinger',collections[collection][2]]:['Datakatalog','Globale datakilder til kvantitativ analyse og handel.'];
+ $('.banner h1').textContent=t;$('#intro').textContent=s;
  q.placeholder=stack?'Søg i samlinger…':page==='gemte'?'Søg i gemte kilder…':collection!==null?'Søg i samlingen…':innerWidth<=680?'Søg efter kilder eller nøgleord…':innerWidth<1000?'Søg efter datakilder eller nøgleord…':'Søg efter datakilder, aktivklasser eller nøgleord…';
  q.setAttribute('aria-label',q.placeholder.replace('…',''));
  document.title='QuantAtlas · '+(collections[collection]?.[0]||t);render();window.scrollTo(0,prior?.scroll||0)
+ if(page==='katalog'&&c==='kilde'){
+   const part=location.hash.split('/')[2]
+   if(/^\d+$/.test(part)&&data[Number(part)])detail(Number(part))
+   else toast('Kilden findes ikke i kataloget')
+ }
 }
 const close='<button class="iconbtn" id="close" autofocus aria-label="Luk">'+ic('x')+'</button>';
 function show(html){closeMenus();$('#inner').innerHTML=close+html;modal.showModal();modal.scrollTop=0;$('#close').onclick=()=>modal.close()}
@@ -237,9 +253,14 @@ function detail(i){
  let r=data[i],on=saved.has(r[0]);
  show('<div class="top">'+logo(r)+'<div class="titlebox"><h2 id="modalTitle">'+esc(r[0])+'</h2><p class="sub">'+esc(r[1])+'</p></div></div><p>'+esc(r[8])+'</p><dl>'+[['Kategori',r[2]],['Region',r[3]],['Adgang',r[4]],['Frekvens',r[5]],['Formater og adgangsveje',r[6].join(', ')],['Udbyderens domæne',new URL(r[7]).hostname.replace(/^www\./,'')]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl><div class="tip"><h3>'+ic('info')+'Til din analyse</h3><p>'+esc(r[9])+'</p></div><div class="tags">'+r[10].map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div><div class="detailbuttons"><a class="primary" href="'+esc(r[7])+'" rel="noopener noreferrer" target="_blank">Åbn datakilde</a><button id="saveDetail" class="outlined '+(on?'saved':'')+'" aria-pressed="'+on+'" data-save="'+i+'">'+ic('bookmark')+(on?'Gemt':'Gem')+'</button><button class="outlined" id="copy">'+ic('copy')+'Kopiér link</button></div>');
  const sourceLink=document.createElement('a');sourceLink.className='sourceJump';sourceLink.href='#marked/kildestatus/'+i;sourceLink.textContent='Se kildestatus';sourceLink.onclick=()=>modal.close();$('#inner').append(sourceLink)
+ const related=document.createElement('div')
+ related.className='sourceRelated'
+ $('#inner').append(related)
+ if(window.linkSource)window.linkSource(i,related)
+ else document.addEventListener('DOMContentLoaded',()=>window.linkSource?.(i,related),{once:true})
  $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(r[7]);$('#copy').innerHTML=ic('check')+'Kopieret'}catch{let el=document.createElement('input');el.value=r[7];el.readOnly=true;el.style.cssText='width:100%;margin-top:14px;padding:8px';$('#inner').append(el);el.select();$('#copy').hidden=true}}
 }
-function help(){show('<h2 id="modalTitle">Hjælp og genveje</h2><p>Brug Søg i toppen eller Ctrl K (⌘ K på Mac) for at finde en børs, en havn, en datakilde, en strategi eller et begreb.</p><h3>Videnscenter</h3><p>Søg på dansk eller engelsk. Vælg et opslag for at se et eksempel, en faldgrube og den bagvedliggende kilde. Bogmærker i Videnscenter gemmes i denne browser.</p><h3>Fra overblik til analyse</h3><p>Vælg et lag i Markedsblik, og tryk på et punkt for at se dato og kilde. I Kurser og signaler kan du sortere efter udsving og åbne egnede kursserier direkte i Quant Lab.</p><h3>Gem og sammenlign</h3><p>Vælg op til tre kilder med Sammenlign i kataloget. Bogmærker og gemte strategiopsætninger ligger i denne browser. Du kan også gemme alle kilder i en samling på én gang.</p><h3>Om datakataloget</h3><p>Kataloget samler 100 udvalgte datakilder i 10 kategorier. Åbn et kort for at se adgangsveje, analysetips og et direkte link til udbyderen.</p><h3>Søg og filtrér</h3><p>Tryk på / for at søge. Vælg flere muligheder i et filter for at medtage alle de valgte værdier. Filtre på tværs af kategorier kombineres. Gemte kilder ligger i denne browser.</p><h3>Sådan læses mærkaterne</h3><p>Gratis kan kræve registrering. Freemium har en gratis del og betalte udvidelser. Betalt kræver normalt en aftale eller institutionsadgang. Et API kan kræve en særskilt nøgle eller licens.</p><p>Frekvens angiver en typisk opdatering eller tidsopløsning for det viste produkt. Realtid beskriver udbyderens tilbud. På Markedsblik vises livekurser med en særskilt markering, når børsen sender aktuelle data. Periodisk dækker blandt andet uger, måneder og udgivelser efter behov.</p><h3>Eksport og brugsret</h3><p>CSV-filen indeholder kildeoplysninger og links for hele dit filtrerede udvalg. Tjek udbyderens gældende vilkår for automatiseret brug, forsinkelse og videredistribution.</p><p class="sub">Kataloget er redigeret 7. december 2026.</p>')}
+function help(){show('<h2 id="modalTitle">Hjælp og genveje</h2><p>Brug Søg i toppen eller Ctrl K (⌘ K på Mac) for at finde en børs, en måling, en datakilde, en strategi, en artikel eller en person. Brug kategorierne til at indsnævre søgningen.</p><h3>Videnscenter</h3><p>Søg på dansk eller engelsk. Vælg et opslag for at se et eksempel, en faldgrube og den bagvedliggende kilde. Bogmærker i Videnscenter gemmes i denne browser.</p><h3>Fra overblik til analyse</h3><p>Vælg et lag i Markedsblik, og tryk på et punkt for at se dato og kilde. I Kurser og signaler kan du sortere efter udsving og åbne egnede kursserier direkte i Quant Lab.</p><h3>Dit overblik</h3><p>Vælg Tilpas ved kurverne på Markedsblik for at vælge de målinger, du vil følge. I Gemte finder du dine bogmærker, din strategi og dine profiler fra People. Du finder Samlinger under Datakatalog.</p><h3>Gem og sammenlign</h3><p>Vælg op til tre kilder med Sammenlign i kataloget. Bogmærker og gemte strategiopsætninger ligger i denne browser. Du kan også gemme alle kilder i en samling på én gang.</p><h3>Om datakataloget</h3><p>Kataloget samler 100 udvalgte datakilder i 10 kategorier. Åbn et kort for at se adgangsveje, analysetips og et direkte link til udbyderen.</p><h3>Søg og filtrér</h3><p>Tryk på / for at søge. Vælg flere muligheder i et filter for at medtage alle de valgte værdier. Filtre på tværs af kategorier kombineres. Gemte kilder ligger i denne browser.</p><h3>Sådan læses mærkaterne</h3><p>Gratis kan kræve registrering. Freemium har en gratis del og betalte udvidelser. Betalt kræver normalt en aftale eller institutionsadgang. Et API kan kræve en særskilt nøgle eller licens.</p><p>Frekvens angiver en typisk opdatering eller tidsopløsning for det viste produkt. Realtid beskriver udbyderens tilbud. På Markedsblik vises livekurser med en særskilt markering, når børsen sender aktuelle data. Periodisk dækker blandt andet uger, måneder og udgivelser efter behov.</p><h3>Eksport og brugsret</h3><p>CSV-filen indeholder kildeoplysninger og links for hele dit filtrerede udvalg. Tjek udbyderens gældende vilkår for automatiseret brug, forsinkelse og videredistribution.</p><p class="sub">Kataloget er redigeret 7. december 2026.</p>')}
 function download(){
  let rows=[['Datakilde','Udbyder','Kategori','Region','Adgang','Frekvens','Formater','URL','Beskrivelse','Analysetip','Nøgleord'],...filtered];
  let csv=rows.map(row=>row.map(v=>'"'+(Array.isArray(v)?v.join(', '):v).replaceAll('"','""')+'"').join(';')).join('\r\n');
@@ -250,10 +271,10 @@ document.addEventListener('click',e=>{
  if(!e.target.closest('.dropdown'))closeMenus();
  if(!b)return;
  let t=b.dataset;
- if(b.matches('[data-nav],.brand')&&b.hash===(location.hash||'#marked')){e.preventDefault();route()}
+ if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&b.matches('[data-nav],.brand')&&b.hash===(location.hash||'#marked')){e.preventDefault();route()}
  if(t.k){let k=+t.k,v=t.value;filters[k]??=new Set();filters[k].has(v)?filters[k].delete(v):filters[k].add(v);limit=18;render();if(b.classList.contains('option')){let m=$('#m'+k);placeMenu(m);[...m.children].find(a=>a.dataset.value===v)?.focus({preventScroll:true})}}
  if(t.sort!==undefined){sort=+t.sort;limit=18;closeMenus();render();$('#sort').focus()}
- if(t.view){view=t.view;try{localStorage.setItem('qa-view',view)}catch{}render()}
+ if(t.view&&b.closest('#view')){view=t.view;try{localStorage.setItem('qa-view',view)}catch{}render()}
  if(t.detail!==undefined)detail(+t.detail);
  if(t.save!==undefined){save(+t.save);if(!modal.open)$('#results [data-save="'+t.save+'"]')?.focus({preventScroll:true})}
  if(b.id==='more'){let first=limit;limit+=18;render();$('#results').children[first]?.querySelector('button')?.focus({preventScroll:true})}
@@ -269,7 +290,13 @@ document.addEventListener('click',e=>{
  if(b.id==='method'||b.id==='help')help();
  if(b.id==='clearSearch'){q.value='';limit=18;render();q.focus()}
 })
-modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});
+modal.addEventListener('close',()=>{
+ if(!modal.open&&location.hash.startsWith('#katalog/kilde/'))history.replaceState(null,'','#katalog')
+})
+modal.addEventListener('click',e=>{
+ const anchor=e.target.closest('a[href^="#"]')
+ if(e.target===modal||anchor?.hash===location.hash)modal.close()
+});
 q.oninput=()=>{limit=18;closeMenus();render()};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]'))return;
