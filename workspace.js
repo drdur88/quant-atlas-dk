@@ -2,6 +2,7 @@
  const dialog=$('#finder'),term=$('#findTerm'),results=$('#findResults'),bar=$('#comparison')
  const pages=[
   ['People','people','people','investorer rådgivere investeringsmetode makkerpar portefølje netværk'],
+  ['Learning Paths','learning-paths','layers','læring karriere finans roadmap kompetencer kursus læringsspor læringsstier'],
   ['Min portefølje','radar/portefoelje','chart','valuta risiko aktier eksponering beholdninger scenarie digital tvilling'],
   ['Overvågning','radar/overvaagning','pulse','alarm varsling notifikationer ændringer grænser alerts'],
   ['Modelarena','radar/arena','layers','konkurrence regime outliers validering træfsikkerhed model performance'],
@@ -37,7 +38,7 @@
   ['Datakatalog','katalog','list','alle datakilder api csv sammenlign'],
   ['Samlinger','samlinger','folder','temaer'],
   ['Gemte','gemte','bookmark','favoritter bogmærker gemte kilder artikler profiler strategi opslag']
- ].map(([name,path,icon,tags])=>({name,path,icon,tags,kind:path.startsWith('radar')?'Radar':path==='people'?'Investorprofiler':path.startsWith('viden/')?'Forskning':path.startsWith('energi')?'Energi':path==='viden'?'Opslagsværk':path.startsWith('lab')?'Quant Lab':path.startsWith('marked')?'Markedsblik':'Katalog'}))
+ ].map(([name,path,icon,tags])=>({name,path,icon,tags,kind:path==='learning-paths'?'Læring':path.startsWith('radar')?'Radar':path==='people'?'Investorprofiler':path.startsWith('viden/')?'Forskning':path.startsWith('energi')?'Energi':path==='viden'?'Opslagsværk':path.startsWith('lab')?'Quant Lab':path.startsWith('marked')?'Markedsblik':'Katalog'}))
  const groups=collections.map(([name,icon,desc],i)=>({name,icon,tags:desc,kind:'Samling',path:'samlinger/'+i}))
  const sources=data.map((r,i)=>({name:r[0],source:i,tags:[r[1],r[2],r[3],r[4],r[5],...r[6],r[8],...r[10]].join(' '),kind:r[2]+' · '+r[4]}))
  const key=a=>a.href?'u'+a.href:a.metric!=null?'v'+a.metric:a.path?'p'+a.path:a.point!=null?'m'+a.point:'s'+a.source
@@ -58,6 +59,7 @@
   return peopleRequest
  }
  function category(a){
+  if(a.path?.startsWith('learning-paths'))return 'Læring'
   if(a.path?.startsWith('radar'))return 'Radar'
   if(a.href||a.path==='people')return 'People'
   if(a.metric!=null||a.point!=null||/^(marked|energi)/.test(a.path))return 'Marked'
@@ -66,7 +68,7 @@
   if(a.path?.startsWith('lab'))return 'Lab'
   return 'Andre'
  }
- controls.innerHTML=['Alle','Marked','Radar','Kilder','Viden','Lab','People'].map(group=>
+ controls.innerHTML=['Alle','Marked','Radar','Kilder','Viden','Læring','Lab','People'].map(group=>
   '<button type="button" aria-pressed="'+(group==='Alle')+'">'+group+'</button>').join('')
  controls.onclick=e=>{
   const button=e.target.closest('button')
@@ -88,7 +90,7 @@
  function search(){
   const s=norm(term.value).trim()
   const points=(window.mapPoints?.()||[]).map(p=>({name:p.name,point:p.id,icon:'globe',kind:p.layer,tags:p.tags+' '+p.layer}))
-  const all=[...pages,...points,...groups,...sources,...people,...(window.energyIndex||[]),...(window.knowledgeIndex||[]),...(window.paperIndex||[]),
+  const all=[...pages,...points,...groups,...sources,...people,...(window.energyIndex||[]),...(window.knowledgeIndex||[]),...(window.learningIndex||[]),...(window.paperIndex||[]),
    ...feedRows.filter(r=>r.label&&r.points?.length).map(r=>({name:r.label,metric:r.id,icon:'pulse',kind:'Måling · '+data[r.id][0],tags:r.unit}))]
   for(const button of controls.children)button.setAttribute('aria-pressed',String(button.textContent===scope))
   const sections=[]
@@ -155,8 +157,8 @@
  dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
  document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(dialog.open)dialog.close();else openFinder()}
-  if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!document.querySelector('dialog[open]')&&!e.target.closest('input,textarea,select,[contenteditable]')&&
-    (page==='energi'||page==='lab'||page==='marked'&&location.hash.split('/')[1]!=='signaler')){
+  if(!e.defaultPrevented&&e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!document.querySelector('dialog[open]')&&!e.target.closest('input,textarea,select,[contenteditable]')&&
+    (page==='learning-paths'||page==='energi'||page==='lab'||page==='marked'&&location.hash.split('/')[1]!=='signaler')){
    e.preventDefault();openFinder()
   }
  })

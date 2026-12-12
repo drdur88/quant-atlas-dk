@@ -194,6 +194,8 @@
       ['chart','Quant Lab',Object.hasOwn(modelNames,pinned)?[[modelNames[pinned]+' · Åbn strategi','#lab/gemt']]:[],'#lab/gemt','Test en strategi','#lab'],
       ['people','People',people.filter(x=>Array.isArray(x)&&typeof x[0]==='string').map(([name])=>[name,'./investorer.html#profil/'+encodeURIComponent(name)]),'./investorer.html#portefolje','Find investorer','./investorer.html']
     ]
+    const paths=window.savedLearningPaths?.()||[]
+    if(paths.length)cards.push(['layers','Learning Paths',paths,'#learning-paths/mine','Find et spor','#learning-paths'])
     const notes=window.radarNotes?.()||[]
     if(notes.length)cards.push(['file','Journal',notes.map(n=>[n.title,'#radar/journal']),'#radar/journal','Åbn journal','#radar/journal'])
     desk.innerHTML=cards.map(([icon,title,items,url,label,emptyUrl])=>`<article>

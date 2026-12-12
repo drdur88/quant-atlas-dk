@@ -108,5 +108,6 @@ async function render(active,force=false){
 $('rdRefresh').onclick=()=>render(true,true)
 watchMonitor()
 window.radarNotes=notes
+window.radarRecord=record
 window.switchRadar=render
 render(!$('radar').hidden)
