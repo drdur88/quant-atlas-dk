@@ -18,6 +18,7 @@ Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, l�
 Åbn **Læring** i hovedmenuen eller [Learning Paths på QuantAtlas](https://drdur88.github.io/quant-atlas-dk/#learning-paths). Vælg mellem 18 karrierespor og 9 færdighedsspor, eller søg efter et emne. De 50 lektioner går igen i flere spor. Når du markerer en lektion som gennemført, tæller den i alle spor, hvor den indgår. Niveau og tidsforbrug er vejledende.
 
 - [Sammenlign Quant Researcher og Financial Data Scientist](https://drdur88.github.io/quant-atlas-dk/#learning-paths/compare/quant-researcher/financial-data-scientist) for at se fælles emner og forskelle.
+- Find [gratis ressourcer](https://drdur88.github.io/quant-atlas-dk/#learning-paths/resources) på dansk og engelsk. Filtrér på spor, format og sprog, eller søg på udbyder og emne. Fra hvert spor kan du åbne en oversigt med materialer i samme rækkefølge som på kortet. Der er ét ekstra link pr. lektion og ni længere forløb. Materialet kan åbnes uden login. Særlige krav til fx aflevering fremgår af kortene.
 - Vælg **Kort** eller **Liste**, løs en opgave og prøv quizzen. Hver lektion har en faglig kilde og en genvej til et relevant værktøj eller opslag.
 - Afslut med sporets projekt. Åbn en kladde i Radars journal, tilføj din konklusion og gem selv noten.
 - Gem spor med bogmærket. Fremskridt og valg gemmes lokalt i browseren. Delte links åbner det valgte emne uden dine personlige fremskridt.

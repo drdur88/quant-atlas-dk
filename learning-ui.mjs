@@ -1,5 +1,6 @@
 import {areas,levels,byTopic,paths,url,progress,overlap} from './learning-model.mjs'
 import {esc} from './radar-common.mjs'
+import {resources,resourceUrl,formats,languages,linkedLesson,byLesson} from './learning-resources.mjs'
 const pathsByIcon={
   wave:'M2 12h3l3-7 4 14 4-14 3 7h3',
   chart:'M3 3v18h18M6 14l4-5 4 3 7-8m-6 0h6v6',
@@ -30,6 +31,8 @@ const pathsByIcon={
   list:'M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1',
   map:'M3 4h7v5H3zM14 15h7v5h-7zM6 9v8h8m3-9h4m-2-2v4',
   close:'M5 5l14 14M19 5 5 19',
+  book:'M12 6Q7 2 2 5v15q5-3 10 1 5-4 10-1V5q-5-3-10 1v15',
+  play:'M3 4h18v16H3zM10 8l6 4-6 4z',
   launch:'M5 19 19 5M6 5h13v13'
 }
 export const icon=name=>`<svg class="lp-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${pathsByIcon[name]}"/></svg>`
@@ -69,26 +72,81 @@ function illustration(){
     ${nodes.map(([id,label,x,y,w,symbol])=>`<a class="lp-example${id?'':' lp-goal'}" href="${url(paths[0],id)}" aria-label="${id?'Prøv '+label:'Åbn '+label}"><rect x="${x}" y="${y}" width="${w}" height="42" rx="10"/><g transform="translate(${x+13} ${y+11}) scale(.83)" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${pathsByIcon[symbol]}"/></g><text x="${x+42}" y="${y+26}" fill="currentColor" font-size="15" font-weight="570">${label}</text></a>`).join('')}
   </svg>`
 }
+function resourceBanner(filter){
+  return `<div class="lp-banner"><div class="wrap lp-welcome lp-library">
+    <div><h1 id="lpTitle" tabindex="-1">Gratis ressourcer</h1>
+      <p>Find et helt kursus eller en øvelse til én lektion. Du kan åbne materialerne uden login.</p>
+      ${filter.track?goBack(filter.track.title,url(filter.track)):''}</div>
+    <label class="lp-search">${icon('search')}<input type="search" aria-label="Søg i gratis ressourcer" placeholder="Søg på fx MIT, Python eller renter" value="${esc(filter.term)}" autocomplete="off"><kbd>/</kbd></label>
+  </div></div>`
+}
+function resourceFilters(filter){
+  const picker=(name,label,items,selected)=>`<select data-lp-filter="${name}" aria-label="${label}">
+    <option value="">${label}</option>${items.map(([value,text])=>`<option value="${esc(value)}"${value===selected?' selected':''}>${esc(text)}</option>`).join('')}</select>`
+  return picker('track','Alle spor',paths.map(p=>[p.id,p.title]),filter.track?.id)+
+    picker('format','Alle formater',formats.map(t=>[t,t]),filter.format)+
+    picker('lang','Alle sprog',Object.entries(languages),filter.lang)
+}
 export function catalog(s,filter,mode,resume){
+  const library=mode==='resources'
   const n=kind=>paths.filter(p=>p.kind===kind).length
-  const tabs=[['role','Karrierespor',n('role'),'#learning-paths'],['skill','Færdigheder',n('skill'),'#learning-paths/skills'],['mine','Mine spor',s.pins.size,'#learning-paths/mine']]
+  const tabs=[
+    ['role','Karrierespor',n('role'),'#learning-paths'],
+    ['skill','Færdigheder',n('skill'),'#learning-paths/skills'],
+    ['resources','Gratis ressourcer',resources.length,resourceUrl()],
+    ['mine','Mine spor',s.pins.size,'#learning-paths/mine']
+  ]
   const last=resume&&progress(resume,s.done,s.projects)
-  return `<div class="lp-banner"><div class="wrap lp-welcome">
+  const banner=library?resourceBanner(filter):`<div class="lp-banner"><div class="wrap lp-welcome">
     <div><h1 id="lpTitle" tabindex="-1">Learning Paths</h1>
     <p>Find din vej i finans. Følg et spor, løs opgaver, og tag dine færdigheder med til næste spor.</p>
     <label class="lp-search">${icon('search')}<input type="search" aria-label="Søg i læringsspor" placeholder="Søg efter roller eller emner, fx Python" value="${esc(filter.term)}" autocomplete="off"><kbd>/</kbd></label>
     ${last?`<a class="lp-resume" href="${url(resume,last.next)}">${last.finished?'Gense':'Fortsæt'} ${resume.title} · ${last.percent} % ${icon('arrow')}</a>`:''}</div>${illustration()}
-    </div></div>
-    <div class="lp-bar"><div class="wrap lp-tabs" role="navigation" aria-label="Typer af læringsspor">${tabs.map(([id,label,num,href])=>`<a href="${href}" ${id===mode?'aria-current="page"':''}>${label} <span>${num}</span></a>`).join('')}
+    </div></div>`
+  return `${banner}
+    <div class="lp-bar"><div class="wrap lp-tabs" role="navigation" aria-label="Learning Paths">${tabs.map(([id,label,num,href])=>`<a href="${href}" data-lp-tab="${id}" ${id===mode?'aria-current="page"':''}>${id==='resources'?icon('book'):''}${label} <span>${num}</span></a>`).join('')}
     <a class="lp-compare-link" href="${compareUrl(resume||paths[0])}">${icon('compare')}Sammenlign spor</a></div></div>
     <div class="wrap lp-catalog"><div class="lp-controls">
       <h2 id="lpCount" aria-live="polite"></h2>
-      <div class="lp-filters"><select data-lp-area aria-label="Vælg fagområde">${options(['Alle områder',...areas],filter.area)}</select>
-      <select data-lp-level aria-label="Vælg niveau">${options(['Alle niveauer',...levels],filter.level)}</select>
+      <div class="lp-filters${library?' lp-link-filters':''}">${library?resourceFilters(filter):`<select data-lp-area aria-label="Vælg fagområde">${options(['Alle områder',...areas],filter.area)}</select>
+      <select data-lp-level aria-label="Vælg niveau">${options(['Alle niveauer',...levels],filter.level)}</select>`}
       <button class="lp-clear" data-lp-clear hidden>Nulstil</button></div>
     </div>
     <div class="lp-cards"></div>
-    <p class="lp-hint">Tiden er et skøn for lektionerne, eksklusive projektet. Dine gemte spor og fremskridt ligger i denne browser.</p></div>`
+    <p class="lp-hint">${library?'Materialerne åbner i en ny fane hos udbyderen. Enkelte ekstra funktioner kræver en konto.':'Tiden er et skøn for lektionerne, eksklusive projektet. Dine gemte spor og fremskridt ligger i denne browser.'}</p></div>`
+}
+const resourceSymbols={Kursus:['bank',0],Guide:['book',1],Video:['play',3],Øvelse:['checklist',2],Værktøj:['grid',4],Bogkapitel:['book',2],PDF:['file',3]}
+function resourceSymbol(r){
+  const [name,tone]=resourceSymbols[r.type]
+  return `<span class="lp-symbol lp-tone-${tone}">${icon(name)}</span>`
+}
+function external(r){
+  return `href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"`
+}
+const newTab='<span class="lp-sr"> (åbner i en ny fane)</span>'
+const note=r=>r.note?`<small class="lp-access">${esc(r.note)}</small>`:''
+export function resourceCard(r,track){
+  const lesson=linkedLesson(r,track)
+  return `<article class="lp-card lp-link-card">
+    <a ${external(r)}>
+      <div class="lp-card-top">${resourceSymbol(r)}<span class="lp-level">${r.type} · ${languages[r.lang]}</span>${icon('launch')}</div>
+      <h3>${esc(r.title)}${newTab}</h3>
+      <div class="lp-provider">${esc(r.provider)}</div>
+      <p>${esc(r.hint)}${note(r)}</p>
+    </a>
+    <a class="lp-lesson-link" href="${lesson.href}">${icon('map')}<span>${esc(lesson.title)}</span>${icon('arrow')}</a>
+  </article>`
+}
+export function lessonResource(id){
+  const r=byLesson.get(id)
+  return `<a class="lp-study-link" ${external(r)}>
+    ${resourceSymbol(r)}
+    <span><span class="lp-study-label">Gratis · ${r.type} · ${languages[r.lang]}</span>
+      <strong>${esc(r.title)}${newTab}</strong>
+      <span class="lp-provider">${esc(r.provider)}</span>
+      <span class="lp-task">${esc(r.hint)}</span>${note(r)}</span>
+    ${icon('launch')}
+  </a>`
 }
 export function card(p,s){
   const {percent,finished}=progress(p,s.done,s.projects)
@@ -120,7 +178,7 @@ export function trackHeader(p,s,stats){
       <a class="lp-btn" href="${compareUrl(p)}">${icon('compare')}Sammenlign</a>
       <button class="lp-btn" data-lp-share aria-label="Kopiér link til visningen">${icon('copy')}<span>Kopiér link</span></button>${mark(p,s)}</div></div>
     <div class="lp-course"><div> <h1 id="lpTitle" tabindex="-1">${p.title}</h1>
-    <div class="lp-info"><span>${kindName(p)}</span><span>${p.level}</span>${meta(p)}</div></div>
+    <div class="lp-info"><span>${kindName(p)}</span><span>${p.level}</span>${meta(p)}<a class="lp-track-links" href="${resourceUrl(p)}">${icon('book')}Gratis ressourcer${icon('arrow')}</a></div></div>
     <div class="lp-gauge"><div><span>${stats.finished?'Gennemført':stats.count+' af '+p.ids.length+' emner'+(s.projects.has(p.id)?' + projekt':'')}</span><strong>${stats.percent} %</strong></div>${meter(stats.percent)}</div></div>
     </div></div>`
 }

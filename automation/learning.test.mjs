@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {
   areas,levels,topics,byTopic,paths,byPath,url,overlap,progress,values,matches
 } from '../learning-model.mjs'
+import {resources,byLesson,languages,linkedLesson,resourceUrl,filterResources,subjects} from '../learning-resources.mjs'
 
 const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8')
 const slug=/^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -27,6 +28,54 @@ test('Learning: every indexed lesson has an exercise, a worked check and a usabl
     assert.ok(source.hostname.includes('.')&&!source.username&&!source.password,t.id)
     assert.doesNotMatch(href,/\s/)
   }
+})
+
+test('Learning: every lesson gets an extra open link distinct from the original references',()=>{
+  const existing=new Set(topics.map(t=>t.source[1]))
+  assert.equal(byLesson.size,topics.length)
+  assert.equal(new Set(resources.map(r=>r.url)).size,resources.length)
+  for(const item of resources){
+    assert.ok(!existing.has(item.url),item.url)
+    const address=new URL(item.url)
+    assert.equal(address.protocol,'https:')
+    assert.ok(!address.username&&!address.password)
+    assert.doesNotMatch(item.url,/\s|utm_|\btoken=/i)
+    assert.ok(['Guide','Kursus','Video','Bogkapitel','Værktøj','Øvelse','PDF'].includes(item.type))
+    assert.ok(languages[item.lang])
+    for(const field of ['title','provider','hint'])assert.ok(filled(item[field]))
+    assert.ok(subjects(item).length>0)
+    for(const id of subjects(item))assert.ok(byTopic.has(id),id)
+    const [,path,id]=linkedLesson(item).href.split('/')
+    assert.ok(byPath.get(path).ids.includes(id)&&subjects(item).includes(id))
+  }
+  for(const t of topics)assert.equal(byLesson.get(t.id).id,t.id)
+})
+
+test('Learning: the resource library keeps lesson order and links back to the selected track',()=>{
+  assert.equal(resourceUrl(),'#learning-paths/resources')
+  for(const track of paths){
+    assert.equal(resourceUrl(track),resourceUrl()+'/'+track.id)
+    const matches=filterResources({track})
+    assert.deepEqual(matches.filter(r=>r.id).map(r=>r.id),track.ids)
+    for(const item of matches){
+      const id=track.ids.find(k=>subjects(item).includes(k))
+      assert.ok(id)
+      assert.deepEqual(linkedLesson(item,track),{title:byTopic.get(id).title,href:url(track,id)})
+    }
+  }
+})
+
+test('Learning: combine language, provider, format and track filters',()=>{
+  assert.deepEqual(filterResources(),resources)
+  const track=byPath.get('financial-data-scientist')
+  const found=filterResources({track,lang:'EN',format:'Guide',term:'  SHAP xai '})
+  assert.deepEqual(found,[byLesson.get('xai')])
+  assert.deepEqual(filterResources({lang:'DA',term:'SHAP'}),[])
+  assert.deepEqual(filterResources({lang:'DA',term:'Harvard'}),[])
+  assert.ok(filterResources({term:'harvard',format:'Kursus'}).length>=2)
+  assert.ok(filterResources({term:'renter',lang:'DA'}).includes(byLesson.get('rente')))
+  assert.ok(filterResources({term:'okonomi'}).includes(byLesson.get('makro')))
+  assert.ok(!filterResources({term:'ML'}).includes(byLesson.get('afkast')))
 })
 
 test('Learning: quizzes have distinct questions and options, one answer key and an explanation',()=>{
