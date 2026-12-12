@@ -1,6 +1,6 @@
 # QuantAtlas
 
-Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, investorprofiler og datakatalog. Den statiske side bruger publicerede dataudtræk. Der kræves ingen API-nøgler til at åbne den lokalt.
+Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, læringsspor, investorprofiler og datakatalog. Den statiske side bruger publicerede dataudtræk. Der kræves ingen API-nøgler til at åbne den lokalt.
 
 ## Prøv et forløb
 
@@ -11,7 +11,16 @@ Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, in
 - **People** · Åbn `investorer.html#profil/Howard%20Marks`. Vælg en forbindelse i netværket, og fordel point mellem personer. Fælles temaer er redaktionelle vurderinger. Pointene angiver vægten i dit eget udvalg.
 - **Datakatalog** · Åbn en kilde, følg dens status, eller sammenlign op til tre kilder. Under **Samlinger** finder du kilder grupperet efter analyseopgave.
 
-**Ctrl K** eller **⌘ K** åbner den fælles søgning. **Gemte** viser kilder, opslag, artikler, den gemte strategi og dine valgte profiler. Valgene opbevares i browseren på det aktuelle domæne.
+**Ctrl K** eller **⌘ K** åbner den fælles søgning. **Gemte** viser kilder, opslag, artikler, læringsspor, den gemte strategi og dine valgte profiler. Valgene opbevares i browseren på det aktuelle domæne.
+
+## Learning Paths
+
+Åbn **Læring** i hovedmenuen eller [Learning Paths på QuantAtlas](https://drdur88.github.io/quant-atlas-dk/#learning-paths). Vælg mellem 18 karrierespor og 9 færdighedsspor, eller søg efter et emne. De 50 lektioner går igen i flere spor. Når du markerer en lektion som gennemført, tæller den i alle spor, hvor den indgår. Niveau og tidsforbrug er vejledende.
+
+- [Sammenlign Quant Researcher og Financial Data Scientist](https://drdur88.github.io/quant-atlas-dk/#learning-paths/compare/quant-researcher/financial-data-scientist) for at se fælles emner og forskelle.
+- Vælg **Kort** eller **Liste**, løs en opgave og prøv quizzen. Hver lektion har en faglig kilde og en genvej til et relevant værktøj eller opslag.
+- Afslut med sporets projekt. Åbn en kladde i Radars journal, tilføj din konklusion og gem selv noten.
+- Gem spor med bogmærket. Fremskridt og valg gemmes lokalt i browseren. Delte links åbner det valgte emne uden dine personlige fremskridt.
 
 ## Radar
 

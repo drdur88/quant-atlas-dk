@@ -10,6 +10,7 @@
     ['energi', 'Energi'],
     ['lab', 'Quant Lab', 'Lab'],
     ['viden', 'Videnscenter', 'Viden'],
+    ['learning-paths', 'Learning Paths', 'Læring'],
     ['people', 'People'],
     ['katalog', 'Datakatalog', 'Kilder']
   ]
@@ -33,6 +34,14 @@
         <button type="button" class="iconbtn" id="help" title="Hjælp og genveje" aria-label="Hjælp og genveje">${help}</button>
       </div>
     </div>`
+  function reveal(){
+    const row=header.querySelector('nav')
+    const selected=row.querySelector('[aria-current="page"]')
+    if(!selected||row.scrollWidth<=row.clientWidth)return
+    row.scrollLeft+=selected.getBoundingClientRect().left-row.getBoundingClientRect().left-(row.clientWidth-selected.offsetWidth)/2
+  }
+  window.addEventListener('hashchange',()=>requestAnimationFrame(reveal))
+  window.addEventListener('load',reveal)
   const clock = header.querySelector('#clock')
   const format = new Intl.DateTimeFormat('da-DK', {timeZone:'Europe/Copenhagen', hour:'2-digit', minute:'2-digit',second:'2-digit'})
   function tick() {
@@ -53,12 +62,13 @@
     sources,
     reading: list('qa-reading'),
     papers: list('qa-papers'),
+    paths: list('qa-paths'),
     people: list('quantatlas.people'),
     pinned: local('quantLab/pinned')?.strategy
   })
   window.atlasBadge = sources => {
     const items = window.atlasSaved(sources)
-    const total = items.sources + items.reading.length + items.papers.length + items.people.length + Number(!!items.pinned)
+    const total = items.sources + items.paths.length + items.reading.length + items.papers.length + items.people.length + Number(!!items.pinned)
     const badge = header.querySelector('.saved-count')
     badge.textContent = total || ''
     badge.parentElement.setAttribute('aria-label', total ? 'Gemte (' + total + ')' : 'Gemte')

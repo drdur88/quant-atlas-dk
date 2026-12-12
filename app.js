@@ -204,7 +204,7 @@ function route(){
 
  window.rememberReading?.()
  let [p,c]=location.hash.slice(1).split('/');
- page=['katalog','gemte','samlinger','lab','viden','energi','radar'].includes(p)?p:'marked';
+ page=['katalog','gemte','samlinger','lab','viden','energi','radar','learning-paths'].includes(p)?p:'marked';
  const active=page==='marked';
  const navPage=page==='samlinger'?'katalog':page;
  const links=$('#catalogLinks')
@@ -213,7 +213,8 @@ function route(){
  if(!links.hidden)links.innerHTML='<div class="wrap" role="navigation" aria-label="Datakilder">'+
   [['katalog','Alle kilder'],['samlinger','Samlinger'],['marked/kildestatus','Kildestatus'],['gemte','Gemte']].map(([key,title])=>
     '<a href="#'+key+'" '+(page===key?'aria-current="page"':'')+'>'+title+'</a>').join('')+'</div>'
- document.body.classList.toggle('market-page',active||page==='lab'||page==='viden'||page==='energi'||page==='radar');
+ document.body.classList.toggle('market-page',active||page==='lab'||page==='viden'||page==='energi'||page==='radar'||page==='learning-paths');
+ $('#learning').hidden=page!=='learning-paths';
  $('#knowledge').hidden=page!=='viden';
  $('#lab').hidden=page!=='lab';
  window.switchLab?.(page==='lab',c);
@@ -225,7 +226,7 @@ function route(){
  if(typeof switchMarket==='function')switchMarket(active&&c==='signaler');
  window.switchWorld?.(active,c);
  collection=page==='samlinger'&&/^\d+$/.test(c)&&collections[Number(c)]?Number(c):null;
- const section=(active||page==='lab'||page==='viden'||page==='energi'||page==='radar')?'':page+'/'+(collection??'')
+ const section=(active||page==='lab'||page==='viden'||page==='energi'||page==='radar'||page==='learning-paths')?'':page+'/'+(collection??'')
  const prior=catalogStates.get(section)
  reset();sort=0
  if(prior){filters=prior.filters;sort=prior.sort;q.value=prior.term;limit=prior.limit}
@@ -233,13 +234,18 @@ function route(){
  document.body.classList.toggle('show-catalog',!!section)
 
  $$('[data-nav]').forEach(a=>{a.classList.toggle('active',a.dataset.nav===navPage);if(a.dataset.nav===navPage)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(page==='learning-paths'){
+   if(window.switchLearning)window.switchLearning()
+   else {document.title='Learning Paths · QuantAtlas';window.scrollTo(0,0)}
+   return
+ }
  if(page==='radar'){if(!window.switchRadar)document.title='Radar · QuantAtlas';window.scrollTo(0,0);return}
  if(page==='energi'){document.title='QuantAtlas · Energimarkeder';window.scrollTo(0,0);return}
  if(page==='viden'){window.showKnowledge?.(c);return}
  if(page==='lab'){document.title='QuantAtlas · Quant Lab';window.scrollTo(0,0);return}
  if(active){document.title=c==='kildestatus'?'Kildestatus · QuantAtlas':'QuantAtlas · Markedsblik';window.scrollTo(0,0);return}
  let stack=page==='samlinger'&&collection===null;
- let [t,s]=page==='gemte'?['Gemte','Dine kilder, opslag, artikler, strategier og profiler i denne browser.']:stack?['Samlinger','Datakilder samlet efter analysen, du vil udføre.']:collection!==null?['Samlinger',collections[collection][2]]:['Datakatalog','Globale datakilder til kvantitativ analyse og handel.'];
+ let [t,s]=page==='gemte'?['Gemte','Dine læringsspor, kilder, opslag, artikler, strategier og profiler i denne browser.']:stack?['Samlinger','Datakilder samlet efter analysen, du vil udføre.']:collection!==null?['Samlinger',collections[collection][2]]:['Datakatalog','Globale datakilder til kvantitativ analyse og handel.'];
  $('.banner h1').textContent=t;$('#intro').textContent=s;
  q.placeholder=stack?'Søg i samlinger…':page==='gemte'?'Søg i gemte kilder…':collection!==null?'Søg i samlingen…':innerWidth<=680?'Søg efter kilder eller nøgleord…':innerWidth<1000?'Søg efter datakilder eller nøgleord…':'Søg efter datakilder, aktivklasser eller nøgleord…';
  q.setAttribute('aria-label',q.placeholder.replace('…',''));
@@ -263,7 +269,7 @@ function detail(i){
  else document.addEventListener('DOMContentLoaded',()=>window.linkSource?.(i,related),{once:true})
  $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(r[7]);$('#copy').innerHTML=ic('check')+'Kopieret'}catch{let el=document.createElement('input');el.value=r[7];el.readOnly=true;el.style.cssText='width:100%;margin-top:14px;padding:8px';$('#inner').append(el);el.select();$('#copy').hidden=true}}
 }
-function help(){show('<h2 id="modalTitle">Hjælp og genveje</h2><p>Brug Søg i toppen eller Ctrl K (⌘ K på Mac) for at finde en børs, en måling, en datakilde, en strategi, en artikel eller en person. Brug kategorierne til at indsnævre søgningen.</p><h3>Radar</h3><p>Start med Morgenblik, vælg en afvigelse, og se hvordan modellerne forklarer den. Test din idé, og gem en forventning i journalen. Vælg Afvigelser på globussen for at se de geografiske målinger.</p><h3>Videnscenter</h3><p>Søg på dansk eller engelsk. Vælg et opslag for at se et eksempel, en faldgrube og den bagvedliggende kilde. Bogmærker i Videnscenter gemmes i denne browser.</p><h3>Fra overblik til analyse</h3><p>Vælg et lag i Markedsblik, og tryk på et punkt for at se dato og kilde. I Kurser og signaler kan du sortere efter udsving og åbne egnede kursserier direkte i Quant Lab.</p><h3>Dit overblik</h3><p>Vælg Tilpas ved kurverne på Markedsblik for at vælge de målinger, du vil følge. I Gemte finder du dine bogmærker, din strategi og dine profiler fra People. Du finder Samlinger under Datakatalog.</p><h3>Gem og sammenlign</h3><p>Vælg op til tre kilder med Sammenlign i kataloget. Bogmærker og gemte strategiopsætninger ligger i denne browser. Du kan også gemme alle kilder i en samling på én gang.</p><h3>Om datakataloget</h3><p>Kataloget samler 100 udvalgte datakilder i 10 kategorier. Åbn et kort for at se adgangsveje, analysetips og et direkte link til udbyderen.</p><h3>Søg og filtrér</h3><p>Tryk på / for at søge. Vælg flere muligheder i et filter for at medtage alle de valgte værdier. Filtre på tværs af kategorier kombineres. Gemte kilder ligger i denne browser.</p><h3>Sådan læses mærkaterne</h3><p>Gratis kan kræve registrering. Freemium har en gratis del og betalte udvidelser. Betalt kræver normalt en aftale eller institutionsadgang. Et API kan kræve en særskilt nøgle eller licens.</p><p>Frekvens angiver en typisk opdatering eller tidsopløsning for det viste produkt. Realtid beskriver udbyderens tilbud. På Markedsblik vises livekurser med en særskilt markering, når børsen sender aktuelle data. Periodisk dækker blandt andet uger, måneder og udgivelser efter behov.</p><h3>Eksport og brugsret</h3><p>CSV-filen indeholder kildeoplysninger og links for hele dit filtrerede udvalg. Tjek udbyderens gældende vilkår for automatiseret brug, forsinkelse og videredistribution.</p><p class="sub">Kataloget er redigeret 7. december 2026.</p>')}
+function help(){show('<h2 id="modalTitle">Hjælp og genveje</h2><p>Brug Søg i toppen eller Ctrl K (⌘ K på Mac) for at finde en børs, en måling, en datakilde, en strategi, en artikel eller en person. Brug kategorierne til at indsnævre søgningen.</p><h3>Radar</h3><p>Start med Morgenblik, vælg en afvigelse, og se hvordan modellerne forklarer den. Test din idé, og gem en forventning i journalen. Vælg Afvigelser på globussen for at se de geografiske målinger.</p><h3>Learning Paths</h3><p>Vælg en rolle eller en færdighed. Følg kortet, løs opgaver og markér emner som lært. Fremskridt tæller på tværs af spor og gemmes i denne browser. Du kan sammenligne to spor eller gemme et spor under Gemte.</p><h3>Videnscenter</h3><p>Søg på dansk eller engelsk. Vælg et opslag for at se et eksempel, en faldgrube og den bagvedliggende kilde. Bogmærker i Videnscenter gemmes i denne browser.</p><h3>Fra overblik til analyse</h3><p>Vælg et lag i Markedsblik, og tryk på et punkt for at se dato og kilde. I Kurser og signaler kan du sortere efter udsving og åbne egnede kursserier direkte i Quant Lab.</p><h3>Dit overblik</h3><p>Vælg Tilpas ved kurverne på Markedsblik for at vælge de målinger, du vil følge. I Gemte finder du dine bogmærker, din strategi og dine profiler fra People. Du finder Samlinger under Datakatalog.</p><h3>Gem og sammenlign</h3><p>Vælg op til tre kilder med Sammenlign i kataloget. Bogmærker og gemte strategiopsætninger ligger i denne browser. Du kan også gemme alle kilder i en samling på én gang.</p><h3>Om datakataloget</h3><p>Kataloget samler 100 udvalgte datakilder i 10 kategorier. Åbn et kort for at se adgangsveje, analysetips og et direkte link til udbyderen.</p><h3>Søg og filtrér</h3><p>Tryk på / for at søge. Vælg flere muligheder i et filter for at medtage alle de valgte værdier. Filtre på tværs af kategorier kombineres. Gemte kilder ligger i denne browser.</p><h3>Sådan læses mærkaterne</h3><p>Gratis kan kræve registrering. Freemium har en gratis del og betalte udvidelser. Betalt kræver normalt en aftale eller institutionsadgang. Et API kan kræve en særskilt nøgle eller licens.</p><p>Frekvens angiver en typisk opdatering eller tidsopløsning for det viste produkt. Realtid beskriver udbyderens tilbud. På Markedsblik vises livekurser med en særskilt markering, når børsen sender aktuelle data. Periodisk dækker blandt andet uger, måneder og udgivelser efter behov.</p><h3>Eksport og brugsret</h3><p>CSV-filen indeholder kildeoplysninger og links for hele dit filtrerede udvalg. Tjek udbyderens gældende vilkår for automatiseret brug, forsinkelse og videredistribution.</p><p class="sub">Kataloget er redigeret 7. december 2026.</p>')}
 function download(){
  let rows=[['Datakilde','Udbyder','Kategori','Region','Adgang','Frekvens','Formater','URL','Beskrivelse','Analysetip','Nøgleord'],...filtered];
  let csv=rows.map(row=>row.map(v=>'"'+(Array.isArray(v)?v.join(', '):v).replaceAll('"','""')+'"').join(';')).join('\r\n');
@@ -303,7 +309,7 @@ modal.addEventListener('click',e=>{
 q.oninput=()=>{limit=18;closeMenus();render()};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]'))return;
- if(page==='viden'||page==='energi'||page==='radar')return
+ if(page==='viden'||page==='energi'||page==='radar'||page==='learning-paths')return
  if(e.key==='/'&&page!=='marked'&&page!=='lab'&&document.activeElement!==q&&!e.ctrlKey&&!e.metaKey){e.preventDefault();closeMenus();q.focus()}
  if(e.key==='Escape'){let b=$('.dropdown [aria-expanded=true]');closeMenus();if(b)b.focus();else if(document.activeElement===q){q.value='';render();q.blur()}}
 })

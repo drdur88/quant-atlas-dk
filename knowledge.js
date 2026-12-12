@@ -140,7 +140,7 @@
     window.scrollTo(0,0)
     return
   }
-  if(state.tab==='Alle')root.querySelector('.kb-bar').insertAdjacentHTML('afterend',pathMenu())
+  if(state.tab==='Alle')root.querySelector('.kb-bar').insertAdjacentHTML('afterend','<div class="wrap lp-kb"><a href="#learning-paths">'+ic('layers')+'Learning Paths · Se alle karrierespor og færdigheder →</a></div>'+pathMenu())
   if(state.tab==='Gemte')root.querySelector('.kb-side').insertAdjacentHTML('afterbegin','<a class="kb-jump" href="#gemte">'+ic('bookmark')+'Se alt gemt i QuantAtlas →</a>')
   filters();results()
   const box=document.createElement('div')
@@ -192,6 +192,8 @@
     root.querySelector('.kb-next').focus({preventScroll:true})
    }
   }
+  const similar=window.topicPath?.(x.id)
+  if(similar)root.querySelector('.kb-side').insertAdjacentHTML('beforeend',similar)
   const jump=root.querySelector('.kb-jump')
   if(jump)root.querySelector('.kb-side').prepend(jump)
   box.className='kb-box';box.hidden=true

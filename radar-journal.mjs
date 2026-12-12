@@ -2,7 +2,7 @@ import {esc,date,num,download,notes,save,noteKey} from './radar-common.mjs'
 import {iterateArchive,openHistory} from './history-store.mjs'
 
 const day=86400000
-const internal=x=>typeof x==='string'&&x.length<=8192&&/^#(?:radar|lab|marked|energi|viden)(?:\/|$)/.test(x)&&!/[\r\n]/.test(x)
+const internal=x=>typeof x==='string'&&x.length<=8192&&/^#(?:radar|lab|marked|energi|viden|learning-paths)(?:\/|$)/.test(x)&&!/[\r\n]/.test(x)
 const latest=(f,cutoff)=>f?.points?.filter(([t,v])=>Number.isFinite(t)&&Number.isFinite(v)&&t<=cutoff).sort((a,b)=>a[0]-b[0]).at(-1)
 const timestamp=t=>Number.isSafeInteger(t)&&Math.abs(t)<=8640000000000000
 const valid=p=>Number.isFinite(p?.prior)&&Number.isFinite(p.p)&&p.p>=0&&p.p<=1&&timestamp(p.due)
