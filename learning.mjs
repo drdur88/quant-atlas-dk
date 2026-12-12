@@ -1,6 +1,7 @@
 import {paths,byPath,topics,byTopic,url,progress,values,matches} from './learning-model.mjs'
-import {catalog,card,compare,compareUrl,explore} from './learning-ui.mjs'
-import {course} from './learning-course.mjs'
+import {catalog,card,compare,compareUrl,explore,resourceCard} from './learning-ui.mjs?v=2'
+import {course} from './learning-course.mjs?v=2'
+import {resourceUrl,filterResources} from './learning-resources.mjs'
 
 const root=document.getElementById('learning')
 const $=q=>root.querySelector(q)
@@ -18,12 +19,20 @@ function save(key,value){
 function state(){
   return {pins:new Set(values(read(keys.pins),byPath)),done:new Set(values(read(keys.done),byTopic)),projects:new Set(values(read(keys.projects),byPath))}
 }
-const empty=()=>({area:'Alle områder',level:'Alle niveauer',term:''})
+const empty=()=>({area:'Alle områder',level:'Alle niveauer',term:'',format:'',lang:'',track:null})
 let filter=empty(),view='',active,selected,mode='role',pair,priorHash=''
 const responses=new Map()
 const list=()=>read(keys.list)===true
-const modeFor=key=>key==='skills'?'skill':key==='mine'?'mine':'role'
+const modeFor=key=>key==='skills'?'skill':key==='mine'||key==='resources'?key:'role'
+function paintResources(){
+  const rows=filterResources(filter)
+  $('[data-lp-clear]').hidden=!(filter.track||filter.term||filter.format||filter.lang)
+  $('#lpCount').textContent=rows.length===1?'1 ressource':rows.length+' ressourcer'
+  $('.lp-cards').innerHTML=rows.map(r=>resourceCard(r,filter.track)).join('')||
+    '<div class="lp-blank"><h3>Ingen ressourcer matcher</h3><p>Prøv et andet søgeord, eller fjern filtrene.</p><button class="lp-btn" data-lp-clear>Vis alle ressourcer</button></div>'
+}
 function paintCards(){
+  if(mode==='resources')return paintResources()
   const s=state(),all=paths.filter(p=>mode==='mine'?s.pins.has(p.id):p.kind===mode)
   const filtered=all.filter(p=>(filter.area==='Alle områder'||filter.area===p.area)&&(filter.level==='Alle niveauer'||filter.level===p.level)&&matches(p,filter.term))
   const changed=!!filter.term||filter.level!=='Alle niveauer'||filter.area!=='Alle områder'
@@ -55,7 +64,7 @@ function goToReader(){
 }
 function route(){
   const [,key,lesson,right]=location.hash.split('/')
-  const old=active,oldView=view,s=state(),fromLearning=priorHash.startsWith(home)
+  const old=active,oldView=view,oldMode=mode,s=state(),fromLearning=priorHash.startsWith(home)
   active=byPath.get(key)
   let title='Learning Paths'
   if(active){
@@ -68,18 +77,23 @@ function route(){
     const a=byPath.get(lesson)||paths[0],b=byPath.get(right)
     pair=[a,!b||b===a?explore(a):b]
     title='Sammenlign spor · '+title
-  }else if(!key||key==='skills'||key==='mine'){
+  }else if(!key||key==='skills'||key==='mine'||key==='resources'){
     view='catalog'
     const next=modeFor(key)
-    if(next!==mode)filter=empty()
+    if(next!==mode||next==='resources'&&oldView!=='catalog')filter=empty()
     mode=next
+    if(mode==='resources'){
+      filter.track=byPath.get(lesson)||null
+      title='Gratis ressourcer · '+title
+    }
   }else view='missing'
   document.title=title+' · QuantAtlas'
   draw()
   if(active&&lesson&&(innerWidth<=850||old===active&&fromLearning))goToReader()
   else if(oldView==='catalog'&&view==='catalog'&&fromLearning){
-    $('.lp-tabs [aria-current]').focus({preventScroll:true})
-    if($('.lp-bar').getBoundingClientRect().top<65)window.scrollTo(0,0)
+    const sameLibrary=oldMode==='resources'&&mode==='resources'
+    $(sameLibrary?'[data-lp-filter="track"]':'.lp-tabs [aria-current]').focus({preventScroll:true})
+    if(!sameLibrary&&$('.lp-bar').getBoundingClientRect().top<65)window.scrollTo(0,0)
   }else{
     window.scrollTo(0,0)
     if(oldView==='compare'&&view==='compare'&&fromLearning)$('[data-lp-picker]').focus({preventScroll:true})
@@ -98,6 +112,12 @@ root.addEventListener('input',e=>{
   if(e.target.matches('.lp-search input')){filter.term=e.target.value;paintCards()}
 })
 root.addEventListener('change',e=>{
+  const facet=e.target.dataset.lpFilter
+  if(facet==='track')location.hash=resourceUrl(byPath.get(e.target.value))
+  if(facet==='format'||facet==='lang'){
+    filter[facet]=e.target.value
+    paintResources()
+  }
   if(e.target.matches('[data-lp-picker]')){
     const [a,b]=Array.from(root.querySelectorAll('[data-lp-picker]'),el=>byPath.get(el.value))
     if(a&&b&&a!==b)location.hash=compareUrl(a,b)
@@ -122,7 +142,10 @@ root.addEventListener('click',async e=>{
     window.dispatchEvent(new Event('qa-saved'))
     window.toast?.(pinned?'Sporet ligger nu i Mine spor og Gemte.':'Sporet er fjernet fra Gemte. Dine fremskridt er bevaret.')
   }else if('lpClear' in d){
-    filter=empty();draw();$('.lp-search input').focus()
+    const clearTrack=filter.track
+    filter=empty()
+    if(clearTrack)location.hash=resourceUrl()
+    else{draw();$('.lp-search input').focus()}
   }else if('lpSwap' in d){
     location.hash=compareUrl(pair[1],pair[0])
   }else if('lpMode' in d){
@@ -180,6 +203,7 @@ window.topicPath=id=>{
   return `<a class="kb-jump" href="${url(p,lesson.id)}">Learning Paths · ${p.title} →</a>`
 }
 window.learningIndex=[
+  {name:'Gratis ressourcer',path:resourceUrl().slice(1),kind:'Learning Paths',icon:'file',tags:'free learning resources gratis kurser øvelser videoer guides læring MIT Harvard Yale NYU Nationalbanken'},
   ...paths.map(p=>({name:p.title,path:url(p).slice(1),kind:p.kind==='skill'?'Færdighed':'Karrierespor',icon:'layers',tags:'Learning Paths '+p.area+' '+p.keywords+' '+p.intro})),
   ...topics.map(t=>({name:t.title,path:url(paths.find(p=>p.ids.includes(t.id)),t.id).slice(1),kind:'Learning Paths · Lektion',icon:'file',tags:t.id+' '+t.action}))
 ]

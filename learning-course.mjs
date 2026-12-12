@@ -1,5 +1,6 @@
 import {byTopic,paths,url,progress} from './learning-model.mjs'
-import {icon,trackHeader,compareUrl,explore} from './learning-ui.mjs'
+import {icon,trackHeader,compareUrl,explore,lessonResource} from './learning-ui.mjs?v=2'
+import {resourceUrl} from './learning-resources.mjs'
 import {esc} from './radar-common.mjs'
 
 const projects={
@@ -50,12 +51,14 @@ function quiz(t,choice){
 function lesson(p,t,choice){
   const also=paths.filter(o=>o!==p&&o.ids.includes(t.id))
   return `<p>${esc(t.body)}</p>
+    ${lessonResource(t.id)}
     <div class="lp-exercise"><h3>Din opgave</h3><p>${esc(t.task)}</p>
       <details><summary>Vis løsningsforslag</summary><p>${esc(t.check)}</p></details>
     </div>
     ${quiz(t,choice)}
     <div class="lp-resources"><h3>Gå i dybden</h3>
       <a href="${esc(t.href)}">${icon('compass')}${esc(t.action)} ${icon('arrow')}</a>
+      <a href="${resourceUrl(p)}">${icon('book')}Alle gratis ressourcer til sporet ${icon('arrow')}</a>
       <a href="${esc(t.source[1])}" target="_blank" rel="noopener noreferrer">${icon('file')}${esc(t.source[0])} ${icon('launch')}</a>
     </div>
     ${also.length?`<details class="lp-cross"><summary>Indgår også i ${also.length} andre spor</summary>
@@ -66,6 +69,7 @@ function project(p,stats){
   return `<p>${p.brief}</p><div class="lp-exercise"><h3>Det skal du vise</h3><p>${p.criteria}</p></div>
     <div class="lp-resources"><h3>Arbejd videre</h3>
       ${tool?`<a href="${tool[0]}">${icon('compass')}${tool[1]} ${icon('arrow')}</a>`:''}
+      <a href="${resourceUrl(p)}">${icon('book')}Gratis ressourcer til projektet ${icon('arrow')}</a>
       <button data-lp-journal>${icon('file')}Opret kladde i journalen ${icon('arrow')}</button>
       ${stats.next!=='projekt'?`<a href="${url(p,stats.next)}">${icon('back')}Næste ulærte emne</a>`:''}</div>`
 }
