@@ -1,5 +1,5 @@
 import {qualityOf,elapsed,snapshotWarning} from './radar-quality.mjs'
-import {sourceStatusRows,sourceSummary,saveCsv,utc} from './free-data-export.mjs'
+import {sourceStatusRows,sourceSummary,saveCsv,utc} from './free-data-export.mjs?v=2'
 const panel = document.querySelector('#sourceStatus')
 const query = panel.querySelector('input')
 const filter = panel.querySelector('select')

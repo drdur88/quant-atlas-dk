@@ -1,10 +1,10 @@
 import {globalNewsSources,collectionKey,globalNewsMaxAge,globalNewsRegions,newsArticleUrl} from '../../global-news-sources.mjs'
 const regionTags={
- Afrika:['Sub-Saharan Africa','Africa','Afrique Sub-Saharienne','África subsahariana','África Subsaariana','جنوب الصحراء الكُبرى - أفريقيا','アフリカ','撒哈拉沙漠以南非洲地区','Afrika syd for Sahara'],
- Europa:['Western Europe','Eastern & Central Europe','Europe','Europa occidental','Europa oriental y central','Europe de l’Ouest','Europe de l’Est','Europa Ocidental','Europa Oriental e Central','أوروبا','東・中央ヨーロッパ','西ヨーロッパ','欧洲','Europe orientale','Østeuropa','Vestbalkan','Balkans occidentaux'],
- Amerika:['Latin America','North America','Caribbean','América Latina','América del Norte','Caribe','Caraïbe','Amérique latine','Amérique du Nord','América do Norte','أمريكا اللاتينية','أمريكا الشمالية','アメリカ','ラテンアメリカ','拉丁美洲','北美'],
- Asien:['East Asia','South Asia','Central Asia & Caucasus','Southeast Asia','Asia oriental','Asia meridional','Asia del sur','Asia central y Cáucaso','Asie de l’Est','Asie du Sud','Asie centrale et Caucase','Ásia Oriental','Ásia Meridional','Ásia Central e Cáucaso','شرق آسيا','جنوب آسيا','東アジア','南アジア','東南アジア','东亚','南亚','中亚与高加索地区','Asien','Asie'],
- Mellemøsten:['Middle East & North Africa','Middle East','Medio Oriente y Norte de África','Moyen-Orient et Afrique du Nord','Moyen‑Orient et Afrique du Nord','Oriente Médio e Norte da África','الشرق الأوسط وشمال أفريقيا','中東・北アフリカ','Mellemøsten og Nordafrika'],
+ Afrika:['Sub-Saharan Africa','Africa','Afrique Sub-Saharienne','África subsahariana','África Subsaariana','جنوب الصحراء الكُبرى - أفريقيا','アフリカ','撒哈拉沙漠以南非洲地区','Afrika syd for Sahara','সাব সাহারান আফ্রিকা'],
+ Europa:['Western Europe','Eastern & Central Europe','Europe','Europa occidental','Europa oriental y central','Europe de l’Ouest','Europe de l’Est','Europa Ocidental','Europa Oriental e Central','أوروبا','東・中央ヨーロッパ','西ヨーロッパ','欧洲','Europe orientale','Østeuropa','Vestbalkan','Balkans occidentaux','পশ্চিম ইউরোপ','পূর্ব ও মধ্য ইউরোপ'],
+ Amerika:['Latin America','North America','Caribbean','América Latina','América del Norte','Caribe','Caraïbe','Amérique latine','Amérique du Nord','América do Norte','أمريكا اللاتينية','أمريكا الشمالية','アメリカ','ラテンアメリカ','拉丁美洲','北美','উত্তর আমেরিকা','ক্যারিবিয়ান'],
+ Asien:['East Asia','South Asia','Central Asia & Caucasus','Southeast Asia','Asia oriental','Asia meridional','Asia del sur','Asia central y Cáucaso','Asie de l’Est','Asie du Sud','Asie centrale et Caucase','Ásia Oriental','Ásia Meridional','Ásia Central e Cáucaso','شرق آسيا','جنوب آسيا','東アジア','南アジア','東南アジア','东亚','南亚','中亚与高加索地区','Asien','Asie','দক্ষিণ এশিয়া','পূর্ব এশিয়া'],
+ Mellemøsten:['Middle East & North Africa','Middle East','Medio Oriente y Norte de África','Moyen-Orient et Afrique du Nord','Moyen‑Orient et Afrique du Nord','Oriente Médio e Norte da África','الشرق الأوسط وشمال أفريقيا','中東・北アフリカ','Mellemøsten og Nordafrika','মধ্যপ্রাচ্য ও উ. আ.'],
  Oceanien:['Oceania','Ozeanien','Océanie','Oceanía','Oceania','أوقيانوسيا','オセアニア','大洋洲','Oceanien']
 }
 const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim()

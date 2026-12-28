@@ -5,7 +5,7 @@ const base=process.env.ATLAS_URL||'http://127.0.0.1:8123/quant-atlas-dk/'
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 const world=Object.fromEntries(Object.entries(JSON.parse(readFileSync(new URL('../world.json',import.meta.url)))).filter(([key])=>!key.startsWith('globalNews_')))
 const now=Date.now(),a={title:'Prueba fixture',url:'https://es.globalvoices.org/fixture/',time:now-1000,timeKind:'published',author:'Teszt',sourceId:'gv_es',lang:'es',regions:['Amerika'],regionBasis:'publisher-category'}
-const data={...world,globalNews_gv_es:{attempted:now-10000,success:now-9000,items:[a]},globalNews_gv_ar:{attempted:now-10000,success:now-9000,items:[{...a,title:'اختبار',url:'https://ar.globalvoices.org/fixture/',sourceId:'gv_ar',lang:'ar',regions:['Uklassificeret'],regionBasis:'unknown'}]},globalNews_gv_ja:{attempted:now-10000,success:null,items:[]}}
+const data={...world,globalNews_gv_es:{attempted:now-10000,success:now-9000,items:[a]},globalNews_gv_ar:{attempted:now-10000,success:now-9000,items:[{...a,title:'اختبار',url:'https://ar.globalvoices.org/fixture/',sourceId:'gv_ar',lang:'ar',regions:['Uklassificeret'],regionBasis:'unknown'}]},globalNews_gv_bn:{attempted:now-10000,success:now-9000,items:[{...a,title:'বাংলা সংবাদ',url:'https://bn.globalvoices.org/fixture/',sourceId:'gv_bn',lang:'bn',regions:['Asien'],regionBasis:'publisher-category'}]},globalNews_gv_ja:{attempted:now-10000,success:null,items:[]}}
 try {
  for(const [width,mock] of [[1440,true],[390,false],[320,false]]){
   const ctx=await browser.newContext({viewport:{width,height:900}})
@@ -23,9 +23,12 @@ try {
    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5
   }),'News filter text must have adequate contrast')
   assert.match(await page.locator('#globalNewsSummary').textContent(),/Seneste validerede hentning/)
-  assert.equal(await page.locator('#globalNewsList article').count(),2)
+  assert.equal(await page.locator('#globalNewsList article').count(),3)
   assert.ok(await page.locator('#globalNews').evaluate(n=>n.getBoundingClientRect().right<=innerWidth+1))
   assert.equal(await page.locator('#globalNewsList .global-news-title[lang="ar"]').getAttribute('dir'),'auto')
+  await page.locator('#globalNewsLang').selectOption('bn')
+  assert.equal(await page.locator('#globalNewsList article').count(),1)
+  assert.equal(await page.locator('#globalNewsList .global-news-title').textContent(),'বাংলা সংবাদ')
   await page.locator('#globalNewsLang').selectOption('es')
   assert.equal(await page.locator('#globalNewsList article').count(),1)
   await page.locator('#globalNewsRegion').selectOption('Asien')

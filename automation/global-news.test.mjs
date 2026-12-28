@@ -8,7 +8,7 @@ const gv=globalNewsSources.find(s=>s.id==='gv_es'),council=globalNewsSources.fin
 const url='https://es.globalvoices.org/2026/12/28/example/'
 const xml=(extras='',title='<![CDATA[Una noticia &amp; otra]]>',link=url,dateTag='<pubDate>Mon, 28 Dec 2026 10:00:00 +0000</pubDate>',author='<dc:creator>Nombre</dc:creator>')=>'<rss><channel><item><title>'+title+'</title><link>'+link+'</link>'+dateTag+author+extras+'<description>NOT RETAINED</description><content:encoded>NEVER STORE</content:encoded></item></channel></rss>'
 test('reviewed sources use fixed HTTPS and separate 12h periods',()=>{
- assert.equal(globalNewsSources.length,11);assert.equal(new Set(globalNewsSources.map(s=>s.publisher)).size,4);assert.equal(new Set(globalNewsSources.map(s=>s.lang)).size,8)
+ assert.equal(globalNewsSources.length,12);assert.equal(new Set(globalNewsSources.map(s=>s.publisher)).size,4);assert.equal(new Set(globalNewsSources.map(s=>s.lang)).size,9)
  for(const s of globalNewsSources){assert.ok(s.url.startsWith('https://'));assert.ok(s.rights.startsWith('https://'));assert.equal(globalNewsPeriods[collectionKey(s)],12*3600000);assert.equal(s.reviewed,'2026-12-28');assert.equal(typeof globalNewsJobs[collectionKey(s)],'function')}
 })
 test('metadata only, author and source language preserved, region based on publisher tag',()=>{
@@ -55,4 +55,15 @@ test('translation is explicit and handles unavailable, unchanged and failing API
  assert.equal(await translateHeadline('Unchanged','es','da',api),null);assert.equal(destroyed,2)
  assert.equal(await translateHeadline('Original','es','da',null),null)
  assert.equal(await translateHeadline('Original','es','da',{create:async()=>{throw Error('NotSupported')}}),null)
+})
+
+test('Bengali edition preserves feed byline, local script and publisher region categories',()=>{
+ const bn=globalNewsSources.find(s=>s.id==='gv_bn')
+ const rows=parseGlobalNews(xml('<category>দক্ষিণ এশিয়া</category><category>ক্যারিবিয়ান</category>','বাংলা সংবাদ','https://bn.globalvoices.org/2026/12/24/1234/','<pubDate>Thu, 24 Dec 2026 12:59:50 +0000</pubDate>','<dc:creator>উদাহরণ</dc:creator>'),bn,now)
+ assert.equal(rows[0].title,'বাংলা সংবাদ')
+ assert.equal(rows[0].author,'উদাহরণ')
+ assert.equal(rows[0].lang,'bn')
+ assert.deepEqual(rows[0].regions,['Asien','Amerika'])
+ assert.equal(rows[0].regionBasis,'publisher-category')
+ assert.equal(parseGlobalNews(xml(),bn,now).length,0)
 })

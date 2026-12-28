@@ -1,12 +1,12 @@
 import {reviewedLegacyNews,legacyNewsNotice} from './legacy-news-rights.mjs'
-import {paintGlobalNews} from './global-news-ui.mjs?v=1'
-import {setupStudio} from './geo-studio.mjs?v=733'
+import {paintGlobalNews} from './global-news-ui.mjs?v=2'
+import {setupStudio} from './geo-studio.mjs?v=734'
 import {mountPlaces} from './globe-places.mjs?v=731'
 import {mountCountry} from './globe-country.mjs'
 import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=733'
 import {exchanges,session} from './world-exchanges.mjs'
 import {earth} from './earth.mjs?v=732'
-import {showSourceStatus} from './source-status.mjs?v=731'
+import {showSourceStatus} from './source-status.mjs?v=734'
 import {layers,layerPoints,risks} from './layers.mjs?v=733'
 const atlas=layers()
 const $=s=>document.querySelector(s)

@@ -64,7 +64,7 @@ export function sourceSummary(entries,snapshot){
 
 const providers={ship:{name:'Open Waters AIS volunteer database (AISHub and other source contributors)',url:'https://openwaters.io/ais/',seconds:300},plane:{name:'adsb.lol',url:'https://www.adsb.lol/',seconds:60}}
 const license='https://opendatacommons.org/licenses/odbl/1-0/'
-export const coverageColumns=['omraade_id','omraade','centrum_breddegrad','centrum_laengdegrad','radius_km','stikproeve_utc','kanal','kildens_positionstid_utc','status','antal_modtagne_friske_positioner','median_position_alder_sekunder','maks_position_alder_sekunder','kilde','kilde_url','licens_url','fortolkning']
+export const coverageColumns=['omraade_id','omraade','centrum_breddegrad','centrum_laengdegrad','radius_km','stikproeve_utc','kanal','stikproeve_reference_utc','status','antal_modtagne_friske_positioner','median_position_alder_sekunder','graense_position_alder_sekunder','kilde','kilde_url','licens_url','fortolkning','reference_tid_type']
 export function coverageRows(doc,siteId='all'){
  const frames=archive(doc).frames
  const selected=siteId==='all'?sites:sites.filter(s=>s.id===siteId)
@@ -72,7 +72,7 @@ export function coverageRows(doc,siteId='all'){
  return [coverageColumns,...frames.flatMap(frame=>selected.flatMap(site=>channels.map((kind,i)=>{
   const row=frame.rows[site.id][i],provider=providers[kind]
   const status=row===null?'no_response':row[0]===0?'no_fresh_positions':'positions_received'
-  return [site.id,site.name,site.lat,site.lon,100,utc(frame.at),kind,utc(row?.[2]),status,row?.[0]??'',row?.[1]??'',provider.seconds,provider.name,provider.url,license,'Modtagne positioner er ikke total trafik. Ved nul eller manglende svar er trafikniveauet ukendt.']
+  return [site.id,site.name,site.lat,site.lon,100,utc(frame.at),kind,utc(row?.[2]),status,row?.[0]??'',row?.[1]??'',provider.seconds,provider.name,provider.url,license,'Modtagne positioner er ikke total trafik. Ved nul eller manglende svar er trafikniveauet ukendt.',row===null?'':kind==='ship'?'lokal_hentetid':'udbyderens_svartid']
  }))) ]
 }
 export function coverageSummary(doc,siteId){

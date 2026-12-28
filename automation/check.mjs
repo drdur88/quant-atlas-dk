@@ -604,3 +604,6 @@ await import('./legacy-news-rights-browser.mjs')
 
 // Expanded globe control and motion-render regression with synthetic markers.
 await import('./globe-performance.browser.mjs')
+
+// Shared historical snapshots must report missing dates explicitly.
+await import('./measurement-truth.browser.mjs')

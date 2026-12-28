@@ -1,6 +1,6 @@
 import {sites,archive} from './coverage-model.mjs'
 import {shippingMap} from './globe-vessels.mjs'
-import {coverageRows,coverageSummary,saveCsv} from './free-data-export.mjs'
+import {coverageRows,coverageSummary,saveCsv} from './free-data-export.mjs?v=2'
 
 const stamp=at=>new Date(at).toLocaleString('da-DK',{timeZone:'Europe/Copenhagen',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
 const number=n=>n.toLocaleString('da-DK')
@@ -18,7 +18,9 @@ function reading(sample,previous,name){
 export function mountCoverage(root,api){
   const frames=archive(api.history).frames
   let index=frames.findIndex(f=>f.at===api.params.at)
+  const missingAt=api.params.at!==undefined&&index<0
   if(index<0)index=frames.length-1
+  let replacement=missingAt&&Number.isFinite(api.params.at)&&Math.abs(api.params.at)<=8640000000000000?'Den delte stikprøve ('+new Date(api.params.at).toISOString()+') findes ikke længere. Viser senest gemte stikprøve i stedet.':''
   let site=sites.find(p=>p.id===api.params.id)||sites[0],live=api.params.now==='1'||index<0
   let timer,controller,play,remaining=20
   root.classList.add('gs-stack')
@@ -38,6 +40,7 @@ export function mountCoverage(root,api){
   function update(){
     const frame=frames[index],prev=frames[index-1],row=frame.rows[site.id],last=prev?.rows[site.id]
     el('when').textContent=stamp(frame.at)+' · dansk tid'
+    el('replacement').textContent=replacement;el('replacement').hidden=!replacement
     el('area').value=site.id
     el('time').value=index
     el('time').setAttribute('aria-valuetext',stamp(frame.at))
@@ -56,27 +59,27 @@ export function mountCoverage(root,api){
     api.badge('Stikprøve · '+stamp(frame.at))
   }
   function samples(){
-    body.innerHTML=`<label>100 km omkring<select class="gs-control" data-cov="area">${sites.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join('')}</select></label>
+    body.innerHTML=`<label>Radius 100 km omkring<select class="gs-control" data-cov="area">${sites.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join('')}</select></label>
+      <p class="gs-note" data-cov="replacement" role="status" hidden></p>
       <details data-cov="archive"><summary>Hent stikprøver og se arkivdækning</summary>
       <p data-cov="archiveCount"></p><p data-cov="archiveSummary"></p>
       <button class="gs-action" type="button" data-cov="exportArea">Hent valgt område (CSV)</button>
       <button class="gs-action" type="button" data-cov="exportAll">Hent alle områder (CSV)</button>
-      <small>Optællinger, UTC-tider, positionernes alder, kilde og licens. Nul friske positioner er ikke dokumentation for ingen trafik; intet svar er tomt i CSV.</small></details>
+      <small>Optællinger, UTC-tider, positionernes alder, aldersgrænse, kilde og licens. Referencetiden er lokal hentetid for skibe og udbyderens svartid for fly, ikke et individuelt fartøjs positionstid. Nul friske positioner er ikke dokumentation for ingen trafik; intet svar er tomt i CSV.</small></details>
       <div class="gs-panel"><small data-cov="when"></small><div data-cov="measures" class="cov-counts" aria-live="polite"></div><small data-cov="check"></small></div>
       <div class="cov-replay" ${frames.length<2?'hidden':''}><input data-cov="time" type="range" min="0" max="${frames.length-1}" aria-label="Gemte stikprøver"><button data-cov="play">Afspil</button></div>
       <button class="gs-action" data-cov="go">Åbn skibe og fly her →</button>
       <button class="gs-action" data-cov="impact">Undersøg skibspassager →</button>
-
       <div class="cov-legend"><span>Begge kilder</span><span>Én kilde</span><span>Ingen signaler</span></div>
       <details><summary>Hvad tæller med?</summary>
       <p>Hver stikprøve tæller forskellige skibe med positioner fra de seneste fem minutter og fly med højdemåling og position fra det seneste minut. Alderen gælder ved målingen. En tom måling kan betyde manglende modtagere. Farven viser, om kilderne har positioner, ikke hvor stor en del af al trafik vi ser.</p>
       <p>Data hentes ved udgivelse cirka hver tredje time. Kun optællinger, medianalder og tid gemmes. Den lokale trafikvisning bruger en anden flykilde og egne filtre.</p></details>`
     el('area').onchange=e=>select(e.target.value)
-    el('time').oninput=e=>{halt();index=Number(e.target.value);update()}
+    el('time').oninput=e=>{halt();replacement='';index=Number(e.target.value);update()}
     el('play').onclick=()=>{
       if(play){halt();return}
       if(index===frames.length-1)index=0
-      update()
+      replacement='';update()
       el('play').textContent='Pause'
       play=setInterval(()=>{index++;update();if(index>=frames.length-1)halt()},1350)
     }
