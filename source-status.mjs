@@ -48,7 +48,7 @@ function render() {
     const credit = feed?.attribution ? '<small>'+esc(feed.attribution)+'</small>' : ''
     const licence = /^https:\/\//i.test(feed?.licenseUrl)
       ? '<small><a target="_blank" rel="noopener noreferrer" href="'+esc(feed.licenseUrl)+'">Brugsvilkår</a></small>' : ''
-    const kind = reference ? '<small class="sourceKind">Referencedata</small>' : ''
+    const kind = feed?.publicAlternative ? '<small class="sourceKind">Alternativ kilde</small>' : reference ? '<small class="sourceKind">Referencedata</small>' : ''
     rows.push('<tr><th scope="row">'+name+'<small>'+esc(details)+'</small>'+kind+'</th>'+
       '<td><span class="sourceState" data-state="'+esc(state)+'">'+esc(labels[state] ?? state)+'</span>'+alert+note+'</td>'+
       '<td class="sourceNumber">'+value+date+cadence+'</td>'+

@@ -2,6 +2,7 @@ import {date,esc,num,read,save,watchlist} from './radar-common.mjs'
 import {ALERT_SCORE} from './radar-models.mjs'
 
 const key='monitor-1'
+let firstSnapshot=0
 const label={ok:'Aktiv',pending:'Afventer data',manual:'Manuel',key:'Kræver adgang',error:'Fejl',stale:'Forsinket',missing:'Mangler i udtræk'}
 const modes={above:'Værdi mindst',below:'Værdi højst',score:'Score mindst'}
 const format=(v,u)=>num(v,6)+(u?' '+u:'')
@@ -9,7 +10,7 @@ const ruleText=r=>modes[r.mode]+' '+format(r.cut,r.mode==='score'?'point':r.unit
 const validRule=r=>r&&Number.isSafeInteger(r.id)&&Object.hasOwn(modes,r.mode)&&Number.isFinite(r.cut)&&
   typeof r.label==='string'&&typeof r.unit==='string'&&Number.isSafeInteger(r.at)
 const storage=()=>{
-  const p=read(key,{})
+  const p=read(key,{seen:firstSnapshot})
   return {
     scope:['all','watch','custom'].includes(p.scope)?p.scope:'all',
     rules:Array.isArray(p.rules)?p.rules.filter(validRule):[],
@@ -71,6 +72,12 @@ async function getLog(force=false){
       if(!response.ok)throw Error('Mangler log')
       const next=await response.json()
       if(next?.version!==1||!Array.isArray(next.changes)||!Array.isArray(next.state)||!Number.isSafeInteger(next.at))throw Error('Ugyldig log')
+      // Establish a baseline once, before the inbox, badges and alerts use the
+      // shared response. Keep it in memory too if browser storage is blocked.
+      if(!data&&read(key,null)===null){
+        firstSnapshot=next.at
+        save(key,{seen:firstSnapshot})
+      }
       if(!data||next.at>=data.at)data=next
       checked=Date.now()
       return data
@@ -156,7 +163,7 @@ export async function mount(root,ctx){
   const feeds=log.state.slice().sort((a,b)=>a.label.localeCompare(b.label,'da'))
   const preferred=+ctx.parts?.[0]||watchlist()[0]||14
   root.innerHTML=`<div class="rd-intro"><div><h2>Overvågning</h2>
-    <p>Følg ændringer mellem dataudtræk. Tidspunkter vises i dansk tid.</p></div>
+    <p>Kun hændelser efter dit første besøg tæller som nye. Du kan stadig se ældre hændelser under Alle hændelser. Tider vises i dansk tid.</p></div>
     <div class="rd-actions"><button class="rd-btn" data-mo-notify></button><button class="rd-btn primary" data-mo-seen>Markér alle som læst</button></div></div>
     <section class="mo-overview" aria-label="Status"></section>
     <div class="mo-grid">

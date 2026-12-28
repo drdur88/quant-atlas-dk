@@ -13,6 +13,45 @@ function logOf(...frames){
   return frames.reduce((prev,frame,i)=>buildMonitor(prev,frame,frames[i-1]),null)
 }
 
+test('First successful load keeps history, clears old badges and counts later updates across visits',async t=>{
+  const key='qa-radar-monitor-1',values=new Map()
+  const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)
+  }})
+  t.after(()=>{
+    if(original)Object.defineProperty(globalThis,'localStorage',original)
+    else delete globalThis.localStorage
+  })
+  const a=frame(5,feed(10,4)),b=frame(6,feed(11,5),75),c=frame(7,feed(12,6),49)
+  let log=null
+  const req=t.mock.method(globalThis,'fetch',async()=>({ok:!!log,json:async()=>log}))
+  const {monitorSummary}=await import('../radar-monitor.mjs?first')
+  assert.equal((await monitorSummary()).available,false)
+  assert.equal(values.has(key),false)
+  log=logOf(a,b)
+  const summaries=await Promise.all([monitorSummary(),monitorSummary()])
+  assert.equal(req.mock.callCount(),2)
+  assert.deepEqual(summaries.map(s=>[s.total,s.unread]),[[1,0],[1,0]])
+  assert.equal(JSON.parse(values.get(key)).seen,6)
+  log=logOf(a,b,c)
+  const next=await import('../radar-monitor.mjs?returning')
+  const summary=await next.monitorSummary()
+  assert.equal(summary.total,2)
+  assert.equal(summary.unread,1)
+  assert.equal(summary.latest.at,7)
+  // An existing profile can arrive from another tab during the initial fetch.
+  values.clear()
+  const other=await import('../radar-monitor.mjs?another')
+  const pending=other.monitorSummary()
+  const profile={seen:0,read:[summary.latest.uid],rules:[rule],scope:'watch',notify:true,notified:6}
+  values.set(key,JSON.stringify(profile))
+  const restored=await pending
+  assert.equal(restored.unread,1)
+  assert.equal(restored.latest.at,6)
+  assert.deepEqual(JSON.parse(values.get(key)),profile)
+})
+
 test('Baseline never raises a synthetic event. Repeated high scores only generate edges',()=>{
   const a=frame(5,feed(10,4),66)
   const b=frame(6,feed(11,5),75)

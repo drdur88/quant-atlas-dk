@@ -1,3 +1,4 @@
+import {sampleSignal} from './signal-statistics.mjs'
 export const day=86400000
 
 // Keep the primary timeline intact, including timestamps without a peer.
@@ -24,11 +25,7 @@ export function asOf(a,now){
  return {time,value,delta,pct:prev>0&&delta!=null?100*delta/prev:null}
 }
 export function score(points,now){
- const p=points.filter(([t])=>t<=now).slice(-21).map(([,v])=>v)
- if(p.length!==21)return null
- const v=p.pop(),mean=p.reduce((a,b)=>a+b)/20
- const sd=Math.sqrt(p.reduce((a,b)=>a+(b-mean)**2,0)/20)
- return sd?(v-mean)/sd:null
+ return sampleSignal(points.filter(([t])=>t<=now))?.z??null
 }
 export function buildModel({groups,fallback,world}){
  const all={}

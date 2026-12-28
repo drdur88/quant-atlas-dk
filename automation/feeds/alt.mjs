@@ -55,15 +55,40 @@ async function jodi({get,csv}){
   return last(rows);
 }
 async function rigs({get}){
-  const html=await get('https://rigcount.bakerhughes.com/');
-  for(const row of html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)||[]){
-    const cells=Array.from(row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi),m=>m[1].replace(/<[^>]+>|&nbsp;|&#160;/gi,' ').trim());
-    if(!/^International$/i.test(cells[0]))continue;
-    const md=s=>{const m=s?.match(/([A-Za-z]{3})[a-z]*\s+(20\d{2})/i);return m?month(m[2],march.indexOf(m[1].toUpperCase())+1):''};
-    let count=n(cells[2]);if(!(count>0))continue;
-    return last([[md(cells[1]),count],[md(cells[4]),count-n(cells[3].replace(/\s+/g,''))]]);
+  // Both official summaries list a monthly International row beside US and Canadian weekly data.
+  let failure;
+  for(const url of ['https://rigcount.bakerhughes.com/','https://bakerhughesrigcount.gcs-web.com/rig-count-overview']){
+    try{
+      const html=await get(url);
+      for(const row of html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)||[]){
+        const cells=Array.from(row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi),m=>m[1].replace(/<[^>]+>|&nbsp;|&#160;/gi,' ').trim());
+        if(!/^International$/i.test(cells[0]))continue;
+        const md=s=>{const m=s?.match(/([A-Za-z]{3})[a-z]*\s+(20\d{2})/i),i=m?march.indexOf(m[1].toUpperCase()):-1;return i>=0?month(m[2],i+1):''};
+        const count=n(cells[2]),change=n(cells[3]?.replace(/\s+/g,'').replace(/−/g,'-'));
+        if(!Number.isSafeInteger(count)||count<=0||!md(cells[1]))continue;
+        const result=[[md(cells[1]),count]];
+        if(Number.isSafeInteger(change)&&count-change>0&&md(cells[4])<md(cells[1]))result.push([md(cells[4]),count-change]);
+        return last(result);
+      }
+    }catch(error){failure=error}
   }
-  return [];
+  throw failure||Error('nodata');
+}
+async function suez({get,csv}){
+  try{
+    const d=parse(await get(q('https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query',{where:"portid='chokepoint1'",outFields:'year,month,day,n_total',orderByFields:'date DESC',resultRecordCount:100,returnGeometry:false,f:'json'})));
+    if(d.error?.code===429)throw Error('HTTP 429');
+    const rows=last(d.features.map(({attributes:a})=>[month(a.year,a.month,a.day),n(a.n_total)]).filter(([,v])=>Number.isSafeInteger(v)&&v>=0));
+    if(rows.length)return rows;
+  }catch{}
+  // PortWatch also publishes this exact dataset as an ArcGIS Hub CSV. Rows are not sorted.
+  const text=await get('https://hub.arcgis.com/api/v3/datasets/3da2b9ca97684916b75c4013f95d18ab_0/downloads/data?format=csv&spatialRefId=4326&where=1%3D1',
+    {linesMatching:line=>line.includes('chokepoint1,'),timeoutMs:35000});
+  const [head,...rows]=csv(text);
+  const [id,y,m,d,total]=['portid','year','month','day','n_total'].map(k=>field(head,k));
+  if(Math.min(id,y,m,d,total)<0)throw Error('nodata');
+  return last(rows.filter(r=>r[id]==='chokepoint1'&&Number.isSafeInteger(n(r[total]))&&n(r[total])>=0)
+    .map(r=>[month(r[y],r[m],r[d]),n(r[total])]),100);
 }
 async function pink({get,excel}){
   let url='https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx';
@@ -121,7 +146,8 @@ export const alt={
     return last(data.data.map(r=>[month(r.year,march.indexOf(r.reference_period_desc)+1),n(r.Value)]));
   }},
   72:{label:'Saudi-Arabiens råolieproduktion',unit:'1.000 tønder/dag',ttl:1440,maxAge:130,run:jodi},
-  73:{label:'Borerigge uden for USA og Canada',unit:'rigge',ttl:1440,maxAge:85,run:rigs},
+  73:{label:'Borerigge uden for USA og Canada',unit:'rigge',ttl:1440,maxAge:85,run:rigs,
+    attribution:'Baker Hughes Rig Count, International. Månedlige borerigge uden for USA og Canada.',sourceUrl:'https://rigcount.bakerhughes.com/'},
   74:{label:'Guld · månedsgennemsnit',unit:'USD/troy ounce',ttl:1440,maxAge:85,run:pink},
   78:{label:'Geopolitisk risiko · GPR',unit:'indeks',ttl:1440,maxAge:80,run:async({get,excel})=>{
     const rows=excel(await get('https://www.matteoiacoviello.com/gpr_files/data_gpr_export.xls',bin));
@@ -129,10 +155,7 @@ export const alt={
     const v=field(header,'GPR'),t=field(header,'month');
     return last(rows.slice(-160).map(r=>[excelDate(r[t]),n(r[v])]));
   }},
-  79:{label:'Daglige skibspassager i Suezkanalen',unit:'skibe',ttl:720,maxAge:21,run:async({get})=>{
-    const d=parse(await get(q('https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query',{where:"portid='chokepoint1'",outFields:'year,month,day,n_total',orderByFields:'date DESC',resultRecordCount:100,returnGeometry:false,f:'json'})));
-    return last(d.features.map(({attributes:a})=>[month(a.year,a.month,a.day),n(a.n_total)]));
-  }},
+  79:{label:'Daglige skibspassager i Suezkanalen',unit:'skibe',ttl:720,maxAge:21,run:suez},
   83:{label:'New York · højeste døgntemperatur',unit:'°C',ttl:720,maxAge:15,run:async({get})=>{
     const d=parse(await get(q('https://www.ncei.noaa.gov/access/services/data/v1',{dataset:'daily-summaries',stations:'USW00094728',dataTypes:'TMAX',startDate:ago(95),endDate:ago(1),units:'metric',format:'json'})));
     return last(d.map(r=>[r.DATE,n(r.TMAX)]));

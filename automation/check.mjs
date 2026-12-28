@@ -7,6 +7,22 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 try {
   const page=await browser.newPage()
   const errors=[]
+  // Keep the crypto stream deterministic in CI. The history behind each card
+  // must still come from the published status file, even during a live trade.
+  await page.routeWebSocket(/^wss:/,ws=>{
+    if(ws.url().includes('coinbase.com'))ws.onMessage(()=>ws.send(JSON.stringify({
+      type:'ticker',product_id:'BTC-USD',price:'12345.67',time:new Date().toISOString()
+    })))
+  })
+  async function checkMobileNav(){
+    assert.ok(await page.locator('header nav').evaluate(nav=>{
+      const links=Array.from(nav.querySelectorAll('a'))
+      return links.length===8 && nav.scrollWidth<=nav.clientWidth+1 && links.every(a=>{
+        const r=a.getBoundingClientRect()
+        return r.left>=0 && r.right<=innerWidth+1 && r.height>=44 && a.scrollWidth<=a.clientWidth+1
+      })
+    }),'Alle otte menupunkter skal kunne ses og trykkes på')
+  }
   page.on('pageerror',e=>errors.push(e.message))
   page.on('response',r=>{if(r.url().startsWith(base) && r.status()>=400) errors.push(r.status()+' '+r.url())})
   for(const file of readdirSync(root).filter(x=>x.endsWith('.html'))){
@@ -184,6 +200,9 @@ try {
       }
       await page.goto(base+'#radar/overvaagning/14')
       await radar.getByRole('heading',{name:'Overvågning',exact:true}).waitFor()
+      await radar.locator('.mo-overview b').first().waitFor()
+      assert.equal(await radar.locator('.mo-overview b').first().innerText(),'0')
+      assert.equal(await radar.locator('[data-monitor-count]').isVisible(),false)
       await page.goto(base+'#radar/arena/14')
       await radar.getByRole('heading',{name:'Modelarena',exact:true}).waitFor()
       await page.goto(base+'#radar/portefoelje')
@@ -245,6 +264,21 @@ try {
       assert.equal(await page.locator('#enCompare').inputValue(),'DK2')
 
       await page.setViewportSize({width:375,height:812})
+      await checkMobileNav()
+      await page.goto(base+'#marked/signaler')
+      await page.locator('#mSummary').filter({hasText:'Dataudtræk'}).waitFor()
+      assert.ok(await page.locator('#worldDate').isVisible())
+      const btc=page.locator('.quote[data-market="15"]')
+      await btc.locator('.liveFlag.ok').waitFor()
+      assert.equal(await btc.locator('.liveFlag').innerText(),'Live')
+      if(feeds.find(f=>f.id===92)?.points.length){
+        await page.locator('.quote[data-market="92"] .liveFlag').filter({hasText:'Timeluk'}).waitFor()
+      }
+      if(feeds.find(f=>f.id===15)?.points.length){
+        await btc.click()
+        await page.locator('dialog .priceBasis').filter({hasText:'Historisk timeluk'}).waitFor()
+        await page.keyboard.press('Escape')
+      }
       await page.goto(base+'#radar')
       await radar.locator('.rd-desk').waitFor()
       assert.equal(await radar.locator('.rd-desk a:visible').count(),3)
@@ -257,6 +291,7 @@ try {
       await page.locator('#findResults [data-result]').filter({hasText:'Howard Marks'}).first().waitFor()
       await page.locator('#findTerm').press('Enter')
       await page.waitForURL(/investorer\.html#profil\/Howard%20Marks$/)
+      await checkMobileNav()
       await page.locator('#sample').click()
       await page.locator('#omni').click()
       await page.locator('#findTerm').waitFor()

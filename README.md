@@ -91,3 +91,25 @@ Ved pull requests mod `main` tester `review.yml` det gemte udtræk og bygger en 
 På `main` klargør `pages.yml` data, tester siderne og udgiver til Pages ved ændringer, planlagte kørsler hver tredje time og manuelle kørsler. Websiden indeholder statiske filer fra roden samt `history/` og `arena/`. Datakildernes opdateringsjob ligger i `automation/`.
 
 **Opdatér** genindlæser de senest publicerede data. Observationstid, hentetid og sidens indlæsningstid kan være forskellige. De direkte handelsstrømme under **Kurser og signaler** er adskilt fra de historiske målinger.
+
+## Kurser, historik og datakilder
+
+- På **Markedsblik** viser oversigten det seneste publicerede udtræk. Kryptotal i oversigten er timelukninger. **Kurser og signaler** åbner fire handelsstrømme. Et grønt Live betyder en handel inden for 45 sekunder. Ved stilstand skifter kortet til seneste gemte timelukning. Et tryk åbner altid historikken.
+- Energi og de historiske signaler anvender samme beregning i `signal-statistics.mjs`. Den seneste værdi vurderes i forhold til stikprøvens standardafvigelse for de 20 forudgående værdier. En konstant serie giver ingen z-score. Kontroller også observationstid, valuta og enhed.
+- På mobil er alle otte hovedpunkter synlige. Ved første indlæsning af Radar udgør det seneste gyldige udtræk udgangspunktet for nye hændelser. Ældre hændelser forbliver tilgængelige. En eksisterende læsestatus bevares.
+
+### Når en dataleverandør er utilgængelig
+
+`automation/feeds/public-sources.mjs` vælger en offentlig kilde til samme måling, hvis den primære tjeneste kræver en nøgle, der mangler. Aktive alternativer vises med kildeangivelse i Kildestatus og i målingens detaljevindue. Følgende koblinger gælder.
+
+| Måling | Uden primær nøgle |
+| --- | --- |
+| Første amerikanske ledighedstal | BLS, tabel A-1. Kun nyeste offentliggjorte måned. Historikken opbygges måned for måned. |
+| Real BNP-vækst i USA | BEA via FRED, A191RL1Q225SBEA |
+| Detailhandel og restauranter i USA | Census Bureau via FRED, RSAFS |
+| Aktive britiske PLC-selskaber | Companies House, samlet antal i den offentlige søgning |
+| DK1 i EUR/MWh | Energinet, DayAheadPriceEUR |
+| Amerikansk majspris pr. bushel | USDA ERS, Feed Grains Yearbook tabel 9 |
+| TRACE | [FINRA](https://developer.finra.org/specific-terms-fixed-income-data) kræver særskilt adgang og stiller betingelser for deling. Den offentlige version viser adgangsstatus, når FINRA_CLIENT_PAIR mangler. |
+
+Konfigurér eventuelle nøgler som GitHub Actions-secrets. Koden foretager ét ekstra forsøg ved udvalgte midlertidige fejl. Hvis tjenesten beder om mere end 15 sekunders ventetid, afventes næste planlagte kørsel. Mislykkede forsøg bevarer tidligere observationer med deres oprindelige datoer og vises særskilt i Kildestatus.

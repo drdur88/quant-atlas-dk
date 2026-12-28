@@ -54,6 +54,7 @@ async function market() {
 }
 await Promise.all([...tasks,market()])
 const results={status:await overview(env),world:await worldStatus(db),energy:await energyStatus(db),papers:await paperStatus(db)}
+results.energy.now=results.status.now
 results.status.reliability=updateReliability(previousStatus,results.status)
 results.status.radar=makeBrief(results)
 await appendHistory(results)

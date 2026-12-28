@@ -1,5 +1,5 @@
 import {plot} from './energy-plot.mjs?v=2'
-import {day,buildModel,score,asOf,alignSeries} from './energy-model.mjs?v=2'
+import {day,buildModel,score,asOf,alignSeries} from './energy-model.mjs?v=3'
 const $=s=>document.querySelector(s),root=$('#energy'),desk=$('#enDesk'),lower=$('#enLower')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('da-DK',{maximumFractionDigits:d,minimumFractionDigits:d}):'–'
 const signed=(n,d=2)=>Number.isFinite(n)?(n>0?'+':'')+fmt(n,d):'–'
@@ -201,8 +201,9 @@ async function refresh(manual=false){
  busy=true;$('#enRefresh').disabled=true;$('#enSync').textContent='Henter…'
  try{
   await load()
-  $('#enSync').textContent='Indlæst kl. '+time(checked)
-  if(manual)toast('Senest gemte energidata indlæst')
+  const published=Number(snapshot.now)||Number(document.querySelector('meta[name=atlas-snapshot]').content)
+  $('#enSync').textContent=published?'Dataudtræk · '+stamp(published,true)+' DK':'Gemte målinger'
+  if(manual)toast('Senest publicerede energidata indlæst')
  }catch{
   failed=true;$('#enSync').textContent=snapshot?'Viser gemte tal':'Ingen forbindelse';render()
   if(manual)toast('Kunne ikke opdatere alle energidata')
@@ -236,7 +237,7 @@ root.addEventListener('click',async e=>{
  const {enPick,enRange,storage:store,enMap}=b.dataset
  if(b.id==='enRefresh')return refresh(true)
  if(b.id==='enCSV')return csv()
- if(b.id==='enZ')return show('<h2 id="modalTitle">Afstand til gennemsnittet</h2><p>Z-scoren sammenligner seneste måling med gennemsnittet af de 20 foregående målinger, målt i standardafvigelser. Beregningen bruger kun tidspunkter frem til nu og ændres ikke af grafens valgte periode.</p><p>En værdi på +2 betyder to standardafvigelser over gennemsnittet. En streg betyder for få data eller ingen variation. Kontraktskift og sæsonudsving kan give store værdier.</p><a class="sourceJump" href="#viden/z-score">Se regneeksempel i Videnscenteret →</a>')
+ if(b.id==='enZ')return show('<h2 id="modalTitle">Afstand til gennemsnittet</h2><p>Z-scoren sammenligner seneste måling med gennemsnittet af de 20 foregående målinger, målt i stikprøvens standardafvigelser (divisor 19). Beregningen bruger kun tidspunkter frem til nu og ændres ikke af grafens valgte periode.</p><p>En værdi på +2 betyder to standardafvigelser over gennemsnittet. En streg betyder for få data eller ingen variation. Kontraktskift og sæsonudsving kan give store værdier.</p><a class="sourceJump" href="#viden/z-score">Se regneeksempel i Videnscenteret →</a>')
  if(enMap){try{if(!await window.focusMapPoint(enMap))throw Error()}catch{toast('Punktet kunne ikke åbnes på globussen')}return}
  if(store){storage=store;updateView('[data-storage="'+store+'"]');return}
  if(enPick){

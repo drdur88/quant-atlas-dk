@@ -164,3 +164,16 @@
   #catalogLinks .wrap{gap:12px}
   #catalogLinks a{font-size:.78rem}
 }
+/* The capture date must also be visible on a phone. Keep the reload action
+   beside the title so the date has the full second row. */
+@media(max-width:830px){
+  #worldTop .world-title,#energy .world-title{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+  #worldTop .world-tools,#energy .world-tools{display:contents}
+  #worldTop #worldDate,#energy #enSync{display:block;grid-column:1/-1;grid-row:2;font-size:.76rem;line-height:1.45;white-space:normal}
+  #worldTop #worldDate{color:#b4c7da}
+  #worldTop #worldRefresh,#energy #enRefresh{grid-column:2;grid-row:1}
+}
+.priceBasis{display:inline-block;margin:15px 0 2px;padding:6px 10px;border-radius:6px;background:#edf2f7;color:#364f65;font-size:.83rem;font-weight:600;line-height:1.4}
+#signalPage .liveFlag:not(.ok){color:#80500d;background:#fff2d6;padding:3px 7px;border-radius:6px}
+#signalPage .quote .liveTop{flex-wrap:wrap;row-gap:5px}
+#signalPage .quote[data-price-mode="live"] .mFoot{color:#08634b}

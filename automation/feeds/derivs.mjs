@@ -107,7 +107,9 @@ export const derivs = {
       return C>0&&P>0?[[date,P/C]]:[];
     });
   }},
-  52: { label:'Amerikanske virksomhedsobligationer · stigende minus faldende',unit:'papirer',ttl:360,maxAge:6,secret:'FINRA_CLIENT_PAIR',run:async({get,key})=>{
+  52: { label:'Amerikanske virksomhedsobligationer · stigende minus faldende',unit:'papirer',ttl:360,maxAge:6,secret:'FINRA_CLIENT_PAIR',
+    sourceUrl:'https://developer.finra.org/docs',licenseUrl:'https://developer.finra.org/specific-terms-fixed-income-data',
+    attribution:'FINRA · TRACE Corporate Debt Market Breadth',run:async({get,key})=>{
     // Public API credential from FINRA API Console in clientId:clientSecret format.
     const auth=JSON.parse(await get('https://ews.fip.finra.org/fip/rest/ews/oauth2/access_token?grant_type=client_credentials',{method:'POST',headers:{Authorization:'Basic '+btoa(key),Accept:'application/json'},redirect:'manual'}));
     if(!auth.access_token) throw Error('FINRA afviste adgang');

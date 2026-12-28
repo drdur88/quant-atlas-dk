@@ -1,3 +1,4 @@
+import {sampleSignal} from '../../signal-statistics.mjs'
 export const stamp=d=>{
  if(typeof d==='number')return d>1e11?d:d>1e9?d*1000:NaN;
  if(typeof d!=='string')return NaN;
@@ -26,9 +27,7 @@ export function analyze(points,now,spec,err){
  if(points.length<21)return {state:'short'};
  const prior=points.slice(-21,-1);
  if(spec.kind==='close'&&points.slice(-20).some(([t],i)=>t-prior[i][0]!==3600000))return {state:'gap'};
- const mean=prior.reduce((s,p)=>s+p[1],0)/20;
- const sigma=Math.sqrt(prior.reduce((s,p)=>s+(p[1]-mean)**2,0)/19);
- if(sigma<1e-12*Math.max(1,Math.abs(mean)))return {state:'flat',mean};
- const z=(last[1]-mean)/sigma;
+ const {mean,sigma,z}=sampleSignal(points)
+ if(z===null)return {state:'flat',mean};
  return {state:z>=2?'high':z<=-2?'low':'normal',mean,sigma,z}
 }

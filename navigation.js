@@ -34,14 +34,6 @@
         <button type="button" class="iconbtn" id="help" title="Hjælp og genveje" aria-label="Hjælp og genveje">${help}</button>
       </div>
     </div>`
-  function reveal(){
-    const row=header.querySelector('nav')
-    const selected=row.querySelector('[aria-current="page"]')
-    if(!selected||row.scrollWidth<=row.clientWidth)return
-    row.scrollLeft+=selected.getBoundingClientRect().left-row.getBoundingClientRect().left-(row.clientWidth-selected.offsetWidth)/2
-  }
-  window.addEventListener('hashchange',()=>requestAnimationFrame(reveal))
-  window.addEventListener('load',reveal)
   const clock = header.querySelector('#clock')
   const format = new Intl.DateTimeFormat('da-DK', {timeZone:'Europe/Copenhagen', hour:'2-digit', minute:'2-digit',second:'2-digit'})
   function tick() {

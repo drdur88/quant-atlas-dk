@@ -38,7 +38,9 @@ async function hourlyPrices(get,id,today,now){
   return series(id,rows,hour,now)
 }
 
-export async function fetchQuarterPower(get,now=Date.now()){
+export async function fetchQuarterPower(get,now=Date.now(),currency='DKK'){
+  if(!['DKK','EUR'].includes(currency))throw Error('Unsupported currency')
+  const field='DayAheadPrice'+currency
   // Markedsblik and Energi share the same daily auction results and the same API quota.
   const checked=Date.now()
   let batch=dayAheadRequests.get(get)
@@ -51,13 +53,13 @@ export async function fetchQuarterPower(get,now=Date.now()){
   const today=Date.parse(localDay.format(now)),first=new Date(today-7*day).toISOString().slice(0,10),last=new Date(today+day).toISOString().slice(0,10)
   const prices={DK1:new Map(),DK2:new Map()}
   for(const row of data.records){
-    if(!zones.includes(row?.PriceArea)||!Number.isFinite(row.DayAheadPriceDKK)||!isoTime.test(row.TimeUTC))continue
+    if(!zones.includes(row?.PriceArea)||!Number.isFinite(row[field])||!isoTime.test(row.TimeUTC))continue
     const t=Date.parse(row.TimeUTC.replace(/Z?$/,'Z'))
     if(!Number.isFinite(t)||t%quarter)continue
     const date=localDay.format(t)
-    if(date>=first&&date<=last)prices[row.PriceArea].set(t,row.DayAheadPriceDKK)
+    if(date>=first&&date<=last)prices[row.PriceArea].set(t,row[field])
   }
-  return zones.map(id=>series(id,prices[id],quarter,now)).filter(Boolean)
+  return zones.map(id=>series(id,prices[id],quarter,now)).filter(Boolean).map(v=>({...v,unit:currency+'/MWh'}))
 }
 
 export async function fetchPower(get,now=Date.now()){

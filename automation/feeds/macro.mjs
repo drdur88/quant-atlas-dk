@@ -28,17 +28,47 @@ const sdmx=async({get,csv},url)=>{
 const ecb=(ctx,seriesId)=>sdmx(ctx,'https://data-api.ecb.europa.eu/service/data/'+seriesId+'?format=csvdata&lastNObservations=100');
 function attr(s,k){return s.match(new RegExp('\\b'+k+'\\s*=\\s*["\\x27]([^"\\x27]+)["\\x27]','i'))?.[1]}
 async function dst({get,csv}){
- const {variables}=await json(get,'https://api.statbank.dk/v1/tableinfo/PRIS01?lang=da');
- const params=new URLSearchParams({lang:'da',valuePresentation:'Code',timeOrder:'Ascending'});
- for(let v of variables){
-   if(v.time||/^tid$/i.test(v.id)){params.set(v.id,v.values.map(x=>x.id).sort().slice(-60).join(','));continue}
-   // Ask for all items and the index itself (not m/m or y/y rates).
-   const item=/enhed/i.test(v.text+' '+v.id)?v.values.find(x=>/indeks|2025\s*=\s*100/i.test(x.text)&&!/ændring|procent/i.test(x.text)):v.values.find(x=>/i alt|samlet|^total|^forbrugerprisindeks$|alle varer|^00 /i.test(x.text)||/^0+$/.test(x.id));
-   if(!item)throw Error('PRIS01 har nye kategorier');
-   params.set(v.id,item.id);
+ // PRIS01, all items, index (2025=100). A fixed selector avoids a second metadata request.
+ try{
+  const [head,...rows]=csv(await get('https://api.statbank.dk/v1/data/PRIS01/CSV?lang=da&valuePresentation=Code&VAREGR=000000&ENHED=100&Tid=*'),';');
+  const cols=['VAREGR','ENHED','TID','INDHOLD'].map(k=>head.indexOf(k));
+  const result=rows.filter(r=>r[cols[0]]==='000000'&&r[cols[1]]==='100'&&/^\d{4}M(?:0[1-9]|1[0-2])$/.test(r[cols[2]])&&num(r[cols[3]])>0)
+   .map(r=>[r[cols[2]],r[cols[3]]]);
+  if(result.length)return result.slice(-60);
+ }catch{}
+ // The publisher also maintains a monthly HTML table on dst.dk.
+ const html=await get('https://www.dst.dk/da/Statistik/emner/oekonomi/prisindeks/forbrugerprisindeks');
+ const table=html.match(/<table\b[^>]*>\s*<caption>\s*Forbrugerprisindeks\s*<\/caption>[\s\S]*?<\/table>/i);
+ if(!table||!/2025\s*=\s*100/.test(html.slice(Math.max(0,table.index-1200),table.index)))throw Error('nodata');
+ const months=[...table[0].matchAll(/<th\b[^>]*>\s*([a-z]{3})\s*<\/th>/gi)].map(m=>m[1]);
+ if(months.join(' ')!=='Jan Feb Mar Apr Maj Jun Jul Aug Sep Okt Nov Dec')throw Error('nodata');
+ const result=[];
+ for(const [row] of table[0].matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)){
+  const [y,...values]=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>m[1].replace(/<[^>]*>/g,'').trim());
+  if(!/^20\d\d$/.test(y)||values.length!==12)continue;
+  values.forEach((v,i)=>{if(num(v)>0)result.push([y+'M'+String(i+1).padStart(2,'0'),v])});
  }
- const rows=csv(await get('https://api.statbank.dk/v1/data/PRIS01/CSV?'+params),';');
- return rows.map(row=>[row.find(v=>/^\d{4}M\d\d$/.test(v)),row.at(-1)]);
+ return result.sort(([a],[b])=>a.localeCompare(b)).slice(-60);
+}
+async function policyUS(ctx){
+ const start=(year()-6)+'-01';
+ try{
+  const rows=await sdmx(ctx,'https://stats.bis.org/api/v1/data/WS_CBPOL/M.US?startPeriod='+start+'&format=csvfile');
+  if(series(rows).length)return rows;
+ }catch{}
+ // BIS's wide bulk CSV includes both month and day columns (over 30,000 columns).
+ // Only decode the M.US numeric block. Free text to its left can contain commas.
+ const files=ctx.unzip(await ctx.get('https://data.bis.org/static/bulk/WS_CBPOL_csv_col.zip',{binary:true}));
+ const file=files['WS_CBPOL_csv_col.csv'];
+ if(!file)throw Error('nodata');
+ const lines=new TextDecoder().decode(file).split(/\r?\n/);
+ const periods=lines[0].split(',').map(s=>s.trim());
+ const offset=periods.indexOf('Series')+1;
+ const row=lines.find(s=>/^M,Monthly,US,/.test(s));
+ if(!offset||!row?.includes(',M:US,'))throw Error('nodata');
+ const values=row.split(',M:US,')[1].split(',');
+ if(values.length!==periods.length-offset)throw Error('nodata');
+ return periods.slice(offset).flatMap((t,i)=>/^\d{4}-(0[1-9]|1[0-2])$/.test(t)&&t>=start&&Number.isFinite(num(values[i]))?[[t,values[i]]]:[]);
 }
 function dkDate(v){
  const s=String(v).trim();
@@ -150,7 +180,7 @@ export const macro={
  1:metric('USA · effektiv federal funds-rente','%',360,10,async({get,csv})=>csv(await get('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFF&cosd='+day(160))).slice(1)),
  6:metric('Euroområdet · €STR','%',360,10,x=>ecb(x,'EST/B.EU000A2X2A25.WT')),
  13:metric('Danmark · forbrugerprisindeks','indeks',1440,80,dst),
- 18:metric('USA · BIS-styringsrente','%',1440,100,x=>sdmx(x,'https://stats.bis.org/api/v1/data/WS_CBPOL/M.US?startPeriod='+(year()-6)+'-01&format=csvfile')),
+ 18:metric('USA · BIS-styringsrente','%',1440,100,policyUS),
  24:metric('USA · ledighed ved første udgivelse','%',1440,85,async({get,key})=>{
   const out=await json(get,'https://api.stlouisfed.org/fred/series/observations?series_id=UNRATE&file_type=json&output_type=4&realtime_start=1776-07-04&realtime_end=9999-12-31&observation_start='+(year()-8)+'-01-01&api_key='+encodeURIComponent(key));
   return out.observations.map(x=>[x.date,x.value])

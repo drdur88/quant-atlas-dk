@@ -53,7 +53,7 @@
   }
   function tile(id) {
     const r = feedBy(id)
-    const name = labels.get(id) || r?.label || data[id][0]
+    const name = (labels.get(id) || r?.label || data[id][0]) + (r?.kind==='close'?' · timeluk':'')
     const latest = r?.points.at(-1)
     if (!latest || !Number.isFinite(latest[1])) {
       return `<a class="pulseItem" href="#marked/kildestatus/${id}"><span>${esc(name)}</span><b>Ingen observation</b><small>Se kildestatus →</small></a>`
@@ -68,8 +68,9 @@
     const delta = !available ? (problem?'Ikke opdateret':'Tjek status') : !hasChange ? '–'
       : r.unit==='%' || prev<=0 || value<0 ? (change>0?'+':'')+number.format(change)+(r.unit==='%'?' pp':'')
       : percent.format(change/prev)
-    const date = stamp.format(ts) + (ts%86400000 || r.kind==='close' || id===23 ? ' '+hour.format(ts).replace('.',':') : '')
-    const title = r.label+' · '+number.format(value)+' '+r.unit+' · '+observation(r,ts)+' · Ændring fra forrige måling, kurve for op til 30 observationer'
+    const intra = ts%86400000 || r.kind==='close' || id===23 || id===70
+    const date = intra ? new Intl.DateTimeFormat('da-DK',{timeZone:'Europe/Copenhagen',day:'numeric',month:'short'}).format(ts)+' '+hour.format(ts).replace('.',':') : stamp.format(ts)
+    const title = r.label+(r.kind==='close'?' · timeluk':'')+' · '+number.format(value)+' '+r.unit+' · '+observation(r,ts)+' · Ændring fra forrige måling, kurve for op til 30 observationer'
     return `<button type="button" class="pulseItem" data-metric="${id}" title="${esc(title)}" aria-label="${esc(title+' · '+delta)}">
       <span>${esc(name)}</span><b>${number.format(value)}${r.unit==='%'?' %':''}</b>
       <small><em style="color:${tone}">${esc(delta)}</em>${esc(date)}</small>
