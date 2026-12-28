@@ -1,3 +1,5 @@
+import {knowledge} from './knowledge.mjs'
+const policy=knowledge.explainableAI
 // For an additive linear predictor, integrating over the empirical background
 // gives the exact interventional Shapley value w_j (x_j - E[X_j]). The model's
 // centering constants can differ from a supplied reference population.
@@ -5,7 +7,7 @@ const format=new Intl.NumberFormat('da-DK',{maximumSignificantDigits:3})
 const vector=(row,n)=>Array.isArray(row)&&row.length===n&&Array.from(row).every(Number.isFinite)
 const observed=(row,n)=>vector(row,n)&&row.every(v=>v>=0)
 const sum=items=>items.reduce((a,b)=>a+b,0)
-const side=(value,threshold)=>Math.abs(value-threshold)<=1e-12*Math.max(1,Math.abs(value),Math.abs(threshold))
+const side=(value,threshold)=>Math.abs(value-threshold)<=policy.sideTolerance*Math.max(1,Math.abs(value),Math.abs(threshold))
   ?0:Math.sign(value-threshold)
 
 export function explain({names,features,center,weights,intercept,threshold,background}){
