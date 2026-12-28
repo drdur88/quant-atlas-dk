@@ -17,8 +17,11 @@ const values=entries=>entries.map(([key,label])=>option(key,label)).join('')
 const focus=a=>({lon:a.lon,lat:a.lat,zoom:a.zoom||2.1})
 const compact=n=>n>=1e6?fmt(n/1e6,2)+' mio.':fmt(n,2)
 const metric=(n,unit)=>typeof n==='number'?fmt(n,3)+' '+unit:n
+export function seriesBounds(series){
+  return {max:Math.max(...series),min:Math.min(...series)}
+}
 function spark(series){
-  const max=Math.max(...series,0),min=Math.min(...series)
+  const {min,max}=seriesBounds(series)
   if(series.length<2||!Number.isFinite(max-min))return ''
   const heights=series.map(x=>max===min?55:9+90*(x-min)/(max-min))
   return '<div class="gs-bars" aria-hidden="true">'+heights.map((h,i)=>'<i style="height:'+h+'%" title="'+fmt(series[i],3)+'"></i>').join('')+'</div><small>'+series.length+' udtræk · min. '+fmt(min,3)+' · maks. '+fmt(max,3)+'</small>'
@@ -41,11 +44,12 @@ export function mountTime(root,api){
   const initial=({skibsruter:'passages',forsyning:'ports',energi:'oil',centralbanker:'banks',afvigelser:'scores',geopolitik:'news'})[location.hash.split('/')[1]]
   let layer=Object.hasOwn(layers,api.params.layer)?api.params.layer:initial||'passages',index=frames.length-1,chosen=api.params.id,timer
   const sharedIndex=frames.findIndex(f=>f.at===api.params.at)
+  let replacement=api.params.at!==undefined&&sharedIndex<0&&Number.isFinite(api.params.at)&&Math.abs(api.params.at)<=8640000000000000?'Det delte udtræk ('+new Date(api.params.at).toISOString()+') findes ikke længere. Viser senest gemte udtræk i stedet.':''
   root.classList.add('gs-stack')
   root.innerHTML='<label>Kortlag<select id="gsLayer" class="gs-control">'+values(Object.entries(layers))+'</select></label>'+
     '<div class="gs-panel"><label>Registreret i QuantAtlas<output id="gsDate" class="gs-title"></output><input type="range" min="0" max="'+index+'" value="'+index+'" step="1" id="gsDay" aria-label="Historisk udtræk"></label>'+
     '<div class="gs-buttons"><button class="gs-action" id="gsBack" aria-label="Forrige udtræk">←</button><button class="gs-action" id="gsPlay">Afspil</button><button class="gs-action" id="gsNext" aria-label="Næste udtræk">→</button></div><small id="gsSpan"></small></div>'+
-    '<label>Sted<select class="gs-control" id="gsPlace"></select></label><div id="gsReading" class="gs-panel"></div><div id="gsJump"></div>'+
+    '<p id="gsReplacement" class="gs-note" role="status" hidden></p><label>Sted<select class="gs-control" id="gsPlace"></select></label><div id="gsReading" class="gs-panel"></div><div id="gsJump"></div>'+
     '<p class="gs-note">Hvert trin viser dagens seneste gemte udtræk i UTC. Målinger kan være ældre. Baggrundskort, sollys og satellitdato styres separat.</p>'
   const $=s=>root.querySelector('#gs'+s)
   $('Layer').value=layer
@@ -58,6 +62,7 @@ export function mountTime(root,api){
     $('Day').value=index
     $('Day').setAttribute('aria-valuetext',stamp(frame.at))
     $('Date').textContent=stamp(frame.at)
+    $('Replacement').textContent=replacement;$('Replacement').hidden=!replacement
     $('Back').disabled=index===0
     $('Next').disabled=index===frames.length-1
     $('Span').textContent='Udsnit '+(index+1)+' af '+frames.length+' · '+date(frames[0].at)+' til '+date(frames.at(-1).at)
@@ -80,7 +85,7 @@ export function mountTime(root,api){
     api.plot({points:plot,onPick:p=>pick(p.id)})
     if(fly&&point)api.fly(focus(point))
   }
-  function step(pos){index=Math.max(0,Math.min(frames.length-1,pos));render()}
+  function step(pos){replacement='';index=Math.max(0,Math.min(frames.length-1,pos));render()}
   function centre(){
     const [lon,lat,zoom=1]=anchor[layer]
     api.fly({lon,lat,zoom})
