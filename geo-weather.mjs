@@ -128,8 +128,8 @@ export function mountWeather(root,api,params=api.params||{}){
   }
   function displayCloud(){
     const v=fractionAt(captures.grid,centre.lon,centre.lat)
-    $('status').textContent=captures.partial?'Kun en del af satellitlaget kunne hentes.':''
-    $('status').hidden=!captures.partial
+    $('status').textContent=(captures.partial?'Kun en del af satellitlaget kunne hentes. ':'')+(captures.unverified?'Dato fra forespørgsel; '+captures.unverified+' kortfelter uden læsbar svardato.':'')
+    $('status').hidden=!captures.partial&&!captures.unverified
     $('retry').hidden=!captures.partial
     $('detail').hidden=false
     $('detail').innerHTML=`<small>${coordinates(centre)} · ${date}</small><div class="gs-number">${v>=0?v+' % skydække':'Ingen måling her'}</div><button class="gs-action" data-wx="wind">Se lokal vejrprognose</button>`

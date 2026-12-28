@@ -25,7 +25,7 @@ export async function clouds(day,signal){
   if(day!==cloudDate(day))throw Error('Ugyldig satellitdato.')
   if(cached?.day===day)return cached
   const grid=new Int8Array(W*H).fill(-1)
-  let valid=0
+  let valid=0,unverified=0
   async function fetchTile(n){
     const row=Math.floor(n/3),col=n%3
     const response=await fetch(base+day+'/2km/1/'+row+'/'+col+'.png',{credentials:'omit',signal,referrerPolicy:'no-referrer'})
@@ -46,12 +46,13 @@ export async function clouds(day,signal){
           if(v>=0){grid[(y+row*512)*W+x+col*512]=v;valid++}
         }
       }
+    if(!actual)unverified++
     }finally{bitmap.close()}
   }
   const tiles=await Promise.allSettled(Array.from({length:6},(_,n)=>fetchTile(n)))
   signal.throwIfAborted()
   if(!valid)throw Error('Ingen satellitdata.')
-  const record={day,grid,partial:tiles.some(t=>t.status==='rejected')}
+  const record={day,grid,partial:tiles.some(t=>t.status==='rejected'),unverified}
   if(!record.partial)cached=record
   return record
 }

@@ -79,11 +79,13 @@ function libraryReady(){
   return engine
 }
 
+const photoCredit=`<a href="https://cloudless.eox.at/">EOxCloudless</a> by <a href="https://eox.at/">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017) · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>`
+const mapCredit=`<a href="https://openfreemap.org/">OpenFreeMap</a> © <a href="https://openmaptiles.org/">OpenMapTiles</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>`
 const attribution=`<strong>Satellitfoto med højdedata og 3D-modeller</strong>
   <p>Træk for at flytte dig og brug to fingre eller hjulet til at zoome. Brug højre museknap til at dreje og vippe. Meterangivelsen er den omtrentlige terrænhøjde ved kortets midtpunkt. På telefonen kan du også bruge skyderne.</p>
   <p>Ved zoom 14 eller højere vises veje, vand og forenklede bygninger, hvor kortet har dækning. Højder kan være estimerede. Bygninger og satellitfoto kan være fra forskellige år. Polarområder over 85° vises kun på globussen.</p>
-  <p><a href="https://cloudless.eox.at/">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016) · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Fotoet er kontrastjusteret og lagt på en højdemodel.</p>
-  <p><a href="https://maplibre.org/">MapLibre</a> · <a href="https://openfreemap.org/">OpenFreeMap</a> © <a href="https://openmaptiles.org/">OpenMapTiles</a> · Data fra © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bidragydere</a>.</p>
+  <p>${photoCredit}. Fotoet er kontrastjusteret og lagt på en højdemodel. Grundkortet er en historisk mosaik, ikke aktuelle satellitfotos. Zoom over 14 forstørrer eksisterende foto og højdedata uden nye detaljer. Højdemodellens oprindelige opløsning varierer.</p><p>Offentlige korttjenester kræver ikke en betalingsnøgle her, men har ingen garanti for tilgængelighed. EOxCloudless 2016 kræver rimelig trafik og tilskrivning. <a href="https://cloudless.eox.at/documentation/faq">EOxCloudless brugsvilkår</a> · <a href="https://openfreemap.org/">OpenFreeMap vilkår</a>.</p>
+  <p><a href="https://maplibre.org/">MapLibre</a> · ${mapCredit}.</p>
   <p><a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen / Tilezen</a></p>
   <small>ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736. Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017. Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich. Canada terrain data contains information licensed under the Open Government Licence – Canada. Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration. Mexico terrain data source: INEGI, Continental relief, 2016. New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved). Norway terrain data © Kartverket. United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights reserved. United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.</small>`
 
@@ -116,7 +118,7 @@ export function openTerrain(point={},locate){
         </div>
         <button data-gt-build aria-pressed="true" title="Vis bygninger fra zoom 14">Bygninger</button>
       </div>
-      <div class="gt-credit"><span>EOxCloudless 2016 · Mapzen · OpenFreeMap © OpenMapTiles © OpenStreetMap</span>
+      <div class="gt-credit"><span class="gt-credit-text">${photoCredit} · <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a> · ${mapCredit}</span>
       <details><summary>Hjælp og kilder</summary><div tabindex="0">${attribution}</div></details></div>
     </div>`
   document.body.append(dialog)

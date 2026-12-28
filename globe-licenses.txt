@@ -16,9 +16,12 @@ does not show current lighting or estimate electricity consumption.
 NASA Global Imagery Browse Services (GIBS) / EOSDIS
 https://www.earthdata.nasa.gov/data/tools/gibs
 https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/1.0.0/WMTSCapabilities.xml
+Imagery is provided by NASA GIBS, within the Earth Science Data and Information System (ESDIS).
+https://nasa-gibs.github.io/gibs-api-docs/
 Online layers, reprojected in the browser:
 VIIRS_NOAA20_CorrectedReflectance_TrueColor (daily, UTC)
 BlueMarble_ShadedRelief_Bathymetry (static)
+MODIS_Aqua_Cloud_Fraction_Day (daily daytime, UTC)
 
 Local place index in globe-gazetteer.mjs
 Made with Natural Earth, public domain.
