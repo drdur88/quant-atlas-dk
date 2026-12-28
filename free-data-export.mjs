@@ -3,7 +3,7 @@ import {applyMarketSourceHold,marketSourceHold,heldSourceReason} from './market-
 // Machine-readable timestamps are UTC; unknown values are empty rather than
 // silently converted to zero. Spreadsheet-formula-like text is escaped.
 import {qualityOf} from './radar-quality.mjs'
-import {sites,channels,archive} from './coverage-model.mjs?v=2'
+import {sites,channels,archive} from './coverage-model.mjs?v=743'
 import {categories,day,weeks,duration,validate,parseDate,dayKey,explain,limit,firstIndex} from './geo-impact-model.mjs'
 
 function field(value){
@@ -11,7 +11,7 @@ function field(value){
  let text=String(value)
  // Prevent formulas in consumer spreadsheets, including text with preceding
  // spaces, tabs or carriage returns. Numeric negatives stay numeric.
- if(typeof value==='string'&&(/^[\s\uFEFF]*[=+@-]/.test(text)||/^[\t\r\n]/.test(text)))text="'"+text
+ if(typeof value==='string'&&!(text===text.trim()&&/^-\d+(?:[,.]\d+)?$/.test(text))&&(/^[\s\uFEFF]*[=+@-]/.test(text)||/^[\t\r\n]/.test(text)))text="'"+text
  return '"'+text.replaceAll('"','""')+'"'
 }
 export function csv(rows){
@@ -74,7 +74,7 @@ export function coverageRows(doc,siteId='all'){
  return [coverageColumns,...frames.flatMap(frame=>selected.flatMap(site=>channels.map((kind,i)=>{
   const row=frame.rows[site.id][i],provider=providers[kind]
   const status=row===null?'no_response':row[0]===0?'no_fresh_positions':'positions_received'
-  return [site.id,site.name,site.lat,site.lon,100,utc(frame.at),kind,utc(row?.[2]),status,row?.[0]??'',row?.[1]??'',provider.seconds,provider.name,provider.url,license,'Modtagne positioner er ikke total trafik. Ved nul eller manglende svar er trafikniveauet ukendt.',row===null?'':kind==='ship'?'lokal_hentetid':'udbyderens_svartid']
+  return [site.id,site.name,site.lat,site.lon,100,utc(frame.at),kind,utc(row?.[2]),status,row?.[0]??'',row?.[1]??'',provider.seconds,provider.name,provider.url,license,'Modtagne positioner er ikke total trafik. Ved nul er der modtaget 0 friske positioner. Den historiske status no_response betyder ingen valideret måling (fx fejl, afvist/for gammel data eller kildepause), ikke nødvendigvis manglende HTTP-svar. Trafikniveauet er ukendt.',row===null?'':kind==='ship'?'lokal_hentetid':'udbyderens_svartid']
  }))) ]
 }
 export function coverageSummary(doc,siteId){

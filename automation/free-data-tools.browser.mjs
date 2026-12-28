@@ -59,7 +59,7 @@ try{
   await bounds(areaButton)
   const region=await download(areaButton);assert.equal(region.content,serialize(coverageRows(coverageDoc,'sound')));assert.deepEqual(region.rows[0],coverageColumns)
   const all=await download(page.locator('[data-cov=exportAll]'));assert.equal(all.content,serialize(coverageRows(coverageDoc,'all')))
-  assert.match(await page.locator('[data-cov=archiveSummary]').innerText(),/uden svar/)
+  assert.match(await page.locator('[data-cov=archiveSummary]').innerText(),/uden valideret måling/)
   scenarios++
   await page.goto(url+'?tool=impact#marked')
   const siteField=page.locator('[data-gi=site]');await siteField.waitFor();await siteField.selectOption('chokepoint1')

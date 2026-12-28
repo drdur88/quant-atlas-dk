@@ -65,3 +65,13 @@
  #globeBox.enlarged.tools-folded #detailScale{bottom:38px}
  #worldBoard #globeBox.enlarged.tools-folded .earth-key{bottom:max(10px,env(safe-area-inset-bottom))}
 }
+
+@media(max-width:550px){
+ /* Leave a separate touch target for folding beside the detail chip. */
+ .globe-home #geoField:not(.gs-active) #globeBox:not(.enlarged) #detailToggle{top:var(--mobile-rail-height);max-width:calc(100% - 72px)}
+ .globe-home #geoField:not(.gs-active) #globeBox:not(.enlarged) #detailPanel{top:calc(var(--mobile-rail-height) + 46px);max-height:min(48dvh,calc(100% - var(--mobile-rail-height) - 60px))}
+}
+
+@media(max-width:550px) and (max-height:740px) and (orientation:portrait){
+ .globe-home #geoField:not(.gs-active) #globeBox:not(.enlarged) #detailPanel{max-height:min(48dvh,calc(100% - var(--mobile-rail-height) - 60px),calc(100svh - var(--bar) - var(--dock) - var(--mobile-rail-height) - 160px))}
+}

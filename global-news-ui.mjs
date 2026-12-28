@@ -1,4 +1,4 @@
-import {globalNewsSources,collectionKey,globalNewsMaxAge,globalNewsLanguages,globalNewsRegions,newsArticleUrl,newsSourceCredit} from './global-news-sources.mjs?v=3'
+import {globalNewsSources,collectionKey,globalNewsMaxAge,globalNewsLanguages,globalNewsRegions,newsArticleUrl,newsSourceCredit} from './global-news-sources.mjs?v=4'
 const $=id=>document.getElementById(id)
 const stamp=t=>Number.isFinite(t)&&t>0?new Date(t).toLocaleString('da-DK',{timeZone:'Europe/Copenhagen',dateStyle:'medium',timeStyle:'short'}):'Ikke endnu'
 const normalized=s=>s.normalize('NFKC').toLowerCase()
@@ -40,7 +40,7 @@ function render(){
   meta.append(element('span',s.label),element('span',s.kind),element('span',a.regions.join(' / ')+' · '+({ 'publisher-category':'Udgivers kategori','editorial-scope':'Udgivers regionalt fokus',unknown:'Region ukendt'}[a.regionBasis]||'Region ukendt')))
   const time=element('time',({published:'Publiceret ',updated:'Opdateret ','source-date':'Kildedato '}[a.timeKind])+stamp(a.time));time.dateTime=new Date(a.time).toISOString();meta.append(time);card.append(meta)
   const title=anchor(a.url,a.title);title.className='global-news-title';title.lang=a.lang;title.dir='auto';card.append(title)
-  const credit=element('div',null,'global-news-meta');credit.append(element('span',newsSourceCredit(s,a)),anchor(s.rights,s.license),element('span',status));card.append(credit)
+  const credit=element('div',null,'global-news-meta');credit.append(element('span',newsSourceCredit(s,a)),anchor(s.licenseUrl||s.rights,s.license),element('span',status));card.append(credit)
   if(s.translateAllowed&&a.lang!==target){
    const key=a.url+'|'+target+'|'+a.title,out=element('p',null,'global-news-translation');out.setAttribute('aria-live','polite')
    const button=element('button','Oversæt overskrift','outlined');button.type='button'

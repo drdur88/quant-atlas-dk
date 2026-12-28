@@ -1,4 +1,4 @@
-import {setupGlobeDetail} from './globe-detail.mjs?v=739'
+import {setupGlobeDetail} from './globe-detail.mjs?v=744'
 import {thinPoints,gridLines} from './globe-detail-model.mjs?v=731'
 import {camera} from './globe-camera.mjs?v=31'
 import {globeTools} from './globe-tools.mjs?v=740'

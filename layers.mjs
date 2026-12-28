@@ -1,6 +1,6 @@
 import {legacyNewsNotice} from './legacy-news-rights.mjs'
 import {mapScores} from './radar-data.mjs'
-import {modeNow,placeTools} from './map-modes.mjs?v=733'
+import {modeNow,placeTools} from './map-modes.mjs?v=744'
 import {change,onDate} from './insights.mjs'
 const $=s=>document.querySelector(s)
 const day=86400000

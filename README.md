@@ -18,7 +18,7 @@ Agenternes arbejdsdeling:
 
 [Gratis dataværktøjer](FREE_DATA_TOOLS.md) gør kildeoversigt, geografisk dækning og de valgte trafikberegninger reproducerbare i CSV.
 
-[Globalt nyhedsoverblik](NEWS-SOURCES.md) viser originale, kildeangivne overskrifter fra dokumenterede flersprogede udgivelser. Brugeraktiveret oversættelse kræver understøttelse i browseren; tomme eller utilgængelige udgaver vises åbent.
+[Globalt nyhedsoverblik](NEWS-SOURCES.md) viser originale, kildeangivne overskrifter fra dokumenterede flersprogede udgivelser. Brugeraktiveret oversættelse kræver understøttelse i browseren; tomme eller utilgængelige udgaver vises åbent. De nye japanske meddelelser er officielle finansnyheder, ikke uafhængig journalistik.
 
 Den tidligere generelle verdensnyhedsindsamling er sat på pause, hvor genbrugsrettigheder ikke er bekræftet. Den tidligere markedsnyhedsvisning bruger nu kun offentligt tilgængelig EIA-analyse. Georadar viser daterede historiske optællinger, men den aktuelle konfliktindikator er sat på pause; manglende markering er ikke bevis for fravær af hændelser. [Kildeskift og historisk sammenlignelighed](LEGACY-NEWS-RIGHTS.md).
 

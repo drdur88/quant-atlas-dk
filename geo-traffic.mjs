@@ -1,7 +1,7 @@
 // Browser-only snapshots. No keys, proxies or background jobs. Keep tracks only in memory.
 // https://openwaters.io/api/ais/ · https://openwaters.io/ais/faq/license/
 // https://www.digitraffic.fi/en/marine-traffic/ · https://avioadsb.org/docs/api
-import {sites} from './coverage-model.mjs'
+import {sites} from './coverage-model.mjs?v=743'
 const ais='https://meri.digitraffic.fi/api/ais/v1/'
 const air='https://avioadsb.org/v1/point/'
 const waters='https://ais.openwaters.io/v1/vessels?'
@@ -428,7 +428,6 @@ export function mountTraffic(root,api){
   function change(next,fromLink=false){
     const preserve=next!==kind&&$('hub').value==='centre'&&!fromLink
     stop();frames=[];index=-1;frozen=false;warning='';kind=next;selected=null;$('search').value=''
-    if(fromLink&&/^(s\d{9}|p~?[a-f0-9]{6})$/i.test(params.track))selected=params.track
     $('auto').checked=false
     const hub=$('hub')
     hub.querySelector('[value=finland]').disabled=kind!=='ship'
@@ -500,7 +499,6 @@ export function mountTraffic(root,api){
     $('frame').removeEventListener('input',scrub)
   }
   cleanup.share=()=>({kind,hub:$('hub').value,lat:centre.lat,lon:centre.lon,
-    moving:$('moving').checked?'1':'0',estimate:$('estimate').checked?'1':'0',
-    ...(selected?{track:selected}:{})})
+    moving:$('moving').checked?'1':'0',estimate:$('estimate').checked?'1':'0'})
   return cleanup
 }

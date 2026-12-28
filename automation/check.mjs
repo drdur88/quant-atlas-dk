@@ -617,3 +617,12 @@ await import('./globe-assets.browser.mjs')
 
 // Multi-point great-circle measurement (local user-defined vertices only).
 await import('./globe-path.browser.mjs')
+
+// User-local track/share privacy and validation before any live request.
+await import('./share-privacy.browser.mjs')
+
+// Actual first-use framing and control accessibility at short portrait sizes.
+await import('./globe-first-use.browser.mjs')
+
+// Measurement freshness, null/zero, delivery provenance and signed CSV numbers.
+await import('./saved-freshness.browser.mjs')

@@ -1,6 +1,6 @@
 import {countries} from './globe-gazetteer.mjs'
 import {exchanges,session} from './world-exchanges.mjs'
-import {distance} from './globe-tools.mjs?v=31'
+import {distance} from './globe-tools.mjs?v=740'
 import {ranked} from './radar-data.mjs'
 import {qualityOf} from './radar-quality.mjs'
 import {date,esc,line,num,watchlist,toggleWatch} from './radar-common.mjs'

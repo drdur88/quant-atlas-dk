@@ -22,3 +22,17 @@ export function archive(doc){
   ))throw Error('Ugyldige dækningsdata')
   return doc
 }
+
+// A valid empty sample is zero received fresh positions, not zero traffic.
+// Null means no validated observation (not necessarily no HTTP response).
+export function coverageReading(sample,previous){
+ if(!validExposure(sample)||sample===null)return {state:'unavailable',count:null,age:null,delta:null}
+ const count=sample[0],prior=validExposure(previous)&&previous!==null?previous[0]:null
+ return {state:count===0?'no_fresh_positions':'positions_received',count,age:sample[1],delta:prior===null?null:count-prior}
+}
+export function coverageFreshness(doc,now=Date.now()){
+ const latest=archive(doc).frames.at(-1)?.at
+ if(!Number.isFinite(latest)||!Number.isFinite(now)||latest>now)return {latest:null,ageMinutes:null,overdue:false}
+ const ageMinutes=Math.floor((now-latest)/60000)
+ return {latest,ageMinutes,overdue:ageMinutes>360}
+}

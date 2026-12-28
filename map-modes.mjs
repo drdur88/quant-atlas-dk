@@ -1,5 +1,5 @@
 import {strongest,deltaText,change} from './insights.mjs'
-import {prioritizeGlobeOrder,mountGlobeGuide} from './globe-guide.mjs'
+import {prioritizeGlobeOrder,mountGlobeGuide,mountGlobeLayout} from './globe-guide.mjs?v=744'
 
 const $=s=>document.querySelector(s)
 let mode='earth',browserKey=''
@@ -7,6 +7,7 @@ try{const saved=localStorage.getItem('qa-map-mode');if(['atlas','earth','intel']
 export const modeNow=()=>mode
 export function setupModes(map,refresh){
  prioritizeGlobeOrder()
+ mountGlobeLayout()
  const group=$('#viewModes')
  function set(value){
   mode=value

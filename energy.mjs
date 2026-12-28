@@ -1,6 +1,8 @@
+import {retrievalState,retrievalText,displayedIntervalCoverage,deliveryCoverage,energyCsvRows} from './energy-presentation.mjs?v=743'
+import {saveCsv} from './free-data-export.mjs?v=747'
 import {reviewedLegacyNews} from './legacy-news-rights.mjs'
 import {plot} from './energy-plot.mjs?v=2'
-import {day,buildModel,score,asOf,alignSeries} from './energy-model.mjs?v=3'
+import {day,buildModel,score,asOf,alignSeries} from './energy-model.mjs?v=743'
 const $=s=>document.querySelector(s),root=$('#energy'),desk=$('#enDesk'),lower=$('#enLower')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('da-DK',{maximumFractionDigits:d,minimumFractionDigits:d}):'–'
 const signed=(n,d=2)=>Number.isFinite(n)?(n>0?'+':'')+fmt(n,d):'–'
@@ -73,7 +75,8 @@ function spark(points,color){
 function watch(a){
  const {value,pct,delta,time:t}=asOf(a,now),d=decimals(a)
  const metric=section==='el'||a.parts||pct===null?delta:pct
- return '<button class="enWatch" data-en-pick="'+a.id+'" aria-pressed="'+(selected===a.id)+'"><span>'+esc(names[a.id]||a.name)+'<small>'+esc(a.unit)+(t?' · '+new Date(t).toLocaleDateString('da-DK',{timeZone:'Europe/Copenhagen',day:'numeric',month:'short'}):'')+'</small></span>'+spark(a.points.filter(p=>p[0]<=now).slice(-50),metric<0?'#ffa794':'#5ee4c4')+'<span>'+fmt(value,d)+'<small class="'+tint(metric)+'">'+signed(metric,d===4?3:2)+(section!=='el'&&!a.parts&&pct!=null?' %':'')+'</small></span></button>'
+ const cached=a.cached||!t||(section==='el'?now-t>(a.group==='energyPower'||a.id==='DK'?(a.intervalMs||900000):7200000):now-t>5*day)
+ return '<button class="enWatch" data-en-pick="'+a.id+'" aria-pressed="'+(selected===a.id)+'"><span>'+esc(names[a.id]||a.name)+'<small>'+esc(a.unit)+(t?' · '+new Date(t).toLocaleDateString('da-DK',{timeZone:'Europe/Copenhagen',day:'numeric',month:'short'}):'')+(cached?' · tidligere måling':'')+'</small></span>'+spark(a.points.filter(p=>p[0]<=now).slice(-50),metric<0?'#ffa794':'#5ee4c4')+'<span>'+fmt(value,d)+'<small class="'+tint(metric)+'">'+signed(metric,d===4?3:2)+(section!=='el'&&!a.parts&&pct!=null?' %':'')+'</small></span></button>'
 }
 function drawDesk(){
  const el=section==='el'
@@ -103,6 +106,8 @@ function drawDesk(){
  }
  const rows=matches.get(compare)||points
  const vals=points.map(p=>p[1])
+ const covered=displayedIntervalCoverage(points,a.intervalMs)
+ const rangeNote=points.length?points.length+' viste måletidspunkter'+(covered?' · '+covered.available+' af '+covered.expected+' intervaller mellem første og sidste viste starttid'+(covered.missing?' · '+covered.missing+' mangler (ikke udfyldt)':''):'')+(a.group==='energyPower'||a.id==='DK'?' · omfatter offentliggjorte leveringspriser, også fremtidige hvis tilgængelige.':'.'):'Ingen observationer i det viste interval.'
  const z=score(a.points,now)
  const stale=a.cached||!t||now-t>(el?(ahead?(a.intervalMs||900000):7200000):monthly?110*day:5*day)
  const periods=periodsFor(a.id)
@@ -116,9 +121,10 @@ function drawDesk(){
  '<div class="enRanges">'+periods.filter(([n],i)=>i===0||n===days||a.points[0][0]<a.points.at(-1)[0]-periods[i-1][0]*day).map(([n,label])=>'<button data-en-range="'+n+'" aria-pressed="'+(n===days)+'">'+label+'</button>').join('')+(ahead?'<small>+ offentliggjorte priser frem i tid</small>':'')+'</div>'+
  '<div id="enPlot"></div>'+
  (peer?'<div class="enCaption enMatch">'+link(peer.url,names[peer.id])+' · '+rows.filter(row=>row[2]!=null).length+' af '+rows.length+' tidspunkter matcher. Nøgletal gælder '+esc(names[a.id])+'.</div>':'')+
- '<div class="enStats">'+stat('Laveste',vals.length?fmt(Math.min(...vals),d):'–')+stat('Højeste',vals.length?fmt(Math.max(...vals),d):'–')+stat('Gennemsnit',fmt(vals.reduce((a,b)=>a+b,0)/vals.length,d))+stat('<button id="enZ">Z-score ⓘ</button>',signed(z))+'</div>'+
- '<div class="enCaption enOrigin">'+src+' · '+notes+'</div>'+related(a)+'</section><aside class="enWatchlist"><div class="enLine"><h2>'+(el?'Danmark':'Olie og gas')+'</h2><small>Seneste tal</small></div>'+(list.map(watch).join('')||'<p class="enCaption">Ingen aktuelle målinger.</p>')+'</aside></div>'
- exportData={a,points:rows,peer}
+ '<div class="enCaption" id="enCoverage">'+esc(rangeNote)+'</div>'+
+ '<div class="enStats">'+stat('Laveste af viste',vals.length?fmt(Math.min(...vals),d):'–')+stat('Højeste af viste',vals.length?fmt(Math.max(...vals),d):'–')+stat('Gennemsnit af viste',fmt(vals.reduce((a,b)=>a+b,0)/vals.length,d))+stat('<button id="enZ">Z-score ⓘ</button>',signed(z))+'</div>'+
+ '<div class="enCaption enOrigin">'+src+' · '+notes+'</div><p class="enCaption" id="enRetrieval">'+esc(retrievalText(a.retrieval,t=>stamp(t,true)))+(stale?' En vist Z-score er historisk ved den seneste gemte måling.':'')+'</p>'+related(a)+'</section><aside class="enWatchlist"><div class="enLine"><h2>'+(el?'Danmark':'Olie og gas')+'</h2><small>Seneste tal</small></div>'+(list.map(watch).join('')||'<p class="enCaption">Ingen aktuelle målinger.</p>')+'</aside></div>'
+ exportData={a,points:rows,peer,snapshotAt:snapshot.now,viewAt:now}
  if(points.length>1)clean=plot($('#enPlot'),rows,{unit:a.unit,intraday:el,now,color:'#5ee4c4',labelA:names[a.id],labelB:peer&&names[peer.id]})
  else $('#enPlot').innerHTML='<p class="enEmpty">For få observationer i perioden. Vælg et længere interval.</p>'
 }
@@ -129,9 +135,10 @@ function row(title,subtitle,value,note='',tone='',attr=''){
  return '<'+(attr?'button '+attr:'div')+' class="enRow"><span>'+esc(title)+'<small>'+esc(subtitle)+'</small></span><span>'+esc(value)+'<small class="'+tone+'">'+esc(note)+'</small></span></'+(attr?'button':'div')+'>'
 }
 const blank='<p class="enNote">Ingen gemte observationer endnu.</p>'
-function storeRow(a){
+function storeRow(a,group,includeRetrieval=false){
  const eu=a.unit==='%',diff=Number.isFinite(a.previous)?a.value-a.previous:null
- return row(a.country||a.name.split(' · ').slice(1).join(' · '),stamp(a.date)+(a.cached?' · Tidligere gemt':''),fmt(a.value,eu?1:2)+' '+a.unit,signed(diff,eu?1:2)+(eu?' pp.':' '+a.unit),tint(diff),'data-en-map="'+esc(a.id)+'"')
+ const state=retrievalState(group,a.cached)
+ return row(a.country||a.name.split(' · ').slice(1).join(' · '),stamp(a.date)+(state.state==='tidligere_gemt'||state.state==='seneste_forsoeg_uden_valideret_nyt_udtraek'?' · Tidligere gemt':'')+(includeRetrieval?' · '+retrievalText(state,t=>stamp(t,true)):''),fmt(a.value,eu?1:2)+' '+a.unit,signed(diff,eu?1:2)+(eu?' pp.':' '+a.unit),tint(diff),'data-en-map="'+esc(a.id)+'"')
 }
 function articles(full){
  const items=reviewedLegacyNews(snapshot.world.news).items.filter(n=>webURL(n.url))
@@ -143,16 +150,19 @@ function overview(){
   const {time,value,pct}=asOf(a,now)
   return row(a.name+' · '+a.id,stamp(time)+' · NYMEX',fmt(value,0)+' kontrakter',signed(pct)+' %',tint(pct),'data-en-pick="'+a.id+'"')
  }).join('')
- const stores=[w.euGas.items.find(a=>a.id==='gas-eu-eu'),w.gas.items.find(a=>a.id==='gas-us-48'),w.oil.items.find(a=>a.id==='oil-us')].filter(Boolean)
+ const stores=[['euGas','gas-eu-eu'],['gas','gas-us-48'],['oil','oil-us']].map(([group,id])=>({group,a:w[group].items.find(a=>a.id===id)})).filter(({a})=>a)
  const supply=monthlyIds.map(k=>all[k]).filter(Boolean).map(a=>{const p=asOf(a,now);return row(a.name,month(p.time),fmt(p.value,decimals(a)),a.unit,'','data-en-pick="'+a.id+'"')}).join('')
- return '<div class="enColumns"><div>'+block('Handelsvolumen',(volumes||blank)+'<p class="enNote">Volumen gælder den valgte futureserie. Seneste tal kan være foreløbige, især ved kontraktskift.</p>')+block('Olie- og gaslagre',(stores.map(storeRow).join('')||blank)+'<p class="enNote">Ændring fra ugen før. Vælg et område for at se kilden på globussen.</p>','<a href="#energi/lagre">Se alle</a>')+'</div><div>'+articles(false)+(supply?block('Månedstal for energi',supply):'')+'</div></div>'
+ return '<div class="enColumns"><div>'+block('Handelsvolumen',(volumes||blank)+'<p class="enNote">Volumen gælder den valgte futureserie. Seneste tal kan være foreløbige, især ved kontraktskift.</p>')+block('Olie- og gaslagre',(stores.map(({a,group})=>storeRow(a,w[group],true)).join('')||blank)+'<p class="enNote">Ændring fra ugen før. Vælg et område for at se kilden på globussen.</p>','<a href="#energi/lagre">Se alle</a>')+'</div><div>'+articles(false)+(supply?block('Månedstal for energi',supply):'')+'</div></div>'
 }
 function power(){
  const stats=['DK1','DK2'].map(k=>all[k]).filter(Boolean).map(a=>{
   const list=a.points.filter(p=>p[0]>=now&&p[0]<now+day)
   const sorted=list.slice().sort((x,y)=>x[1]-y[1])
-  const interval=(p,title)=>row(title,stamp(p[0],true)+' · '+(a.intervalMs||900000)/60000+' min.',fmt(p[1])+' DKK/MWh')
-  return block(a.id+' · '+a.name,sorted.length?interval(sorted[0],'Laveste pris')+interval(sorted.at(-1),'Højeste pris')+'<p class="enNote">Blandt '+list.length+' offentliggjorte intervaller med start inden for 24 timer. Sidste starttid er '+stamp(list.at(-1)[0],true)+' dansk tid.</p>':'<p class="enNote">Afventer næste offentliggørelse.</p>')
+  const coverage=deliveryCoverage(list,now,a.intervalMs)
+  const detail=coverage?coverage.available+' af '+coverage.expected+' forventede intervalstarter i de næste 24 timer · '+coverage.missing+' uden gemt pris.':list.length+' gemte priser i de næste 24 timer; intervalfrekvens ikke dokumenteret.'
+  const note='<p class="enNote">'+detail+' '+esc(retrievalText(a.retrieval,t=>stamp(t,true)))+'</p>'
+  const interval=(p,title)=>row(title,stamp(p[0],true)+(a.intervalMs?' · '+a.intervalMs/60000+' min.':' · ukendt interval'),fmt(p[1])+' DKK/MWh')
+  return block(a.id+' · '+a.name,(sorted.length?interval(sorted[0],'Laveste af tilgængelige priser')+interval(sorted.at(-1),'Højeste af tilgængelige priser')+'<p class="enNote">Sidste gemte leveringstid starter '+stamp(list.at(-1)[0],true)+' dansk tid.</p>':'<p class="enNote">Ingen gemt pris for næste 24 timer. Udtrækket kan være forældet.</p>')+note)
  }).join('')
  return '<div class="enColumns">'+stats+'</div>'+block('Sådan læses elmarkedet','<p class="enNote">DK1 dækker Vestdanmark og DK2 Østdanmark. Forskellen DK2 − DK1 er positiv, når strømmen er dyrere øst for Storebælt. Dagens priser kan være negative. Alle klokkeslæt vises i dansk tid.</p><p class="enNote">Vind, sol og øvrig produktion vises som foreløbige kvartersgennemsnit i MW. Negativ nettoimport betyder eksport. Forbrug inkl. tab beregnes som produktion plus nettoimport. Energinet advarer om fejl i soltal om natten, som også kan påvirke de beregnede tal. '+link('https://api.energidataservice.dk/meta/dataset/ElectricityProdex5MinRealtime','Energinet · CC BY 4.0')+'</p>')
 }
@@ -164,7 +174,7 @@ function stores(){
   const diff=a.previous?(a.value/a.previous-1)*100:null
   return row(a.name,'Syv dage til '+stamp(a.date),fmt(a.value,0)+' passager',diff==null?'–':signed(diff,1)+' %',tint(diff),'data-en-map="'+esc(a.id)+'"')
  }).join('')
- return '<div class="enColumns">'+block('Lagerbeholdning','<div class="enFilters">'+Object.entries(options).map(([v,n])=>'<button data-storage="'+v+'" aria-pressed="'+(v===storage)+'">'+n+'</button>').join('')+'</div><p class="enNote">'+(storage==='euGas'?'KYOS · Fyldningsgrad og ugentlig ændring i procentpoint.':'EIA · Niveau og ugentlig ændring. Landstal og områder overlapper.')+'</p>'+(storageRows.map(storeRow).join('')||blank),'<a href="#marked/energi">På globussen</a>')+block('Vigtige skibspassager','<p class="enNote">IMF PortWatch · Alle skibstyper i begge retninger sammenlignet med ugen før. Tallene viser trafik, ikke mængden af olie eller LNG.</p>'+(routes||blank),'<a href="#marked/skibsruter">Se ruter</a>')+'</div>'
+ return '<div class="enColumns">'+block('Lagerbeholdning','<div class="enFilters">'+Object.entries(options).map(([v,n])=>'<button data-storage="'+v+'" aria-pressed="'+(v===storage)+'">'+n+'</button>').join('')+'</div><p class="enNote">'+(storage==='euGas'?'KYOS · Fyldningsgrad og ugentlig ændring i procentpoint.':'EIA · Niveau og ugentlig ændring. Landstal og områder overlapper.')+'</p><p class="enNote" id="enStorageStatus">'+esc(retrievalText(retrievalState(w[storage]),t=>stamp(t,true)))+'</p>'+(storageRows.map(a=>storeRow(a,w[storage])).join('')||blank),'<a href="#marked/energi">På globussen</a>')+block('Vigtige skibspassager','<p class="enNote">IMF PortWatch · Alle skibstyper i begge retninger sammenlignet med ugen før. Tallene viser trafik, ikke mængden af olie eller LNG.</p><p class="enNote">'+esc(retrievalText(retrievalState(w.passages),t=>stamp(t,true)))+'</p>'+(routes||blank),'<a href="#marked/skibsruter">Se ruter</a>')+'</div>'
 }
 function reading(){
  const sources=[
@@ -212,13 +222,8 @@ async function refresh(manual=false){
 }
 function csv(){
  if(!exportData)return
- const {a,points,peer}=exportData
- const number=n=>Number.isFinite(n)?String(n).replace('.',','):''
- const rows=[peer?'Tid_UTC;'+a.id+';'+peer.id+';Enhed':'Tid_UTC;Værdi;Enhed;Serie',
-  ...points.map(([t,v,b])=>[new Date(t).toISOString(),number(v),...(peer?[number(b),a.unit]:[a.unit,a.id])].join(';'))]
- const b=document.createElement('a')
- b.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}))
- b.download='QuantAtlas-'+a.id+(peer?'-'+peer.id:'')+'.csv';b.click();setTimeout(()=>URL.revokeObjectURL(b.href),2000)
+ const {a,peer}=exportData
+ saveCsv('QuantAtlas-'+a.id+(peer?'-'+peer.id:'')+'.csv',energyCsvRows(exportData))
 }
 function chooseSeries(id,focus,scroll){
  if(id===selected&&!scroll)return

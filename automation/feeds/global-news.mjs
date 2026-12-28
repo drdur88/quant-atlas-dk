@@ -26,7 +26,7 @@ export function parseGlobalNews(xml,spec,now=Date.now()){
   const item=m[2],title=field(item,'title'),author=field(item,'dc:creator')||field(item,'author')
   const url=newsArticleUrl(field(item,'link')||clean(item.match(/<link\b[^>]*\bhref=["']([^"']+)["']/i)?.[1]),spec)
   const published=field(item,'pubDate')||field(item,'published'),sourceDate=field(item,'dc:date')
-  const time=publication(published||sourceDate||field(item,'atom:updated')||field(item,'a10:updated')||field(item,'updated')),timeKind=published?'published':sourceDate?'source-date':'updated'
+  const time=publication(published||sourceDate||field(item,'atom:updated')||field(item,'a10:updated')||field(item,'updated')),timeKind=published?(spec.publishedAsSourceDate?'source-date':'published'):sourceDate?'source-date':'updated'
   const rights=field(item,'copyright')||field(item,'dc:rights')||field(item,'rights')||field(item,'license')
   if(!title||title.length>360||!url||!Number.isFinite(time)||time>now||now-time>globalNewsMaxAge||spec.authorRequired&&(!author||author.length>180)||thirdParty.test(author)||rights||spec.id==='rba_en'&&(/\bjoint (?:media |press )?release\b/i.test(title)||thirdParty.test(title)))continue
   const categories=[...item.matchAll(/<category\b[^>]*>([\s\S]*?)<\/category\s*>/gi)].map(x=>clean(x[1]))
