@@ -17,6 +17,12 @@ import {overview, refresh, all, recoverPublicFeed} from './feeds/engine.mjs'
 import {worldRefresh, worldStatus} from './feeds/world.mjs'
 import {energyRefresh, energyStatus} from './feeds/energy.mjs'
 import {refreshPapers, paperStatus} from './feeds/papers.mjs'
+import {createFetchMeter} from './request-meter.mjs'
+
+// Measure actual transport attempts in this process without any extra requests.
+const meter=createFetchMeter(globalThis.fetch)
+globalThis.fetch=meter.fetch
+process.on('exit',()=>console.log('Public data request summary:',JSON.stringify(meter.summary())))
 
 const read = name => JSON.parse(readFileSync(name+'.json','utf8'))
 const sql = new DatabaseSync(':memory:')

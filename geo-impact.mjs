@@ -1,5 +1,5 @@
 import {day,duration,firstIndex,limit,markets,change,dayKey,parseDate,validate,explain,marketComparison} from './geo-impact-model.mjs'
-import {impactWeekRows,saveCsv} from './free-data-export.mjs?v=2'
+import {impactWeekRows,saveCsv} from './free-data-export.mjs?v=3'
 
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('da-DK',{maximumFractionDigits:d}):'—'
 const signed=(n,d=1)=>!Number.isFinite(n)?'—':(n>0?'+':'')+fmt(n,d)

@@ -1,4 +1,5 @@
 import {countries,cities} from './globe-gazetteer.mjs'
+import {archiveDates} from './globe-imagery.mjs?v=736'
 import {encodeDetail,decodeDetail,identifyMasterLevel,masterLevels,identifyPreset} from './globe-detail-model.mjs?v=731'
 
 const key='qa-globe-places-v1'
@@ -25,8 +26,9 @@ const normal=s=>String(s).toLocaleLowerCase('da').normalize('NFD').replace(/\p{M
   .replaceAll('ø','o').replaceAll('æ','ae').replaceAll('ł','l').replaceAll('ß','ss')
   .replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const positionOK=({lat,lon})=>Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180
-const day=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s
-const satelliteOK=s=>typeof s==='string'&&s.length<=21&&s.split(',').length<=2&&s.split(',').every(day)
+// A saved/shared date must obey the same UTC bounds and distinctness rules
+// as the archive's own date form. Do not silently restore a different map.
+const satelliteOK=s=>typeof s==='string'&&s.length<=21&&archiveDates(s).length>0
 const valid=p=>p&&positionOK(p)&&Number.isFinite(p.zoom)&&p.zoom>=1&&p.zoom<=96&&
   Object.hasOwn(modes,p.mode)&&Object.hasOwn(layers,p.layer)&&(!p.satellite||satelliteOK(p.satellite))
 

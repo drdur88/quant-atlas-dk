@@ -1,6 +1,6 @@
-import {sites,archive} from './coverage-model.mjs'
+import {sites,archive} from './coverage-model.mjs?v=2'
 import {shippingMap} from './globe-vessels.mjs'
-import {coverageRows,coverageSummary,saveCsv} from './free-data-export.mjs?v=2'
+import {coverageRows,coverageSummary,saveCsv} from './free-data-export.mjs?v=3'
 
 const stamp=at=>new Date(at).toLocaleString('da-DK',{timeZone:'Europe/Copenhagen',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
 const number=n=>n.toLocaleString('da-DK')
@@ -16,7 +16,7 @@ function reading(sample,previous,name){
     (delta===null?'':'<small>'+(delta>0?'+':'')+number(delta)+' siden sidst</small>')+'</div>'
 }
 export function mountCoverage(root,api){
-  const frames=archive(api.history).frames
+  const saved=archive(api.history),frames=saved.frames
   let index=frames.findIndex(f=>f.at===api.params.at)
   const missingAt=api.params.at!==undefined&&index<0
   if(index<0)index=frames.length-1
@@ -48,6 +48,8 @@ export function mountCoverage(root,api){
     el('impact').hidden=!site.passage
     el('check').textContent=row.some(r=>!r?.[0])?'Uden friske positioner er trafikniveauet ukendt.':'Optælling af modtagne positioner. Dækningen kan variere.'
     if(prev)el('check').textContent+=' Ændringer er i forhold til '+stamp(prev.at)+'.'
+    const cooldowns=Object.entries(saved.retryUntil||{}).filter(([,at])=>at>Date.now())
+    if(cooldowns.length)el('check').textContent+=' Kildebegrænsning: '+cooldowns.map(([kind,at])=>(kind==='ship'?'Skibe':'Fly')+' tidligst nyt forsøg '+stamp(at)).join(' · ')+'.'
     const totals=coverageSummary(api.history,site.id)
     el('archiveSummary').textContent=totals.map(t=>(t.kind==='ship'?'Skibe':'Fly')+': '+t.positions+' med positioner, '+t.zero+' uden friske positioner, '+t.unavailable+' uden svar').join(' · ')
     el('archiveCount').textContent=frames.length+' stikprøver for '+site.name+'.'

@@ -1,4 +1,4 @@
-import {sharedAnalysis,openShare} from './geo-share.mjs?v=731'
+import {sharedAnalysis,openShare} from './geo-share.mjs?v=736'
 
 const tools=[
  ['time','Tidsmaskine','M3 11a9 9 0 1 1 2.8 7M3 5v6h6M12 7v5l3 2'],
@@ -84,10 +84,10 @@ export function setupStudio(map,{load,prepare}){
       }
       const [mod,world,status,history]=await Promise.all([
         id==='traffic'?import('./geo-traffic.mjs?v=400'):
-        id==='coverage'?import('./geo-coverage.mjs?v=734'):
+        id==='coverage'?import('./geo-coverage.mjs?v=735'):
         id==='weather'?import('./geo-weather.mjs?v=400'):
-        id==='impact'?import('./geo-impact.mjs?v=734'):
-        id==='flows'||id==='scenario'?import('./geo-flows.mjs?v=400'):import('./geo-lens.mjs?v=734'),
+        id==='impact'?import('./geo-impact.mjs?v=735'):
+        id==='flows'||id==='scenario'?import('./geo-flows.mjs?v=400'):import('./geo-lens.mjs?v=736'),
         ['flows','scenario','radar','impact'].includes(id)?load():null,
         ['xai','flows','scenario'].includes(id)?window.radarStatus||data('status'):null,
         ['time','radar'].includes(id)?data('history/globe'):['coverage','impact'].includes(id)?data('history/'+id):null

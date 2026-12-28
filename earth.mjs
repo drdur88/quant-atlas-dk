@@ -1,4 +1,4 @@
-import {setupGlobeDetail} from './globe-detail.mjs?v=732'
+import {setupGlobeDetail} from './globe-detail.mjs?v=736'
 import {thinPoints,gridLines} from './globe-detail-model.mjs?v=731'
 import {camera} from './globe-camera.mjs?v=31'
 import {globeTools} from './globe-tools.mjs?v=31'
@@ -11,7 +11,7 @@ import {simplifyTopology} from './globe-render-geometry.mjs'
 const rad=Math.PI/180
 const palette={open:'#60f6c9',break:'#ffbf64',closed:'#b2c6db'}
 const priority=['XCSE','XNYS','XLON','BVMF','XJSE','XBOM','XDFM','XTKS','XHKG','XASX','XSES','XMEX','XTSE','XSHG','XKRX','XNZE','XSAU']
-import {createImagery} from './globe-imagery.mjs?v=730'
+import {createImagery} from './globe-imagery.mjs?v=736'
 export function earth(canvas,select,countryInfo){
  const ctx=canvas.getContext('2d'),box=canvas.parentElement
  const projection=geoOrthographic().precision(.5),path=geoPath(projection,ctx)

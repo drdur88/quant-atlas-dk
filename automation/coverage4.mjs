@@ -36,9 +36,20 @@ export function endpoint({lat,lon},kind){
   const bbox=[lat-dy,lon-dx,lat+dy,lon+dx].map(x=>x.toFixed(4)).join(',')
   return 'https://ais.openwaters.io/v1/vessels?bbox='+bbox+'&kind=vessel&max_age=5m'
 }
-export async function collect(now=Date.now,request=fetch,spacing=4000){
-  const frame={at:now(),rows:{}},resume=new Map()
-  const queue=sites.slice()
+// Retry-After can be delay-seconds or an HTTP-date. Persist the deadline
+// across scheduled runners; neither a new runner IP nor a manual dispatch
+// should be used to circumvent the provider's limit.
+export function retryUntil(value,now){
+  const seconds=typeof value==='string'&&/^\d+$/.test(value.trim())?Number(value):NaN
+  const parsed=Number.isSafeInteger(seconds)?now+(seconds+1)*1000:Date.parse(value||'')+1000
+  return Number.isSafeInteger(parsed)&&parsed>now&&parsed<9e15?parsed:now+180000
+}
+function activeCooldown(prior,now){
+  return Object.fromEntries(channels.filter(k=>Number.isSafeInteger(prior?.[k])&&prior[k]>now&&prior[k]<9e15).map(k=>[k,prior[k]]))
+}
+export async function collect(now=Date.now,request=fetch,spacing=4000,prior={}){
+  const frame={at:now(),rows:{}},resume=new Map(Object.entries(activeCooldown(prior,now())))
+  const queue=channels.every(k=>now()<(resume.get(k)||0))?[]:sites.slice()
   let slot=0
   async function worker(){
     while(queue.length){
@@ -50,8 +61,7 @@ export async function collect(now=Date.now,request=fetch,spacing=4000){
         try{
           const r=await request(endpoint(site,kind),{signal:AbortSignal.timeout(10500),headers:{'User-Agent':'QuantAtlas/4.0 (github.com/drdur88/quant-atlas-dk)'}})
           if(r.status===429){
-            const after=Number(r.headers?.get('Retry-After'))
-            resume.set(kind,now()+(after>0?after+1:180)*1000)
+            resume.set(kind,Math.max(resume.get(kind)||0,retryUntil(r.headers?.get('Retry-After'),now())))
           }
           if(!r.ok)return null
           return summarize(site,kind,await r.json(),now())
@@ -61,18 +71,27 @@ export async function collect(now=Date.now,request=fetch,spacing=4000){
   }
   // 16 calls per provider per publication, no retries or background polling.
   await Promise.all([worker(),worker(),worker()])
-  return frame
+  for(const site of sites)if(!frame.rows[site.id])frame.rows[site.id]=[null,null]
+  return {...frame,retryUntil:activeCooldown(Object.fromEntries(resume),now())}
 }
-export async function publishCoverage(path='history/coverage.json'){
+export async function publishCoverage(path='history/coverage.json',{now=Date.now,request=fetch,spacing=4000,report=console.log}={}){
   let doc
   try{doc=archive(JSON.parse(await readFile(path,'utf8')))}
   catch(e){if(e.code!=='ENOENT')throw e;doc={version:1,frames:[]}}
   const prev=doc.frames.at(-1)
-  if(prev&&Date.now()-prev.at<2*3600000)return
-  const next=await collect()
+  if(prev&&now()-prev.at<2*3600000)return
+  const prior=doc.retryUntil||{}
+  if(channels.every(k=>now()<(prior[k]||0))){
+    report('Traffic sample: both provider cooldowns active; no requests')
+    return
+  }
+  const {retryUntil:deadlines,...next}=await collect(now,request,spacing,prior)
   const count=Object.values(next.rows).flat().filter(Boolean).length
-  console.log('Traffic sample:',count,'of',sites.length*2,'successful requests')
-  if(!count)return
-  doc.frames=[...doc.frames,next].slice(-240)
+  report('Traffic sample:',count,'of',sites.length*2,'successful requests; cooldowns:',Object.keys(deadlines).length)
+  if(count)doc.frames=[...doc.frames,next].slice(-240)
+  // Even an entirely throttled sample must persist provider cooldown metadata.
+  // Never create a fictitious zero-traffic frame after a failed request.
+  if(!count&&JSON.stringify(prior)===JSON.stringify(deadlines))return
+  doc.retryUntil=deadlines
   await writeFile(path,JSON.stringify(archive(doc))+'\n')
 }

@@ -10,6 +10,9 @@ try{
  for(const width of [1440,390]){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',isMobile:width<500,hasTouch:width<500})
   await context.route('**/*',r=>r.request().url().startsWith(server.base)?r.continue():r.abort())
+  const coverageFixture=JSON.parse(readFileSync(new URL('../history/coverage.json',import.meta.url)))
+  const deadline=Date.now()+3600000
+  await context.route('**/history/coverage.json',r=>r.fulfill({json:{...coverageFixture,retryUntil:{ship:deadline}}}))
   await context.routeWebSocket('**/*',ws=>ws.close())
   const page=await context.newPage();page.setDefaultTimeout(10000)
   const errors=[];page.on('pageerror',e=>errors.push(e.message))
@@ -30,6 +33,10 @@ try{
    await slider.waitFor({state:'attached'})
    assert.equal(Number(await slider.inputValue()),0)
    assert.equal(await indicator.isVisible(),false)
+   if(tool==='coverage'){
+    assert.match(await page.locator('[data-cov=check]').textContent(),/Kildebegrænsning: Skibe tidligst nyt forsøg/)
+    assert.doesNotMatch(await page.locator('[data-cov=check]').textContent(),/Fly tidligst nyt forsøg/)
+   }
    console.log(`${tool}, ${width}px: missing and exact archive links PASS`)
   }
   assert.deepEqual(errors,[]);await context.close()

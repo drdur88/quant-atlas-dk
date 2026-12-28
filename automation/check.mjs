@@ -607,3 +607,7 @@ await import('./globe-performance.browser.mjs')
 
 // Shared historical snapshots must report missing dates explicitly.
 await import('./measurement-truth.browser.mjs')
+
+// XAI and satellite archive truthfulness, including unavailable imagery.
+await import('./xai-truth.browser.mjs')
+await import('./globe-archive-navigation.browser.mjs')

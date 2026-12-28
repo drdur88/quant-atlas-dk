@@ -126,7 +126,7 @@ const jobs = {
   quantitativeFinance: journal('quantitativeFinance','1469-7696'),
   financialMarkets: journal('financialMarkets','1386-4181')
 }
-export const refreshPapers = (db, run=jobs) => refreshCollections(db,run,periods,mergePapers)
+export const refreshPapers = (db, run=jobs) => refreshCollections(db,run,periods,mergePapers,periods)
 export async function paperStatus(db) {
   const sources = await collectionStatus(db,periods)
   const rows = Object.values(sources).flatMap(source => source.items)

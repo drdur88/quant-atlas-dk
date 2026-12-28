@@ -2,7 +2,7 @@
 // Machine-readable timestamps are UTC; unknown values are empty rather than
 // silently converted to zero. Spreadsheet-formula-like text is escaped.
 import {qualityOf} from './radar-quality.mjs'
-import {sites,channels,archive} from './coverage-model.mjs'
+import {sites,channels,archive} from './coverage-model.mjs?v=2'
 import {categories,day,weeks,duration,validate,parseDate,dayKey,explain,limit,firstIndex} from './geo-impact-model.mjs'
 
 function field(value){
