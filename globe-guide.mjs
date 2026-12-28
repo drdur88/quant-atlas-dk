@@ -12,6 +12,35 @@ export function prioritizeGlobeOrder(doc=document){
  space.append(...siblings)
  return true
 }
+// On short portrait screens put the globe before the secondary analysis
+// toolbar. Move the actual DOM, not only CSS order, so Tab follows the view.
+// Once a tool is open, restore its existing toolbar-above-panel arrangement.
+export function orderGlobeTools(doc,compact){
+ const tools=doc.querySelector('#geoTools'),field=doc.querySelector('#geoField')
+ const stack=field?.parentElement
+ if(!stack||tools?.parentElement!==stack)return false
+ const below=compact&&!field.classList.contains('gs-active')
+ if(below?stack.lastElementChild===tools:tools.nextElementSibling===field)return false
+ const focused=tools.contains(doc.activeElement)?doc.activeElement:null
+ if(below)stack.append(tools)
+ else stack.insertBefore(tools,field)
+ if(focused){
+  focused.focus({preventScroll:true})
+  // Reparenting on resize can move a focused tool off-screen. Keep actual
+  // keyboard focus visible, including above the fixed mobile navigation.
+  focused.scrollIntoView?.({block:'center',inline:'nearest',behavior:'instant'})
+ }
+ return true
+}
+export function mountGlobeLayout(doc=document){
+ const field=doc.querySelector('#geoField'),win=doc.defaultView
+ if(!field||!win?.matchMedia)return
+ const compact=win.matchMedia('(max-width:550px) and (max-height:740px) and (orientation:portrait)')
+ const refresh=()=>orderGlobeTools(doc,compact.matches)
+ refresh()
+ compact.addEventListener('change',refresh)
+ new win.MutationObserver(refresh).observe(field,{attributes:true,attributeFilter:['class']})
+}
 export function guideIntro(){return `<h2 id="modalTitle">Guide til jordkloden</h2>
  <section id="globeGuide" aria-label="Kom i gang med gratisværktøjer">
   <p>Brug publicerede data og indbyggede værktøjer uden egen API-nøgle. Udbydernes brugsvilkår kan variere.</p>
