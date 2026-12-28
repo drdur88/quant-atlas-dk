@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {coverageReading,coverageFreshness,sites} from '../coverage-model.mjs'
-import {coverageRows,coverageColumns} from '../free-data-export.mjs'
+import {csv,coverageRows,coverageColumns} from '../free-data-export.mjs'
 import {retrievalState,retrievalText,intervalCoverage,displayedIntervalCoverage,deliveryCoverage,energyCsvRows,pointKind} from '../energy-presentation.mjs'
 import {buildModel,score,asOf} from '../energy-model.mjs'
 const now=Date.UTC(2026,11,28,22,35),quarter=900000
@@ -64,4 +64,9 @@ test('model projection adds retrieval metadata without changing point values, ti
  assert.deepEqual(asOf(model.wind,now),{time:t,value:5,delta:1,pct:25})
  assert.equal(model.wind.retrieval.state,'seneste_forsoeg_uden_valideret_nyt_udtraek')
  assert.equal(score(model.wind.points,now),score(points,now))
+})
+
+test('CSV preserves strict negative decimal values without enabling formula-like strings',()=>{
+ const raw=csv([['-2,5','-2.5','-2','-2+3',' -2','-2E3','+2','@SUM(A1)','=SUM(A1)']])
+ assert.equal(raw, '\uFEFF"-2,5";"-2.5";"-2";"\'-2+3";"\' -2";"\'-2E3";"\'+2";"\'@SUM(A1)";"\'=SUM(A1)"\r\n')
 })

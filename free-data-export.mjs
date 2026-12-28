@@ -11,7 +11,7 @@ function field(value){
  let text=String(value)
  // Prevent formulas in consumer spreadsheets, including text with preceding
  // spaces, tabs or carriage returns. Numeric negatives stay numeric.
- if(typeof value==='string'&&(/^[\s\uFEFF]*[=+@-]/.test(text)||/^[\t\r\n]/.test(text)))text="'"+text
+ if(typeof value==='string'&&!(text===text.trim()&&/^-\d+(?:[,.]\d+)?$/.test(text))&&(/^[\s\uFEFF]*[=+@-]/.test(text)||/^[\t\r\n]/.test(text)))text="'"+text
  return '"'+text.replaceAll('"','""')+'"'
 }
 export function csv(rows){
