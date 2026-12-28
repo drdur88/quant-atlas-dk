@@ -1,3 +1,5 @@
+import {knowledge} from './knowledge.mjs'
+const policy=knowledge.dataGuardian
 import {qualityOf, snapshotWarning} from '../../radar-quality.mjs'
 
 const day = 86400000
@@ -18,7 +20,7 @@ function validSeries(points, at) {
 // A local Isolation Forest. Each random tree sees only historical vectors.
 // Grow just the branch leading to the new observation, since all other branches
 // are irrelevant to its path length. c(n) = 2 * (H(n) - 1) accounts for ties.
-const sampleSize = 48, trees = 48
+const sampleSize = policy.isolationSampleSize, trees = policy.isolationTrees
 const c = [0, 0]
 for (let n = 2; n <= sampleSize; n++) c[n] = c[n - 1] + 2 / n
 function isolationScore(history, target) {
@@ -74,7 +76,7 @@ function checkJump(points) {
   const score = isolationScore(history, target)
   // Rare jumps can reflect genuine news. Require both isolation and a change
   // far outside the historic range, then request review without blocking.
-  return {score, review: score >= 0.6 && target[0] > 3 * Math.max(...steps)}
+  return {score, review: score >= policy.anomalyThreshold && target[0] > policy.jumpMultiplier * Math.max(...steps)}
 }
 
 export function guardData({snapshot, previous, now = Date.now()}) {
@@ -91,7 +93,7 @@ export function guardData({snapshot, previous, now = Date.now()}) {
     return {findings, metrics}
   }
   const warning = snapshotWarning(at, now)
-  if (at > now + 5 * 60000 || at < previous?.now) {
+  if (at > now + policy.snapshotSkewMinutes * 60000 || at < previous?.now) {
     report('critical', 'snapshot_clock', 'Udtrækkets tid ligger i fremtiden eller før sidste udtræk.',
       'Kontrollér UTC-tid og rækkefølgen af kørslerne.')
   } else if (warning) {

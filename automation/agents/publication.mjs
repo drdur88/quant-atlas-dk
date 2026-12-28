@@ -6,6 +6,7 @@ import {availableMarkets,generate} from './hypothesis-generator.mjs'
 import {walkForward,errors,fitStrategy} from './strategy-scientist.mjs'
 import {explain} from './explainable-ai.mjs'
 import {challenge} from './devils-advocate.mjs'
+import {knowledge,checkResearchEvidence,summarizeLearning} from './knowledge.mjs'
 
 const hour=3600000,version=1
 const read=path=>JSON.parse(readFileSync(path,'utf8'))
@@ -38,13 +39,13 @@ export function follow(previous=[],markets,studies,at){
     const {id,origin,explanation:{prediction},baseline,peer}=study
     const time=origin+2*hour
     check(Number.isSafeInteger(origin)&&valid(prediction)&&valid(baseline),'Ugyldig ny prognose')
-    if(origin>at||time-hour-at<5*60000||ledger.some(r=>r.id===id&&r.time===time))continue
+    if(origin>at||time-hour-at<knowledge.ledger.minimumLeadMinutes*60000||ledger.some(r=>r.id===id&&r.time===time))continue
     ledger.push({id,issued:at,time,prediction,baseline,peer,actual:null})
   }
   const counts=new Map()
   return ledger.reverse().filter(row=>{
     counts.set(row.id,(counts.get(row.id)||0)+1)
-    return counts.get(row.id)<=120
+    return counts.get(row.id)<=knowledge.ledger.maxRecordsPerMarket
   }).reverse()
 }
 
@@ -54,10 +55,10 @@ function study(asset,universe){
   const test=walkForward(rows,cut)
   const model=fitStrategy(rows,latest.x)
   const explanation=explain({...model,names,threshold:model.baseline})
-  check(unique(test)&&test.length>=32&&test.every(r=>r.origin<r.time&&[r.prediction,r.actual,r.baseline].every(valid)),
+  check(unique(test)&&test.length>=knowledge.devilsAdvocate.minTestRows&&test.every(r=>r.origin<r.time&&[r.prediction,r.actual,r.baseline].every(valid)),
     'Fejl i testperioden for '+id)
   const sum=explanation.contributions.reduce((a,b)=>a+b.effect,explanation.base)
-  check(valid(model.prediction)&&Math.abs(sum-model.prediction)<1e-8,'SHAP-bidrag stemmer ikke for '+id)
+  check(valid(model.prediction)&&Math.abs(sum-model.prediction)<knowledge.explainableAI.additivityTolerance,'SHAP-bidrag stemmer ikke for '+id)
   return {id,label,hourly,count,source,sourceUrl,question,peer,alternatives,validationEnd:rows[cut-2].time,
     origin:latest.origin,baseline:model.baseline,imputed:latest.x[2]==null,explanation,
     ...errors(test),test}
@@ -77,6 +78,7 @@ export function buildResearch({status,energy,papers},previous=null){
     const review=reviews[i]
     check(review.id===s.id&&review.adjusted>=review.p&&review.adjusted<=1,'Ugyldig statistisk kontrol')
     s.review=review
+    checkResearchEvidence(s,at)
   }
   const ledger=follow(previous?.ledger,universe,previous?.at===at?[]:studies,at)
   const report={version,at,studies,skipped,ledger,literature}
@@ -100,8 +102,12 @@ export function publishResearch(data,{directory='history',summary=process.env.GI
     'Registrerede prognoser med senere observation · '+ledger.filter(s=>s.actual!=null).length+' af '+ledger.length+'.'
   writeFileSync(file+'.tmp',JSON.stringify(report)+'\n')
   renameSync(file+'.tmp',file)
-  console.log(output)
-  if(summary)appendFileSync(summary,'\n## [Forskningsrapport](https://drdur88.github.io/quant-atlas-dk/#radar/analyser)\n\n'+output+'\n')
+  const learning=summarizeLearning(ledger)
+  const feedback='\n\nFælles agentprotokol: '+knowledge.version+'. Fejlmåling pr. marked (ikke handelsafkast):\n'+
+    (learning.length?learning.map(row=>'  '+row.id+': '+row.scored+' afgjorte, '+row.unscored+
+      ' uden observeret udfald'+(row.scored?'; MAE '+row.modelMAE.toFixed(5)+' mod '+row.baselineMAE.toFixed(5):'')).join('\n'):'  Intet afgjort prognosegrundlag endnu.')
+  console.log(output+feedback)
+  if(summary)appendFileSync(summary,'\n## [Forskningsrapport](https://drdur88.github.io/quant-atlas-dk/#radar/analyser)\n\n'+output+feedback+'\n')
   return report
 }
 

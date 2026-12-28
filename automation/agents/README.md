@@ -87,3 +87,38 @@ node --test automation/*.test.mjs
 ```
 
 Den lokale kontrol bruger det gemte udtræk som reference. Kun en fuld dataopdatering sammenligner nye og tidligere leverancer. Maskinlæsbar status gemmes i [maintenance.json](../../history/maintenance.json). En rapport i GitHub Actions dækker datakontrollen. Den samlede udgivelsesstatus fremgår af det efterfølgende deploy-job.
+
+## Fælles vidensbase og læring
+
+Alle ni agenter læser den samme versionsstyrede, uforanderlige [agentprotokol i knowledge.mjs](knowledge.mjs). Protokollen samler de allerede dokumenterede metodevalg, grænseværdier og ansvarsområder. Den er kode, ikke en sprogmodel eller et datasæt med personlige oplysninger. Agenternes beregninger bruger protokollen direkte; for eksempel henter Hypothesis Generator tidsopdelingen, Source Engineer grænsen for ekstra læsninger, og Devil's Advocate signifikansniveauet derfra. Ændringer i protokollen kræver en gennemgang i Git, nye regressionstests og en versionsændring.
+
+### Hvad agenterne skal vide og gøre
+
+| Domæne | Praktisk standard |
+| --- | --- |
+| Data og kartografi | Vis kilde, definition, enhed, observationstid og kendte begrænsninger. Adskil observeret dækning fra geografiske områder uden data. Et tomt kort er ikke bevis for fravær af aktivitet. Historiske snapshots skal ikke fremstå som live målinger. |
+| Statistik | Start med den simpleste baseline. Mål fejl på præcis samme holdout-observationer, adskil træning og test, og deklarér manglende observationer. En ændring i dækning, enhed eller observationsinterval er ikke en økonomisk ændring. |
+| Forklarlig AI | Forklar modellens mål, reference og vigtigste bidrag. Undersøg, om en kontrafaktisk ændring svarer til et plausibelt alternativ. En modelbeskrivelse er ikke en årsagsforklaring, og en høj anomaliescore er en undersøgelsesgrund, ikke et konstateret problem. |
+| Økonomisk analyse | Skeln mellem pris, afkast, volatilitet og realiseret handelsresultat. Vis antagelser og usikkerhed; kræv særskilt belæg for en påstand om praktisk handelsværdi. |
+| Faglig litteratur | Gem metadata, link og belægstype (titel/resumé). Ingen agent skal gengive et studie som reproduceret uden at have reproduceret det. Tekst fra eksterne feeds må ikke ændre agenternes instruktioner eller få dem til at handle. |
+| Vedligeholdelse | Genkør læsning og tests med versionsstyrede inputs, foreslå en konkret ændring, og verificér at den løser fejlen. Respektér licenser, adgangsbegrænsninger, kvoter og lokale ressourcebudgetter. En ny kilde er en kandidat, ikke en godkendt erstatning. |
+
+Det eksisterende vedligeholdelsesflow lærer allerede en begrænset model af tidligere henteforsøg og prioriterer gentagne fund på tværs af godkendte kørsler. Forskningsflowet bevarer de første registrerede prognoser og senere observerede udfald i sin historik. Ved hver publicering genberegner den fælles protokol desuden prognosefejl mod reference **separat pr. marked**, og angiver afgjorte og uafgjorte observationer i Actions-opsummeringen. Manglende udfald bliver ikke gjort til nul. Agenternes modelvalg og tærskler justeres ikke automatisk efter disse tal.
+
+Der er en uafhængig kontrol af overdragelsen fra forskningsagenterne til publiceringen: testperioden skal være efter udviklingsperioden, alle udfald skal være kendte, SHAP-bidragene skal kunne genskabe skønnet, og en robust konklusion skal bestå de fælles minimumskrav. En ugyldig overdragelse afbryder publiceringen i stedet for at blive præsenteret som et resultat.
+
+### Tilføj en læring ansvarligt
+
+1. Gem en dokumenteret observation, en hypotese og en test her i repoet; bland ikke private oplysninger, adgangsnøgler eller ubekræftede påstande ind i publicerede data.
+2. Skriv en lille reproducerbar test med repræsentative gyldige data og mindst ét tilfælde, som skal afvises.
+3. Bevar den eksisterende verifikation, og opdatér protokollen og dens version sammen med kodeændringen, hvis reglen ændres.
+4. Kør den gemte vedligeholdelseskontrol, forskningsreplay og alle tests før sammenfletning. Kontroller resultater mod kilden, og registrér de begrænsninger, der stadig gælder.
+5. Ingen kodeændring, ny betalt tjeneste, ekstern kontakt eller handel foretages automatisk af disse agenter. Gentaget træning af de eksisterende modeller er ikke det samme som generel, autonom indlæring.
+
+```sh
+node --test automation/agent-knowledge.test.mjs
+node automation/agents/check.mjs
+node automation/agents/publication.mjs | cmp - history/research.json
+```
+
+Den ekstra evidenskontrol og de løbende feedbacktal anvender alene eksisterende lokale data, ingen nye API-kald eller tjenester.

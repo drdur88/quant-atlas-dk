@@ -1,3 +1,5 @@
+import {knowledge} from './knowledge.mjs'
+const policy=knowledge.chiefMaintainer
 // Nearest-neighbour classifier for the outcome of the next scheduled read.
 // The label is always strictly later than its features. A score ranks safe
 // recovery attempts, never authorizes one or changes market observations.
@@ -7,7 +9,7 @@ function sequence(rows,at){
     if(Array.isArray(row)&&Number.isSafeInteger(row[0])&&row[0]>0&&row[0]<=at&&
       (row[1]===0||row[1]===1))valid.set(row[0],row[1])
   }
-  return [...valid].sort(([a],[b])=>a-b).slice(-30)
+  return [...valid].sort(([a],[b])=>a-b).slice(-policy.recoveryHistoryLength)
 }
 function describe(rows){
   const y=rows.map(r=>r[1]),last=y.at(-1)
