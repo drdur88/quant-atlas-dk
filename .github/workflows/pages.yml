@@ -22,6 +22,8 @@ jobs:
           node-version: '24'
       - run: npm ci --prefix automation --ignore-scripts
       - run: node --test automation/*.test.mjs
+      - name: Kontrollér tracked kode og data før opdatering
+        run: node automation/security/check.mjs --summary
       - run: node automation/refresh.mjs
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
@@ -32,6 +34,8 @@ jobs:
           COMPANIES_HOUSE_API_KEY: ${{ secrets.COMPANIES_HOUSE_API_KEY }}
           ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
           USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
+      - name: Kontrollér de nye datafiler før publicering
+        run: node automation/security/check.mjs --summary
       - name: Klargør Pages-filer under projektets websti
         run: |
           mkdir -p site/quant-atlas-dk
