@@ -1,14 +1,17 @@
+import {legacyNewsFromGlobal,validReviewedLegacyHeadline} from '../../legacy-news-rights.mjs'
 import {globalNewsJobs,globalNewsPeriods,globalNewsSpecs,mergeGlobalNews} from './global-news.mjs'
-import {fetchNews} from './world-news.mjs'
 import {fetchVolumes} from './world-volumes.mjs'
 import {collectionStatus, refreshCollections} from './collections.mjs'
 import {fetchPassages,fetchPorts} from './ports.mjs'
 import {fetchBanks} from './banks.mjs'
 import {fetchGas,fetchOil,fetchEuGas} from './stocks.mjs'
 const hour=3600000
-const periods={...globalNewsPeriods,news:15*60000,volumes:hour,passages:6*hour,ports:6*hour,banks:hour,gas:6*hour,oil:6*hour,euGas:6*hour}
-const jobs={...globalNewsJobs,news:fetchNews,volumes:fetchVolumes,passages:fetchPassages,ports:fetchPorts,banks:fetchBanks,gas:fetchGas,oil:fetchOil,euGas:fetchEuGas}
-export const worldStatus = db => collectionStatus(db, periods)
+const periods={...globalNewsPeriods,volumes:hour,passages:6*hour,ports:6*hour,banks:hour,gas:6*hour,oil:6*hour,euGas:6*hour}
+const jobs={...globalNewsJobs,volumes:fetchVolumes,passages:fetchPassages,ports:fetchPorts,banks:fetchBanks,gas:fetchGas,oil:fetchOil,euGas:fetchEuGas}
+export async function worldStatus(db){
+  const world=await collectionStatus(db,periods)
+  return {...world,news:legacyNewsFromGlobal(world.globalNews_eia_en)}
+}
 function merge(key,before,now,entries){
   if(globalNewsSpecs[key])return mergeGlobalNews(globalNewsSpecs[key],before,now,entries)
   const byKey=new Map()
@@ -27,7 +30,7 @@ function merge(key,before,now,entries){
   }
   if(key==='news'){
     for(const a of [...entries,...before]){
-      if(!a.title||!a.source||!/^https:\/\//i.test(a.url)||!Number.isFinite(a.time)||a.time>now+60000||now-a.time>14*86400000)continue
+      if(!validReviewedLegacyHeadline(a)||!a.title||!a.source||!/^https:\/\//i.test(a.url)||!Number.isFinite(a.time)||a.time>now+60000||now-a.time>14*86400000)continue
       if(!byKey.has(a.url))byKey.set(a.url,a)
     }
     const titles=new Set()

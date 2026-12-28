@@ -1,3 +1,4 @@
+import {legacyNewsNotice,reviewedLegacyNews,newsRegime} from './legacy-news-rights.mjs'
 import {categories,checkTimeline,dateKey,newsSignals,topic,DAY} from './geo-history.mjs'
 import {exchanges,session} from './world-exchanges.mjs'
 import {regionFor,ranked} from './radar-data.mjs'
@@ -29,7 +30,7 @@ export function timePoints(doc,frame,layer){
     return {name:e.city,id:e.id,lat:e.lat,lon:e.lon,detail:e.name+(s.estimated?' · anslået':'')+' · '+s.hours+' lokal tid',value:title,unit:'',date:dateKey(frame.at),color:s.state==='open'?mint:s.state==='break'?'#ffcd79':'#bccfe4'}
   })
   if(layer==='scores')return frame.scores.map(([id,name,lon,lat,value,detail,when])=>({id,name,lon,lat,value,detail,date:dateKey(when),unit:'point',color:value>=ALERT_SCORE?highlight:blue}))
-  if(layer==='news')return newsSignals(doc.frames,frame.at).map(n=>({...n,value:n.total?n.count:'Data mangler',detail:n.total?fmt(n.share)+' % af '+n.total+' overskrifter i udtrækket':'Ingen overskrifter',unit:'omtaler',date:dateKey(frame.at),color:n.flag?highlight:blue}))
+  if(layer==='news')return newsSignals(doc.frames,frame.at).filter(n=>n.geoComparable).map(n=>({...n,value:n.total?n.count:'Data mangler',detail:n.total?fmt(n.share)+' % af '+n.total+' overskrifter i udtrækket':'Ingen overskrifter',unit:'omtaler',date:dateKey(frame.at),color:n.flag?highlight:blue}))
   return frame.rows.flatMap(([id,when,value,cached])=>{
     const [kind,name,lon,lat,unit]=doc.places[id]
     return kind===layer?[{id,name,lon,lat,value,unit,date:when,cached,detail:cached?'Tidligere gemt måling':'',color:cached?'#e7c68c':blue}]:[]
@@ -67,12 +68,13 @@ export function mountTime(root,api){
     const series=[]
     for(let i=0;i<=index&&point;i++){
       const past=frames[i]
+      if(layer==='news'&&(past.news.geoComparable===false||newsRegime(past.news)!==newsRegime(frame.news)))continue
       const v=layer==='news'?past.news.groups[point.id]?.[0]:layer==='scores'?past.scores.find(r=>r[0]===point.id)?.[4]:past.rows.find(r=>r[0]===point.id)?.[2]
       if(Number.isFinite(v))series.push(v)
     }
     const change=series.length>1?series.at(-1)-series.at(-2):null
     $('Reading').innerHTML=point?'<small>'+escape(source[layer])+'</small><h3>'+escape(point.name)+'</h3><div class="'+(typeof point.value==='number'?'gs-number':'gs-title')+'">'+escape(metric(point.value,point.unit))+'</div><small>'+date(point.date)+(point.detail?' · '+escape(point.detail):'')+'</small>'+
-      (change!==null?'<small>'+signed(change,3)+' '+escape(point.unit==='%'?'procentpoint':point.unit)+' fra forrige tilgængelige udtræk</small>':'')+spark(series):'Ingen gemte punkter i dette udtræk.'
+      (change!==null?'<small>'+signed(change,3)+' '+escape(point.unit==='%'?'procentpoint':point.unit)+' fra forrige tilgængelige udtræk</small>':'')+spark(series):(layer==='news'&&frame.news.geoComparable===false?legacyNewsNotice:'Ingen gemte punkter i dette udtræk.')
     $('Jump').innerHTML=(layer==='news'?'<button class="gs-action" data-radar>Forklar omtalen</button>':layer==='passages'&&['chokepoint1','chokepoint2','chokepoint4','chokepoint10'].includes(point?.id.split('/')[1])?'<button class="gs-action" data-scenario>Simulér lukning med seneste data</button>':'')
     if(layer==='passages'&&point)$('Jump').insertAdjacentHTML('afterbegin','<button class="gs-action" data-impact>Se trafik og markedspriser →</button>')
     const plot=points.map(p=>({...p,selected:p===point,label:p.name+(typeof p.value==='number'?' · '+compact(p.value):layer==='markets'?' · '+p.value:''),size:p===point?7:4}))
@@ -118,15 +120,23 @@ export function mountRadar(root,api){
   const {frames}=checkTimeline(api.history)
   let region=api.params.region||api.params.id
   root.classList.add('gs-stack')
-  root.innerHTML='<label>Omtale af konflikt og sanktioner<select id="gsNewsDate" class="gs-control">'+values(frames.slice().reverse().map(f=>[f.at,stamp(f.at)]))+'</select></label><div id="gsNewsList" class="gs-list"></div><div id="gsEvidence" class="gs-panel"></div>'+
-    '<details><summary>Hvordan finder vi afvigelser?</summary><p>Et nøgleordsfilter tæller omtale i de seneste 24 timer blandt højst 130 overskrifter. Et medie kan dække samme historie flere gange. Regionen er den første genkendte region i overskriften.</p><p>80 % af scoren kommer fra andelen af alle overskrifter og 20 % fra antallet af medier. Begge måles i afstand fra deres egen median divideret med 1,4826 × MAD. Mindste skala er ét medie og det største af ét procentpoint og én overskrifts andel. Mindst syv af de seneste 30 brugbare udtræk inden for 31 dage kræves. Hvert skal have mindst 30 overskrifter og en nyhedskilde opdateret inden for seks timer.</p><p>En markering kræver mindst tre omtaler, to medier og en score på mindst 2,5. Den viser medieopmærksomhed. Den siger intet om sandsynligheden for konflikt.</p></details><div id="gsStories" class="gs-stack"></div>'
+  root.innerHTML='<p class="gs-note">Historiske udtræk fra det tidligere kildesæt er bevaret. Nye EIA-udtræk er ikke sammenlignelige; den aktuelle geopolitiske vurdering er på pause. Dette betyder ikke, at der ingen hændelser er.</p><label>Omtale af konflikt og sanktioner<select id="gsNewsDate" class="gs-control">'+values(frames.slice().reverse().map(f=>[f.at,stamp(f.at)]))+'</select></label><div id="gsNewsList" class="gs-list"></div><div id="gsEvidence" class="gs-panel"></div>'+
+    '<details><summary>Hvordan finder vi afvigelser?</summary><p>Et nøgleordsfilter tæller omtale i de seneste 24 timer blandt højst 130 overskrifter. Et medie kan dække samme historie flere gange. Regionen er den første genkendte region i overskriften.</p><p>80 % af scoren kommer fra andelen af alle overskrifter og 20 % fra antallet af medier. Begge måles i afstand fra deres egen median divideret med 1,4826 × MAD. Mindste skala er ét medie og det største af ét procentpoint og én overskrifts andel. Mindst syv af de seneste 30 brugbare udtræk inden for 31 dage med samme kilderegime kræves. Historiske optællinger er bevaret; nye EIA-udtræk er ikke sammenlignelige. Hvert skal have mindst 30 overskrifter og en nyhedskilde opdateret inden for seks timer.</p><p>En markering kræver mindst tre omtaler, to medier og en score på mindst 2,5. Den viser medieopmærksomhed. Den siger intet om sandsynligheden for konflikt.</p></details><div id="gsStories" class="gs-stack"></div>'
   const dateSelect=root.querySelector('#gsNewsDate')
   if(frames.some(f=>f.at===api.params.at))dateSelect.value=String(api.params.at)
   function show(fly){
     const at=+dateSelect.value,rows=newsSignals(frames,at)
     const n=rows.find(p=>p.id===region)||rows[0]
     region=n.id
-    api.badge('Georadar · '+rows.filter(r=>r.flag).length+' markeret · '+date(at))
+    if(!n.geoComparable){
+      api.badge('Georadar · sat på pause · '+date(at))
+      api.plot({points:[],onPick:()=>{}})
+      root.querySelector('#gsNewsList').innerHTML='<p>Geopolitisk omtale er sat på pause i dette udtræk.</p>'
+      root.querySelector('#gsEvidence').textContent=legacyNewsNotice
+      root.querySelector('#gsStories').innerHTML='<a href="#marked/nyheder">Åbn nyhedsoversigten →</a>'
+      return
+    }
+    api.badge('Historisk georadar · '+rows.filter(r=>r.flag).length+' markeret · '+date(at))
     const pick=p=>{region=p.id;show(true)}
     api.plot({points:rows.map(r=>({...r,label:r.name+' · '+r.count,size:4+Math.min(10,Math.sqrt(r.count)*2),detail:r.sources+(r.sources===1?' medie':' medier'),selected:r===n,color:r.flag?highlight:blue})),onPick:pick})
     if(fly)api.fly({...focus(n),zoom:1.15})
@@ -137,7 +147,7 @@ export function mountRadar(root,api){
       (n.score===null?'<p>For få sammenlignelige udtræk eller for gammel nyhedskilde til at vurdere afvigelsen.</p>':
       '<p>'+fmt(n.share)+' % af overskrifterne mod typisk '+fmt(n.volume.typical)+' % i '+n.days+' tidligere udtræk.</p>'+feature('Andel af overskrifter',n.a,size)+feature('Antal medier',n.b,size)+'<strong class="'+(n.flag?'gs-warn':'')+'">'+(n.flag?'Usædvanlig omtale':'Ingen markering')+' · '+signed(n.score,2)+'</strong>')+
       '<small>Omtale måler hverken alvor eller risiko.</small>'
-    const headlines=api.world?.news
+    const headlines=reviewedLegacyNews(api.world?.news)
     const matches=at===frames.at(-1).at&&headlines?.success===frames.at(-1).news.success?(headlines.items||[]).filter(s=>s.time<=at&&s.time>at-DAY&&s.region===region&&topic.test(s.title)&&/^https:\/\//.test(s.url)):[]
     root.querySelector('#gsStories').innerHTML=(matches.length?'<h3>Bag omtalen</h3>'+matches.slice(0,5).map(s=>'<a href="'+escape(s.url)+'" target="_blank" rel="noopener noreferrer"><small>'+escape(s.source)+' · '+stamp(s.time)+'</small>'+escape(s.title)+' ↗</a>').join(''):'<small>Der er ingen tilhørende artikler i det aktuelle udtræk. Historikken gemmer kun optællinger.</small>')+'<a href="#marked/nyheder">Åbn nyhedsoversigten →</a>'
   }

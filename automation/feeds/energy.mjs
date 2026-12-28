@@ -1,3 +1,4 @@
+import {legacyNewsFromGlobal} from '../../legacy-news-rights.mjs'
 import pinkSheet from './energy-monthly-2026-11.json' with {type:'json'}
 import {fetchMonthly} from './energy-monthly.mjs'
 import {collectionStatus,refreshCollections} from './collections.mjs'
@@ -28,10 +29,12 @@ export function mergeSeries(key,before,now,rows){
 export const energyRefresh=(db,run=jobs)=>refreshCollections(db,run,periods,mergeSeries)
 export async function energyStatus(db){
  const [groups,world,existing]=await Promise.all([
-  collectionStatus(db,periods),collectionStatus(db,{oil:0,gas:0,euGas:0,news:0,passages:0,volumes:0}),
+  collectionStatus(db,periods),collectionStatus(db,{oil:0,gas:0,euGas:0,globalNews_eia_en:0,passages:0,volumes:0}),
   db.prepare('SELECT id,points,success,error FROM feeds WHERE id IN (11,23,72,73)').all()
  ])
  const fallback=Object.fromEntries(existing.results.map(r=>[r.id,{...r,points:JSON.parse(r.points||'[]')}]))
+ world.news=legacyNewsFromGlobal(world.globalNews_eia_en)
+ delete world.globalNews_eia_en
  world.news.items=world.news.items.filter(s=>!/(?:tear[ -]gas|laughing gas|nerve gas|pepper spray|tåregas)/i.test(s.title)&&(s.topic==='Energi'||/\b(opec|hormuz|lng|nuclear power|oil|refinery|natural gas|wind power|vindkraft|solenergi|energi\w*)\b/i.test(s.title)))
  world.volumes.items=world.volumes.items.filter(v=>v.group==='Energi')
  world.passages.items=world.passages.items.filter(v=>['chokepoint1','chokepoint2','chokepoint4','chokepoint5','chokepoint6','chokepoint7','chokepoint10'].includes(v.id))

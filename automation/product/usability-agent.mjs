@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url'
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url))
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2'}
-export const scenarioIds=['first-visit','find-place','details','share','keyboard','mobile']
+export const scenarioIds=['first-visit','find-place','details','share','keyboard','mobile','guide']
 
 // Only the same public asset classes served on Pages. The server binds to
 // loopback and has no access to untracked files or controller credentials.
@@ -118,7 +118,8 @@ const scenarios=[
   }]
  ]},
  {id:'keyboard',checks:(p,b)=>[
-  ['Open map and focus keyboard-operable canvas',async()=>{await homepage(p,b);await ready(p);await p.locator('#earth').focus();await expect(p.locator('#earth').getAttribute('tabindex'),'0')}],
+  ['Skip link preserves globe route and next Tab reaches the visually first map control',async()=>{await homepage(p,b);await ready(p);await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement?.classList.contains('skip-main')),true);await p.keyboard.press('Enter');assert.equal(await p.evaluate(()=>location.hash),'#marked');assert.equal(await p.evaluate(()=>document.activeElement?.id),'content');await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement?.id),'openPlaces')}],
+  ['Open map and focus keyboard-operable canvas',async()=>{await p.locator('#earth').focus();await expect(p.locator('#earth').getAttribute('tabindex'),'0')}],
   ['Keyboard Home resets map',async()=>{await p.locator('#zoomLevel').press('End');await p.locator('#earth').press('Home');await p.waitForFunction(()=>document.querySelector('#zoomValue')?.textContent==='1×')}],
   ['Keyboard Enter opens detail panel; controls have names',async()=>{await p.locator('#detailToggle').focus();await p.keyboard.press('Enter');await visible(detail(p));await checkNames(p)}],
   ['Escape closes details and restores focus',async()=>{await detail(p).locator('#detailClose').focus();await p.keyboard.press('Escape');await expect(detail(p).isVisible(),false);assert.equal(await p.evaluate(()=>document.activeElement?.id),'detailToggle')}]
@@ -130,6 +131,14 @@ const scenarios=[
   ['Choose light preset by touch',async()=>{await detail(p).locator('[data-preset=light]').tap();await expect(detail(p).locator('[data-preset=light]').getAttribute('aria-pressed'),'true')}],
   ['Return to globe by touch',async()=>{await detail(p).locator('#detailClose').tap();await expect(detail(p).isVisible(),false)}],
   ['Detail toggle does not cover the zoom controls',async()=>{assert.equal(await p.locator('#detailToggle').evaluate(el=>{const a=el.getBoundingClientRect(),b=document.querySelector('#earthControls').getBoundingClientRect();return a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom}),true)}]
+ ]},
+ {id:'guide',width:320,mobile:true,checks:(p,b)=>[
+  ['First-time narrow viewport exposes the named Guide control',async()=>{await homepage(p,b);await ready(p);const button=p.getByRole('button',{name:'Guide til jordkloden og gratisværktøjer'});await visible(button);await bounds(button);await expect(button.innerText(),'Guide');await button.tap();await visible(p.locator('#globeGuide'))}],
+  ['Guide opens coverage and focuses its panel heading',async()=>{await p.locator('#globeGuide [data-guide-tool=coverage]').tap();await visible(p.locator('[data-cov=area]'));await p.waitForFunction(()=>document.activeElement?.id==='geoToolTitle');await expect(p.locator('#geoToolTitle').innerText(),'Dækning')}],
+  ['Archive disclosure is visible in the initial coverage panel and exposes CSV controls',async()=>{const summary=p.locator('[data-cov=archive] summary');await visible(summary);assert.equal(await summary.evaluate(el=>{const r=el.getBoundingClientRect(),c=document.querySelector('#geoContent').getBoundingClientRect();return r.top>=c.top-1&&r.bottom<=c.bottom+1}),true);await summary.tap();await visible(p.locator('[data-cov=exportArea]'));await visible(p.locator('[data-cov=exportAll]'));await p.locator('#geoExit').tap()}],
+  ['Guide links to source provenance and filtered CSV with main focus restored',async()=>{await p.locator('#modeHelp').tap();await p.locator('#globeGuide a[href="#marked/kildestatus"]').tap();await visible(p.locator('#sourceStatus'));await p.locator('#sourceCount').filter({hasText:'Viser'}).waitFor();await visible(p.locator('#sourceDownload'));await p.waitForFunction(()=>document.activeElement?.id==='content');assert.equal(await p.evaluate(()=>location.hash),'#marked/kildestatus')}],
+  ['Skip link preserves source route; return to globe and use Guide research path',async()=>{await p.locator('.skip-main').focus();await p.keyboard.press('Enter');assert.equal(await p.evaluate(()=>location.hash),'#marked/kildestatus');await p.locator('header .brand').tap();await ready(p);await p.locator('#modeHelp').tap();await p.locator('#globeGuide a[href="#radar/forskning"]').tap();await p.waitForURL('**/#radar/forskning');await visible(p.locator('#radar'));await p.waitForFunction(()=>document.activeElement?.id==='content')}],
+  ['Guide provides direct Quant Lab path by visible link',async()=>{await p.locator('header .brand').tap();await ready(p);await p.locator('#modeHelp').tap();await p.locator('#globeGuide a[href="#lab"]').tap();await p.waitForURL('**/#lab');await visible(p.locator('#lab'))}]
  ]}
 ]
 export async function runUsability({root=ROOT,chromium}={}){

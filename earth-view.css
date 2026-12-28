@@ -162,3 +162,8 @@
  .enlarged #openArchiveFull{top:60px;left:10px;min-height:38px}
  #globeBox.enlarged #satBar{top:105px}
 }
+
+/* The existing map help control now names its purpose visibly. */
+#worldBoard .geo-options #modeHelp{width:auto;min-width:44px;min-height:44px;padding:0 8px;font-size:.82rem;white-space:nowrap}
+#globeGuide .guideActions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#globeGuide .guideActions :is(a,button){min-height:44px;white-space:normal;text-align:center;line-height:1.35}

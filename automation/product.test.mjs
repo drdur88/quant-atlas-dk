@@ -51,7 +51,7 @@ test('Missing, duplicate or wrong evidence remains unknown',()=>{
 })
 test('All synthetic checks passed means monitor, not measured user value',()=>{
  const data=report(scenarioIds.map(id=>result(id,'pass'))),rank=rankBacklog(data)
- assert.equal(rank.items.filter(i=>i.tier==='monitor-regression').length,6)
+ assert.equal(rank.items.filter(i=>i.tier==='monitor-regression').length,scenarioIds.length)
  assert.equal(rank.items.filter(i=>i.tier==='hold-dependency').length,2)
  assert.ok(rank.items.filter(i=>i.tier==='monitor-regression').every(i=>i.reason.includes('no real-user outcome')))
  const markdown=renderReport({usability:{...data,limitations:['Synthetic only']},product:rank})

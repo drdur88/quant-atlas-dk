@@ -4,7 +4,7 @@ Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, l�
 
 ## QuantAtlas 7.3 · Jordklode og agentteams
 
-Jordkloden er det centrale arbejdsområde. Under **Detaljer** kan du vælge profil og justere syv uafhængige niveauer for etiketter, markører, ruter, gradnet, atmosfære, satellitdetaljer og bevægelse. Valgene påvirker visningen, ikke de bagvedliggende data. [Se ændringer og test](GLOBE_7_3.md).
+Jordkloden er det centrale arbejdsområde. Under **Detaljer** kan du vælge en samlet detaljegrad uafhængigt af zoom, vælge profil og justere syv uafhængige niveauer for etiketter, markører, ruter, gradnet, atmosfære, satellitdetaljer og bevægelse. Valgene påvirker visningen, ikke de bagvedliggende data. [Se ændringer og test](GLOBE_7_3.md).
 
 Agenternes arbejdsdeling:
 
@@ -14,13 +14,19 @@ Agenternes arbejdsdeling:
 - **2 forskningsagenter:** [kildeopdagelse og videnskabelig gennemgang](automation/agents/RESEARCH_QUALITY.md), ugentlige, versionerede rapporter.
 - **1 releasekoordinator:** [samlet evidens- og offentliggørelseskontrol](automation/RELEASE_AUDIT.md) forbinder agenternes resultater og markerer også kontroller, der ikke er kørt.
 
+**Guide** giver genveje til kildestatus, dækning, dataeksport, forskning og Quant Lab. Tastaturnavigation følger globussens placering, og udvidet visning har separate kontroller på små skærme. Under bevægelse bruger kortet en midlertidigt forenklet geometri; den fulde kortgeometri vender tilbage, når bevægelsen stopper. [Guide og kontroller](GLOBE_GUIDE.md).
+
 [Gratis dataværktøjer](FREE_DATA_TOOLS.md) gør kildeoversigt, geografisk dækning og de valgte trafikberegninger reproducerbare i CSV.
 
 [Globalt nyhedsoverblik](NEWS-SOURCES.md) viser originale, kildeangivne overskrifter fra dokumenterede flersprogede udgivelser. Brugeraktiveret oversættelse kræver understøttelse i browseren; tomme eller utilgængelige udgaver vises åbent.
 
+Den tidligere generelle verdensnyhedsindsamling er sat på pause, hvor genbrugsrettigheder ikke er bekræftet. Den tidligere markedsnyhedsvisning bruger nu kun offentligt tilgængelig EIA-analyse. Georadar viser daterede historiske optællinger, men den aktuelle konfliktindikator er sat på pause; manglende markering er ikke bevis for fravær af hændelser. [Kildeskift og historisk sammenlignelighed](LEGACY-NEWS-RIGHTS.md).
+
 Ingen nye abonnementer, LLM-kald eller API-nøgler er nødvendige. Automatiske kontroller kan ikke bevise sikkerhed, faktisk brugeroplevelse eller fremtidige resultater. Agenterne publicerer ingen nye kilder eller ændrer modeller uden gennemgang.
 
-## QuantAtlas 4.0
+## QuantAtlas 4.0 · eksisterende værktøjer
+
+Nedenstående beskriver den oprindelige funktionalitet. I 7.3 gælder det dokumenterede kildeskift ovenfor for nyheder og Georadar.
 
 De ti værktøjer over jordkloden åbner i samme udsnit som kortet eller flytter kameraet til deres område. Tryk på et punkt for at vælge det, og brug **×** for at vende tilbage til de almindelige kortlag.
 

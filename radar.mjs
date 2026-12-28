@@ -89,7 +89,7 @@ async function render(active,force=false){
   try{
     const worldNeeded=!key||['netvaerk','portefoelje','overblik'].includes(key)
     const [page,status,world,energy,papers,filings,archive,research,maintenance]=await Promise.all([
-      import('./radar-'+module+'.mjs'),statusData(force),
+      import('./radar-'+module+'.mjs?v=733'),statusData(force),
       worldNeeded?window.radarWorld(force).catch(()=>null):null,
       ['netvaerk','sammenlign'].includes(key)?load('energy',force):null,
       !key||key==='forskning'?load('papers',force):null,

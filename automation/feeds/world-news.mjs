@@ -1,3 +1,4 @@
+import {legacySourceRights,REVIEWED_NEWS_REGIME,validReviewedLegacyHeadline} from '../../legacy-news-rights.mjs'
 // Fixed URLs only. Publisher links and headlines are the only content retained.
 export const newsFeeds = [
   ['DR Udland','https://www.dr.dk/nyheder/service/feeds/udland','dr.dk','Verden','da'],
@@ -72,16 +73,19 @@ function parseFeed(xml,[source,,hosts,fallback,lang='en'],now){
     const time=stamp(text(item.match(/<(pubDate|dc:date|published|updated)\b[^>]*>([^<]{1,100})<\/\1>/i)?.[2]||''))
     if(!url||!Number.isFinite(time)||time>now||now-time>14*86400000)continue
     const topic=source==='EIA'||source==='WTO'?fallback:topics.find(([,re])=>re.test(title))?.[0]||fallback
-    out.push({title,url,source,time,topic,region:regionOf(title),lang})
+    const rights=item.match(/<(?:dc:rights|copyright|rights|license)\b[^>]*>([\s\S]*?)<\/(?:dc:rights|copyright|rights|license)>/i)
+    const author=text(item.match(/<(?:dc:creator|author)\b[^>]*>([\s\S]*?)<\/(?:dc:creator|author)>/i)?.[1]||'')
+    if(rights||/\b(?:Reuters|Associated Press|Agence France-Presse|AFP)\b/i.test(author))continue
+    out.push({title,url,source,time,topic,region:regionOf(title),lang,rightsRegime:REVIEWED_NEWS_REGIME})
   }
   return out.sort((a,b)=>b.time-a.time).slice(0,12)
 }
 export async function fetchNews(get,now=Date.now()){
-  const feeds=await Promise.allSettled(newsFeeds.map(async spec=>parseFeed(await get(spec[1]),spec,now)))
+  const feeds=await Promise.allSettled(newsFeeds.filter(spec=>legacySourceRights[spec[0]]?.status==='reviewed').map(async spec=>parseFeed(await get(spec[1],{redirect:'error'}),spec,now)))
   const urls=new Set(), titles=new Set()
   return feeds.flatMap(f=>f.status==='fulfilled'?f.value:[]).sort((a,b)=>b.time-a.time).filter(item=>{
     const key=item.title.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]/gu,'')
-    if(!key||urls.has(item.url)||titles.has(key))return false
+    if(!validReviewedLegacyHeadline(item)||!key||urls.has(item.url)||titles.has(key))return false
     urls.add(item.url);titles.add(key);return true
   })
 }
