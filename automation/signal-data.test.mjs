@@ -65,3 +65,15 @@ test('Retry only temporary fetch errors and respect long Retry-After headers',()
   assert.equal(retryDelay({message:'HTTP 429',retryAfter:'6'}),6000)
   assert.equal(retryDelay({message:'HTTP 503',retryAfter:'Wed, 01 Jan 2025 00:00:08 GMT'},Date.UTC(2025,0,1)),8000)
 })
+
+import {addCheckedMonth} from './feeds/checked-months.mjs'
+test('Manual checks neither manufacture network success nor overwrite newer or conflicting observations',()=>{
+  const feed={id:24,points:[],status:'error',attempted:Date.UTC(2026,11,28,12),reason:'HTTP 403',success:null}
+  const reviewed=addCheckedMonth(feed)
+  assert.deepEqual(reviewed.points,[[Date.UTC(2026,10,1),4]])
+  assert.equal(reviewed.status,'error')
+  assert.equal(reviewed.reason,feed.reason)
+  assert.equal(reviewed.success,null)
+  for(const f of [{...feed,id:52},{...feed,status:'ok'},{...feed,points:[[Date.UTC(2026,11,1),4.3]]},
+    {...feed,points:[[Date.UTC(2026,10,1),3.9]]}])assert.equal(addCheckedMonth(f),f)
+})

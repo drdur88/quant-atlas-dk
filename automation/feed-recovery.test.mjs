@@ -12,6 +12,25 @@ test('PRIS01 accepts the all-items index, not monthly changes or subgroups',asyn
  assert.deepEqual(await macro[13].run({get,csv}),[['2024-02-01',98.2]])
 })
 
+test('OECD fallback requires the unadjusted national monthly CPI at the exact PRIS01 scale',async()=>{
+ const header='REF_AREA,FREQ,METHODOLOGY,MEASURE,UNIT_MEASURE,EXPENDITURE,ADJUSTMENT,TRANSFORMATION,TIME_PERIOD,OBS_VALUE,OBS_STATUS,UNIT_MULT,BASE_PER'
+ const ok='DNK,M,N,CPI,IX,_T,N,_Z,2025-01,98.75,A,0,2025Y'
+ const variants=['2015','HICP','CP01','PA','S','G1','Q','10'].map((value,k)=>{
+  const fields=ok.split(',')
+  fields[[12,2,5,4,6,7,1,11][k]]=value
+  fields[9]='999'
+  return fields.join(',')
+ })
+ const sources=[]
+ const get=async url=>{
+  sources.push(new URL(url).hostname)
+  if(url.includes('api.statbank'))return unavailable()
+  return [header,ok,...variants].join('\n')
+ }
+ assert.deepEqual(await macro[13].run({get,csv}),[['2025-01-01',98.75]])
+ assert.deepEqual(sources,['api.statbank.dk','sdmx.oecd.org'])
+})
+
 test('DST table preserves month positions and rejects another base year',async()=>{
  const header='Jan Feb Mar Apr Maj Jun Jul Aug Sep Okt Nov Dec'.split(' ').map(m=>'<th>'+m+'</th>').join('')
  const body='<table><caption>Forbrugerprisindeks</caption><tr>'+header+'</tr><tr><td><strong>2024</strong></td><td>97,5</td><td>&nbsp;</td><td>98,1</td>'+'<td></td>'.repeat(9)+'</tr></table>'

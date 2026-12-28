@@ -39,3 +39,27 @@ export async function unemployment({get}){
   if(!/^\d{1,3}\.\d$/.test(text)||Number(text)>100)fail()
   return [[year+'-'+month.padStart(2,'0')+'-01',Number(text)]]
 }
+
+// ALFRED publishes each vintage separately. Accept only the first appearance
+// of a new month in consecutive releases. Never treat a revision as new data.
+export async function initialVintage({get,csv}){
+  const html=await get('https://alfred.stlouisfed.org/series/downloaddata?seid=UNRATE')
+  const options=html.match(/<select\b[^>]*id=["']form_selected_vintage_dates["'][^>]*>([\s\S]*?)<\/select>/i)?.[1]||''
+  const dates=[...options.matchAll(/<option\b[^>]*value=["'](\d{4}-\d{2}-\d{2})["']/gi)]
+    .map(match=>match[1]).filter(date=>Date.parse(date)<=Date.now()).sort().reverse()
+  if(dates.length<2)throw Error('Missing UNRATE vintages')
+  let candidate
+  for(const date of dates.slice(0,4)){
+    const [header,...values]=csv(await get('https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=UNRATE&vintage_date='+date))
+    if(header?.[0]!=='observation_date'||header[1]!=='UNRATE_'+date.replaceAll('-',''))throw Error('Unexpected ALFRED vintage')
+    const last=values.at(-1)
+    if(!/^\d{4}-(0[1-9]|1[0-2])-01$/.test(last?.[0])||!/^\d+(?:\.\d+)?$/.test(last[1])||
+      Number(last[1])>100||last[0]>=date||values.length<2)throw Error('Invalid ALFRED observation')
+    if(candidate){
+      if(candidate[0]<last[0])throw Error('Out of order UNRATE observations')
+      if(candidate[0]>last[0])return [candidate]
+    }
+    candidate=[last[0],Number(last[1])]
+  }
+  throw Error('Could not establish first release')
+}

@@ -1,5 +1,5 @@
 import {fetchQuarterPower} from './power.mjs'
-import {unemployment,unemploymentSource} from './unemployment.mjs'
+import {unemployment,unemploymentSource,initialVintage} from './unemployment.mjs'
 import {corn,cornSource} from './corn.mjs'
 
 // Preserve the catalogue's measurement, frequency and units. Only select these
@@ -33,7 +33,13 @@ async function companies({get}){
   return [[new Date().toISOString().slice(0,10),totals[0]]]
 }
 export const publicSources={
-  24:{...unemploymentSource,run:unemployment},
+  24:{
+    sourceUrl:'https://alfred.stlouisfed.org/series?seid=UNRATE',
+    attribution:unemploymentSource.attribution+'. Direkte fra BLS eller ved sammenligning af to på hinanden følgende udgivelser hos ALFRED.',
+    run:async ctx=>{
+      try{return await unemployment(ctx)}catch{return initialVintage(ctx)}
+    }
+  },
   32:fred('A191RL1Q225SBEA',2000,'Bureau of Economic Analysis · realt BNP, årliggjort kvartalsvækst'),
   38:fred('RSAFS',2021,'U.S. Census Bureau · sæsonkorrigeret detailhandel og restauranter'),
   59:{sourceUrl:register,attribution:'Companies House · offentligt register, aktive PLC-selskaber',run:companies},

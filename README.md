@@ -104,7 +104,7 @@ På `main` klargør `pages.yml` data, tester siderne og udgiver til Pages ved æ
 
 | Måling | Uden primær nøgle |
 | --- | --- |
-| Første amerikanske ledighedstal | BLS, tabel A-1. Kun nyeste offentliggjorte måned. Historikken opbygges måned for måned. |
+| Første amerikanske ledighedstal | BLS, tabel A-1, eller sammenligning af de daterede UNRATE-udgivelser hos ALFRED. Historikken opbygges måned for måned. |
 | Real BNP-vækst i USA | BEA via FRED, A191RL1Q225SBEA |
 | Detailhandel og restauranter i USA | Census Bureau via FRED, RSAFS |
 | Aktive britiske PLC-selskaber | Companies House, samlet antal i den offentlige søgning |
@@ -112,4 +112,4 @@ På `main` klargør `pages.yml` data, tester siderne og udgiver til Pages ved æ
 | Amerikansk majspris pr. bushel | USDA ERS, Feed Grains Yearbook tabel 9 |
 | TRACE | [FINRA](https://developer.finra.org/specific-terms-fixed-income-data) kræver særskilt adgang og stiller betingelser for deling. Den offentlige version viser adgangsstatus, når FINRA_CLIENT_PAIR mangler. |
 
-Konfigurér eventuelle nøgler som GitHub Actions-secrets. Koden foretager ét ekstra forsøg ved udvalgte midlertidige fejl. Hvis tjenesten beder om mere end 15 sekunders ventetid, afventes næste planlagte kørsel. Mislykkede forsøg bevarer tidligere observationer med deres oprindelige datoer og vises særskilt i Kildestatus.
+Konfigurér eventuelle nøgler som GitHub Actions-secrets. Koden foretager ét ekstra forsøg ved udvalgte midlertidige fejl. Hvis tjenesten beder om mere end 15 sekunders ventetid, afventes næste planlagte kørsel. De tre manuelt kontrollerede novembertal i `automation/feeds/checked-months.mjs` vises med kilde og kontroldato ved udfald. De ændrer hverken fejlstatus, seneste vellykkede hentning eller signaler. Mislykkede forsøg bevarer tidligere observationer med deres oprindelige datoer og vises særskilt i Kildestatus.

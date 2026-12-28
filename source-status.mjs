@@ -43,7 +43,7 @@ function render() {
     const details = feed?.label || record[2]
     const value = point ? esc(valueFormat.format(point[1])+' '+feed.unit) : '–'
     const date = point ? '<small>'+esc(observation(feed,point[0]))+'</small>' : ''
-    const note = feed?.reason ? '<small>'+esc(feed.reason)+'</small>' : ''
+    const note = (feed?.reason ? '<small>'+esc(feed.reason)+'</small>' : '') + (feed?.checkedMonth ? '<small>'+esc(feed.checkedMonth)+'</small>' : '')
     const source = /^https:\/\//i.test(feed?.sourceUrl) ? feed.sourceUrl : record[7]
     const credit = feed?.attribution ? '<small>'+esc(feed.attribution)+'</small>' : ''
     const licence = /^https:\/\//i.test(feed?.licenseUrl)

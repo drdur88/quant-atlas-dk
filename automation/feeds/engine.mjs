@@ -1,4 +1,5 @@
 import {unzipSync} from 'fflate'
+import {addCheckedMonth} from './checked-months.mjs'
 import {selectSource} from './public-sources.mjs'
 import {clean,analyze} from './analysis.mjs'
 import {cryptoFeeds} from './crypto.mjs'
@@ -78,8 +79,8 @@ async function request(url,opts={}){
  }finally{clearTimeout(timer)}
 }
 const blocked=(s,env)=>!s.run?'manual':s.secret&&!env[s.secret]?'key':null;
-const repairBefore=Date.parse('2026-12-07T18:05:30Z');
-function needsRepair(id,row){return [4,31,33,56,57,58,64].includes(id)&&row?.error&&row.attempted<repairBefore}
+const repairBefore=Date.parse('2026-12-28T13:34:00Z');
+function needsRepair(id,row){return [13,24].includes(id)&&row?.error&&row.attempted<repairBefore}
 const freshDelay=spec=>Math.max(5,spec.ttl||720)*60000
 function publicError(e){
  let m=String(e?.message);
@@ -102,7 +103,7 @@ function view(s,r,env,now){
   publicAlternative:s.publicAlternative,attribution:s.attribution,sourceUrl:s.sourceUrl,licenseUrl:s.licenseUrl,seriesType:s.seriesType}
 }
 export async function overview(env){
- const rows=await load(env.DB),now=Date.now();return {now,feeds:all.map(s=>view(s,rows.get(s.id),env,now))}
+ const rows=await load(env.DB),now=Date.now();return {now,feeds:all.map(s=>addCheckedMonth(view(s,rows.get(s.id),env,now)))}
 }
 export function mergePoints(id,prior,rows,now){
  // First-release unemployment cannot be revised by a later copy of a release.
@@ -128,7 +129,7 @@ async function update(s,before,env,now){
  const causes=[e,e?.cause,...(e?.cause?.errors||[])];
  const codes=causes.map(c=>c?.code).filter(c=>typeof c==='string'&&/^[A-Z][A-Z_0-9]{2,45}$/.test(c));
  console.warn('Kilde',s.id,error,...new Set(codes));
- await db.prepare('UPDATE feeds SET error=?,due=? WHERE id=? AND attempted=?').bind(error,Date.now()+Math.min(freshDelay(s),3600000),s.id,now).run();
+ await db.prepare('UPDATE feeds SET error=?,due=? WHERE id=? AND attempted=?').bind(error,Date.now()+(error==='HTTP 403'?freshDelay(s):Math.min(freshDelay(s),3600000)),s.id,now).run();
  return {id:s.id,status:'error',error}
  }
 }

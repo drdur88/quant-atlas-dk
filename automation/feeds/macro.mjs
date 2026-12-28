@@ -36,6 +36,17 @@ async function dst({get,csv}){
    .map(r=>[r[cols[2]],r[cols[3]]]);
   if(result.length)return result.slice(-60);
  }catch{}
+ // The OECD exchange flow carries the national CPI in the original base year.
+ // Its standard presentation flow uses 2015 and must not be mixed into PRIS01.
+ try{
+  const [header,...rows]=csv(await get('https://sdmx.oecd.org/public/rest/data/OECD.SDD.TPS,DSD_PRICES_EXC_C18@DF_PRICES_EXCHANGE_COICOP18,1.0/DNK.M.N.CPI.IX._T.N._Z?lastNObservations=12&format=csvfile'));
+  const keys={REF_AREA:'DNK',FREQ:'M',METHODOLOGY:'N',MEASURE:'CPI',UNIT_MEASURE:'IX',EXPENDITURE:'_T',ADJUSTMENT:'N',TRANSFORMATION:'_Z',BASE_PER:'2025Y',UNIT_MULT:'0',OBS_STATUS:'A'};
+  const valid=Object.entries(keys).map(([k,v])=>[header.indexOf(k),v]);
+  const t=header.indexOf('TIME_PERIOD'),v=header.indexOf('OBS_VALUE');
+  const result=rows.filter(r=>valid.every(([i,value])=>r[i]===value)&&/^\d{4}-(0[1-9]|1[0-2])$/.test(r[t])&&num(r[v])>0)
+   .map(r=>[r[t],r[v]]);
+  if(result.length)return result;
+ }catch{}
  // The publisher also maintains a monthly HTML table on dst.dk.
  const html=await get('https://www.dst.dk/da/Statistik/emner/oekonomi/prisindeks/forbrugerprisindeks');
  const table=html.match(/<table\b[^>]*>\s*<caption>\s*Forbrugerprisindeks\s*<\/caption>[\s\S]*?<\/table>/i);
@@ -179,7 +190,9 @@ async function fedNow({get}){
 export const macro={
  1:metric('USA · effektiv federal funds-rente','%',360,10,async({get,csv})=>csv(await get('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFF&cosd='+day(160))).slice(1)),
  6:metric('Euroområdet · €STR','%',360,10,x=>ecb(x,'EST/B.EU000A2X2A25.WT')),
- 13:metric('Danmark · forbrugerprisindeks','indeks',1440,80,dst),
+ 13:{...metric('Danmark · forbrugerprisindeks','indeks',1440,80,dst),
+  attribution:'Danmarks Statistik, PRIS01. Nationalt forbrugerprisindeks, alle varer og tjenester, 2025 = 100. Ved udfald bruges samme indeks fra OECD (COICOP 2018) eller Danmarks Statistiks månedstabel.',
+  sourceUrl:'https://www.statistikbanken.dk/PRIS01'},
  18:metric('USA · BIS-styringsrente','%',1440,100,policyUS),
  24:metric('USA · ledighed ved første udgivelse','%',1440,85,async({get,key})=>{
   const out=await json(get,'https://api.stlouisfed.org/fred/series/observations?series_id=UNRATE&file_type=json&output_type=4&realtime_start=1776-07-04&realtime_end=9999-12-31&observation_start='+(year()-8)+'-01-01&api_key='+encodeURIComponent(key));
