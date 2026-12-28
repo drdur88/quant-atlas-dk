@@ -215,7 +215,7 @@ try {
         headers:{'Access-Control-Allow-Origin':'*','Access-Control-Expose-Headers':'layer-time-actual',
           'layer-time-actual':route.request().url().includes('2023-08-03')?'2023-08-01':''}
       }))
-      // Exercise the same globe and all seven tools without relying on third-party uptime.
+      // Exercise the same globe and the globe tools without relying on third-party uptime.
       const tool=name=>page.locator('#geoTools [data-tool="'+name+'"]').click()
       await tool('time')
       await page.locator('#gsReading').waitFor()
@@ -249,7 +249,31 @@ try {
       })
       await page.route('https://avioadsb.org/v1/point/**',route=>route.fulfill({headers,
         json:{now:Date.now(),ac:[{lat:55.6,lon:12.4,flight:'TEST123',hex:'a12b34',gs:272,track:18,seen_pos:2}]}}))
+      await page.route('https://ais.openwaters.io/v1/vessels?**',route=>route.fulfill({headers,
+        json:{type:'FeatureCollection',features:[{geometry:{type:'Point',coordinates:[12.75,55.85]},
+         properties:{kind:'vessel',source:'station:sample',mmsi:230000101,sog:14,cog:26,position_at:new Date().toISOString()}}]}}))
+      await tool('coverage')
+      await page.locator('[data-cov=area]').selectOption('suez')
+      await page.locator('[data-cov=impact]').click()
+      await page.locator('[data-gi=summary]').waitFor()
+      await page.locator('[data-gi=site]').selectOption('chokepoint8')
+      await page.locator('[data-gi=back]').click()
+      await page.locator('[data-gi=market]').selectOption('14')
+      await page.locator('#geoShare').click()
+      const analysisURL=new URL(await page.locator('#geoSharing input').inputValue())
+      assert.equal(analysisURL.searchParams.get('tool'),'impact')
+      const analysisParams=JSON.parse(analysisURL.searchParams.get('qa'))
+      assert.equal(analysisParams.id,'chokepoint8')
+      assert.equal(Number(analysisParams.market),14)
+      assert.ok(analysisParams.date)
+      await page.locator('#geoSharing button').first().click()
+      await page.route('https://api.open-meteo.com/**',route=>route.fulfill({headers,status:503,body:''}))
+      await tool('weather')
+      await page.locator('[data-wx-layer=rain]').click()
+      await page.locator('[data-wx=retry]').waitFor()
       await tool('traffic')
+      await page.locator('[data-track="s230000101"]').click()
+      await page.locator('[data-tr-hub]').selectOption('finland')
       await page.locator('[data-track="s123456789"]').click()
       await page.locator('.gt-mode [data-kind=plane]').click()
       await page.locator('[data-tr-start]').click()

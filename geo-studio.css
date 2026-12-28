@@ -95,3 +95,35 @@
  #geoTools button span{display:none}
  #geoTools button .gs-short{display:inline}
 }
+
+/* Ten globe tools, kept in view even with the navigation rail open. */
+#geoShare{width:auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:.81rem;font-weight:580;color:var(--gs-mint)}
+#geoShare:disabled{opacity:.5}
+#geoStation.gs-folded #geoShare{display:none}
+#geoTools{height:auto;flex:none;gap:clamp(0px,.48vw,12px);padding-inline:6px}
+#geoTools button{gap:5px;padding-inline:clamp(4px,.5vw,10px)}
+.geoStack{container-name:geo;container-type:inline-size}
+@container geo (max-width:1150px){
+  #geoTools{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:0;mask-image:none;overflow:visible}
+  #geoTools button{flex-direction:column;min-width:0;padding:5px 0;gap:3px;font-size:.76rem}
+  #geoTools button span{display:none}
+  #geoTools button .gs-short{display:inline}
+}
+@container geo (max-width:670px){
+  #geoTools{grid-template-columns:repeat(5,minmax(0,1fr));padding-inline:4px}
+  #geoTools button{min-height:44px;font-size:clamp(.69rem,3cqw,.79rem);letter-spacing:-.02em}
+  #geoTools button svg{height:17px;width:17px}
+}
+#geoSharing{width:min(calc(100vw - 28px),440px);padding:22px;border-radius:20px;border:1px solid #33536b;background:#0c1e30;color:#e8f4ff;box-shadow:0 30px 80px #020d20a8;color-scheme:dark;line-height:1.55}
+#geoSharing::backdrop{background:#010a18b8}
+#geoSharing form{display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}
+#geoSharing h2{margin:0;color:inherit;letter-spacing:-.03em;font-size:1.26rem}
+#geoSharing p,#geoSharing small{color:#aac9dd;font-size:.86rem;margin:0}
+#geoSharing input{padding:10px 12px;border-radius:9px;width:100%;border:1px solid #345872;background:#081727;color:inherit;font-size:.9rem}
+#geoSharing button{min-height:43px;flex:1;background:#18364e;color:#eafaff;border-radius:10px;padding:9px 14px}
+#geoSharing [data-copy]{background:#76f6d2;color:#051523;font-weight:620}
+#geoSharing div{display:flex;gap:10px}
+@media(max-width:670px) and (min-height:640px){
+ #geoField.gs-active:not(:has(.gs-folded)){scroll-margin-top:80px}
+ #geoField.gs-active:not(:has(.gs-folded)) #geoContent{max-height:calc(100svh - var(--bar) - var(--dock) - var(--plot-height) - 167px)}
+}

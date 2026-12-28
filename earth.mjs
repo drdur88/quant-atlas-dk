@@ -136,6 +136,10 @@ export function earth(canvas,select,countryInfo){
      stroke(feature,'#75ffe4',1.65)
    }
    if(overlay){
+     if(overlay.paint){
+       ctx.save()
+       try{overlay.paint(ctx,{projection,w,h,cx,cy,r,lon,lat,zoom,moving})}finally{ctx.restore()}
+     }
      for(const line of overlay.routes||[]){
        if(!Array.isArray(line.path)||line.path.length<2)continue
        const route={type:'LineString',coordinates:line.path}

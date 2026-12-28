@@ -1,0 +1,17 @@
+#geoStation .wx [hidden]{display:none}
+#geoStation .wx-tabs{display:grid;grid-template-columns:1fr .85fr 1.15fr 1.5fr;gap:3px;background:#071929;border-radius:10px;padding:3px}
+#geoStation .wx-tabs button{min-width:0;min-height:42px;font-size:.81rem;font-weight:550;letter-spacing:-.02em;color:#bed3e5;padding:3px 1px;border-radius:8px}
+#geoStation .wx-tabs button:is(:hover,[aria-pressed=true]){background:#1b4450;color:#a1ffe5}
+#geoStation .wx-place{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+#geoStation .wx-place .gs-action{padding:7px 8px;font-size:.79rem}
+#geoStation .wx input[type=date]{max-width:100%;min-width:0;box-sizing:border-box}
+#geoStation .wx-scale,#geoStation .wx-legend{display:flex;align-items:center;gap:8px;font-size:.79rem;line-height:1.5;color:#c4d9e8}
+#geoStation .wx-scale i{flex:1;background:linear-gradient(to right,#124760,#e2f5ff);height:9px;border-radius:5px}
+#geoStation .wx-legend{flex-wrap:wrap;justify-content:space-between;font-variant-numeric:tabular-nums}
+#geoStation .wx-legend span{display:inline-flex;align-items:center;gap:5px}
+#geoStation .wx-legend i{display:inline-block;width:9px;height:9px;border-radius:50%}
+#geoStation .wx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#geoStation .wx-grid b{color:#97f2da;font-weight:550;font-size:.94rem;font-variant-numeric:tabular-nums}
+#geoStation .wx-events button span{min-width:0;overflow-wrap:anywhere}
+#geoStation .wx-events button b{font-size:.77rem}
+@media(max-width:365px){#geoStation .wx-tabs button{font-size:.735rem}}

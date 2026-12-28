@@ -41,6 +41,12 @@ export function mountFlows(root,api){
   const el=frame(root)
   const data=tradeSource(api.world?.trade)
   let tab='trade',group='TOT',dir='1',prior=false,chosen='',list=[]
+  const shared=api.params||{}
+  if(['trade','ports','passages'].includes(shared.tab))tab=shared.tab
+  if(goods.some(g=>g[0]===shared.group))group=shared.group
+  if(shared.dir==='2')dir='2'
+  prior=shared.prior===true
+  chosen=shared.id||''
   function move(id){
     const row=list.find(r=>r.id===id)
     if(!row)return
@@ -109,6 +115,7 @@ export function mountFlows(root,api){
     </div>
     <p>${ports?'Importen er et estimat ud fra skibsdata. Den kan omfatte gods fra mange forskellige lande.':'Tallet tæller passager i begge retninger. Samme skib kan indgå flere gange.'} Større markører viser større ugetal. Den valgte markør er orange.</p>
     <small>${source} · ${list.length} ${ports?'havne':'passager'}</small>
+    ${!ports?'<button type="button" class="gf-action" data-gf-impact>Forklar udsving i trafikken →</button>':''}
     ${Object.hasOwn(corridors,row.id)?'<button type="button" class="gf-action" data-gf-sim="'+row.id+'">Simulér lukning →</button>':''}
     <a class="gf-action" href="${esc(scenarioLink(scenario(row,tab)))}">Undersøg økonomiske følgevirkninger →</a>`
   }
@@ -133,6 +140,7 @@ export function mountFlows(root,api){
     const b=e.target.closest('button')
     if(!b)return
     const {gfTab,gfId,gfSim,gfView}=b.dataset
+    if(b.hasAttribute('data-gf-impact'))return api.open('impact',{id:chosen})
     if(gfSim)return api.open('scenario',{id:gfSim})
     if(gfId){
       move(gfId)
@@ -143,7 +151,7 @@ export function mountFlows(root,api){
     if(gfTab||gfView!=null)go(api,tab==='trade'?[12,49,1.45]:[27,30,1])
   }
   go(api,[12,49,1.45]);render()
-  return ()=>el.remove()
+  return Object.assign(()=>el.remove(),{share:()=>({tab,group,dir,prior,id:chosen})})
 }
 
 export function mountScenario(root,api){
@@ -155,6 +163,10 @@ export function mountScenario(root,api){
     ['closed','Blokeret trafik',0,100,5,'%'],['days','Varighed',1,30,1,'døgn'],
     ['divert','Andel på omvej',0,100,5,'%'],['knots','Fart',8,25,1,'knob']
   ]
+  for(const [key,,min,max,step] of controls){
+    const value=api.params?.[key]
+    if(Number.isInteger(value)&&value>=min&&value<=max&&(value-min)%step===0)params[key]=value
+  }
   function update(){
     const c=corridors[id]
     const row=rows.find(p=>p.id===id)
@@ -215,5 +227,5 @@ export function mountScenario(root,api){
     if(e.target.hasAttribute('data-gf-open'))api.open('flows')
   }
   render()
-  return ()=>el.remove()
+  return Object.assign(()=>el.remove(),{share:()=>({id,...params})})
 }

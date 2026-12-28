@@ -1,6 +1,11 @@
+import {sharedAnalysis,openShare} from './geo-share.mjs?v=400'
+
 const tools=[
  ['time','Tidsmaskine','M3 11a9 9 0 1 1 2.8 7M3 5v6h6M12 7v5l3 2'],
  ['traffic','Trafik','M3 13v-2l7-3 1-5q1-3 2 0l1 5 7 3v2l-7-1v6l3 2v1l-5-1-5 1v-1l3-2v-6Z'],
+ ['coverage','Dækning','M3 19h2v-3H3zM8 19h2v-7H8zM13 19h2V8h-2zM18 19h2V4h-2z'],
+ ['weather','Vejr','M6 17a4 4 0 1 1 1-8 6 6 0 0 1 11 2 3 3 0 0 1 0 6H6M7 20v1m5-1v1m5-1v1'],
+ ['impact','Trafikanalyse','M3 19h18M3 4v15M6 14l4-6 4 4 6-8M16 4h4v4'],
  ['radar','Georadar','M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5M12 12 20 4M12 12h.1'],
  ['flows','Handel','M3 8h17l-5-5M21 16H4l5 5'],
  ['scenario','Scenarier','M4 13h7c5 0 0-8 9-8l-3-3M20 5l-3 3M11 13c5 0 0 6 9 6l-3-3M20 19l-3 3M4 13h.1'],
@@ -12,11 +17,12 @@ const registry=new Map(tools.map(([id,label])=>[id,label]))
 export function setupStudio(map,{load,prepare}){
   const tabs=$('geoTools'),station=$('geoStation'),body=$('geoContent'),badge=$('geoBadge'),min=$('geoMin')
   let key='',generation=0,cleanup,started=false
-  const compact={time:'Tid',traffic:'Trafik',radar:'Radar',flows:'Handel',scenario:'Scenarie',xai:'AI',terrain:'3D'}
+  const compact={coverage:'Dækning',weather:'Vejr',impact:'Analyse',time:'Tid',traffic:'Trafik',radar:'Radar',flows:'Handel',scenario:'Scenarie',xai:'AI',terrain:'3D'}
   tabs.innerHTML=tools.map(([id,label,d])=>'<button type="button" data-tool="'+id+'" aria-label="'+label+'" title="'+label+'" '+(id==='terrain'?'aria-haspopup="dialog"':'aria-controls="geoStation" aria-pressed="false"')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg><span>'+label+'</span><span class="gs-short">'+compact[id]+'</span></button>').join('')
   function query(id){
     if(location.protocol==='file:')return
     const u=new URL(location.href)
+    u.searchParams.delete('qa')
     if(id)u.searchParams.set('tool',id)
     else u.searchParams.delete('tool')
     if(u.href!==location.href)history.replaceState(history.state,'',u.href)
@@ -41,7 +47,7 @@ export function setupStudio(map,{load,prepare}){
     if(focus)tabs.querySelector('[data-tool="'+last+'"]').focus({preventScroll:true})
     query('')
   }
-  async function open(id,params={}){
+  async function open(id,params={},shared=null){
     if(!registry.has(id))return
     if(id==='terrain'){
       try{
@@ -53,6 +59,7 @@ export function setupStudio(map,{load,prepare}){
     close()
     prepare()
     key=id
+    $('geoShare').disabled=true
     const current=++generation
     query(id)
     const button=tabs.querySelector('[data-tool="'+id+'"]')
@@ -76,19 +83,33 @@ export function setupStudio(map,{load,prepare}){
         return r.json()
       }
       const [mod,world,status,history]=await Promise.all([
-        id==='traffic'?import('./geo-traffic.mjs?v=300'):id==='flows'||id==='scenario'?import('./geo-flows.mjs?v=300'):import('./geo-lens.mjs?v=300'),
-        ['flows','scenario','radar'].includes(id)?load():null,
+        id==='traffic'?import('./geo-traffic.mjs?v=400'):
+        id==='coverage'?import('./geo-coverage.mjs?v=400'):
+        id==='weather'?import('./geo-weather.mjs?v=400'):
+        id==='impact'?import('./geo-impact.mjs?v=400'):
+        id==='flows'||id==='scenario'?import('./geo-flows.mjs?v=400'):import('./geo-lens.mjs?v=400'),
+        ['flows','scenario','radar','impact'].includes(id)?load():null,
         ['xai','flows','scenario'].includes(id)?window.radarStatus||data('status'):null,
-        ['time','radar'].includes(id)?data('history/globe'):null
+        ['time','radar'].includes(id)?data('history/globe'):['coverage','impact'].includes(id)?data('history/'+id):null
       ])
       if(current!==generation)return
-      const init={traffic:mod.mountTraffic,scenario:mod.mountScenario,flows:mod.mountFlows,time:mod.mountTime,radar:mod.mountRadar,xai:mod.mountXai}[id]
+      const init={coverage:mod.mountCoverage,weather:mod.mountWeather,impact:mod.mountImpact,traffic:mod.mountTraffic,scenario:mod.mountScenario,flows:mod.mountFlows,time:mod.mountTime,radar:mod.mountRadar,xai:mod.mountXai}[id]
       root.replaceChildren()
       const valid=()=>current===generation
+      let restoring=!!shared
       cleanup=init(root,{world,status,history,params,view:()=>map.view,close:()=>valid()&&close(true),open:(k,p)=>valid()&&open(k,p),
-        fly:p=>{if(valid())map.fly(p)},
+        fly:p=>{if(valid()&&!restoring)map.fly(p)},
         badge:label=>{if(valid())badge.textContent=label},
         plot:overlay=>{if(valid())map.plot(overlay||{points:[]})}})
+      restoring=false
+      if(shared&&valid()){
+        map.fly(shared.view)
+        const display=cleanup?.share?.()||{}
+        if((params.at&&display.at!==params.at)||(params.date&&display.date!==params.date)){
+          window.toast?.('Tidspunktet er uden for arkivet. Kontrollér den viste dato.')
+        }
+      }
+      $('geoShare').disabled=false
       if(matchMedia('(max-width: 899px)').matches)requestAnimationFrame(()=>{
         if(valid())$('geoField').scrollIntoView({block:'start',behavior:'instant'})
       })
@@ -105,6 +126,7 @@ export function setupStudio(map,{load,prepare}){
     if(key===id)close()
     else open(id)
   }
+  $('geoShare').onclick=()=>openShare(map,key,registry.get(key),cleanup?.share?.()||{})
   $('geoExit').onclick=()=>close(true)
   min.onclick=()=>fold(!station.classList.contains('gs-folded'))
   document.addEventListener('keydown',e=>{
@@ -122,6 +144,7 @@ export function setupStudio(map,{load,prepare}){
     if(started)return
     started=true
     const id=new URL(location.href).searchParams.get('tool')
-    if(registry.has(id))open(id)
+    const shared=sharedAnalysis(location.href)
+    if(registry.has(id))open(id,shared?.params||{},shared)
   }}
 }

@@ -1,5 +1,7 @@
 // PortWatch_chokepoints_database and PortWatch_ports_database, IMF / Oxford.
 // Static coordinates identify reporting sites. Quantities come from the daily tables.
+import {csv} from './engine.mjs'
+
 const passages = [
  ['Suezkanalen',32.437,30.593],['Panamakanalen',-79.767,9.121],['Bosporus',29.092,41.169],
  ['Bab el-Mandeb',43.35,12.789],['Malaccastrædet',102.665,1.517],['Hormuzstrædet',56.86,26.297],
@@ -25,25 +27,49 @@ const base='https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/'
 const sum=vs=>vs.reduce((a,b)=>a+b,0)
 async function load(get,sites,service,field,unit){
  const where=field==='n_total'?'1=1':"portid IN ("+sites.map(s=>"'"+s.id+"'").join(',')+")"
- const query=base+service+'/FeatureServer/0/query?where='+encodeURIComponent(where)+'&outFields=date,portid,portname,'+(field==='n_total'?'n_total,n_tanker,capacity':field)+'&orderByFields=date%20DESC&resultRecordCount='+sites.length*16+'&returnGeometry=false&f=json'
- const data=JSON.parse(await get(query))
- if(!Array.isArray(data.features)) throw Error('PortWatch kunne ikke levere data')
+ const query=base+service+'/FeatureServer/0/query?where='+encodeURIComponent(where)+'&outFields=date,portid,portname,'+(field==='n_total'?'n_total,n_container,n_dry_bulk,n_general_cargo,n_roro,n_tanker':field)+'&orderByFields=date%20DESC&resultRecordCount='+sites.length*16+'&returnGeometry=false&f=json'
+ let data
+ try{
+  data=JSON.parse(await get(query))
+  if(!data?.features?.length) throw Error('PortWatch kunne ikke levere data')
+ }catch(error){
+  if(field!=='n_total')throw error
+  // The ArcGIS FeatureServer sometimes returns a JSON 429. Use the same
+  // official Hub export as the Suez feed and retain only the last six weeks.
+  const cutoff=new Date(Date.now()-42*86400000).toISOString().slice(0,10).replaceAll('-','/')
+  const text=await get('https://hub.arcgis.com/api/v3/datasets/3da2b9ca97684916b75c4013f95d18ab_0/downloads/data?format=csv&spatialRefId=4326&where=1%3D1',
+    {linesMatching:line=>line.slice(0,10)>=cutoff,timeoutMs:35000})
+  const [header,...rows]=csv(text)
+  const fields=['n_total','n_container','n_dry_bulk','n_general_cargo','n_roro','n_tanker']
+  const idx=Object.fromEntries(['portid','date',...fields].map(k=>[k,header.indexOf(k)]))
+  data={features:rows.map(row=>{
+   const attributes={portid:row[idx.portid],date:row[idx.date]?.replaceAll('/','-')}
+   for(const k of fields)if(/^\d+$/.test(row[idx[k]]))attributes[k]=Number(row[idx[k]])
+   return {attributes}
+  })}
+ }
  const byId=new Map(sites.map(s=>[s.id,new Map()]))
  for(const row of data.features){
   const a=row.attributes
   if(!a || !byId.has(a.portid) || !Number.isFinite(a[field]) || a[field]<0)continue
   const t=typeof a.date==='number'?a.date:typeof a.date==='string'?Date.parse(a.date):NaN
   if(!Number.isFinite(t) || t<1546300800000 || t>Date.now()+86400000)continue
-  byId.get(a.portid).set(Math.floor(t/86400000),a[field])
+  byId.get(a.portid).set(Math.floor(t/86400000),a)
  }
  const result=[]
  for(const s of sites){
   const m=byId.get(s.id)
   if(m.size<14)continue
   const end=Math.max(...m.keys())
-  const points=Array.from({length:14},(_,i)=>m.get(end-13+i))
+  const rows=Array.from({length:14},(_,i)=>m.get(end-13+i))
+  const points=rows.map(a=>a?.[field])
   if(!points.every(Number.isFinite))continue
-  result.push({...s,date:new Date(end*86400000).toISOString().slice(0,10),url:'https://portwatch.imf.org/',value:sum(points.slice(7)),previous:sum(points.slice(0,7)),unit,points})
+  const item={...s,date:new Date(end*86400000).toISOString().slice(0,10),url:'https://portwatch.imf.org/',value:sum(points.slice(7)),previous:sum(points.slice(0,7)),unit,points}
+  if(field==='n_total')item.types=rows.map(a=>{
+   const classes=[a.n_container,a.n_dry_bulk,a.n_general_cargo,a.n_roro,a.n_tanker]
+   return classes.every(v=>Number.isSafeInteger(v)&&v>=0)&&sum(classes)===a.n_total?classes:null
+  })
+  result.push(item)
  }
  if(!result.length)throw Error('PortWatch mangler to hele ugers observationer')
  return result

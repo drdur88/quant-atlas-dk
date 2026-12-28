@@ -1,4 +1,6 @@
 import {publishResearch} from './agents/publication.mjs'
+import {publishCoverage} from './coverage4.mjs'
+import {publishImpact} from './impact4-data.mjs'
 import {publishGlobe} from './globe-history.mjs'
 import {refreshTrade} from '../geo-flows-data.mjs'
 import {appendHistory} from './history.mjs'
@@ -51,7 +53,7 @@ const env={DB:db}
 for (const {secret} of all) {
   if (secret && process.env[secret]?.trim()) env[secret]=process.env[secret].trim()
 }
-const tasks=[refreshFilings(),worldRefresh(db),energyRefresh(db),refreshPapers(db)]
+const tasks=[publishCoverage(),refreshFilings(),worldRefresh(db),energyRefresh(db),refreshPapers(db)]
 async function market() {
   for(let i=0;i<Math.ceil(all.length/4);i++){
     const batch=await refresh(env)
@@ -78,6 +80,7 @@ await archiveSnapshot(results)
 await appendArena(results.status)
 await refreshMonitor(results)
 await publishGlobe(results)
+await publishImpact(results)
 results.world.trade=await refreshTrade(read('world').trade)
 for(const [name,value] of Object.entries(results)) writeFileSync(name+'.json',JSON.stringify(value)+'\n')
 console.log('Market series:',results.status.feeds.length,'with observations:',results.status.feeds.filter(f=>f.points.length).length)

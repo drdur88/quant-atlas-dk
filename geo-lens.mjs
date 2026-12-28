@@ -39,7 +39,8 @@ export function timePoints(doc,frame,layer){
 export function mountTime(root,api){
   const doc=checkTimeline(api.history),frames=doc.frames
   const initial=({skibsruter:'passages',forsyning:'ports',energi:'oil',centralbanker:'banks',afvigelser:'scores',geopolitik:'news'})[location.hash.split('/')[1]]
-  let layer=initial||'passages',index=frames.length-1,chosen,timer
+  let layer=Object.hasOwn(layers,api.params.layer)?api.params.layer:initial||'passages',index=frames.length-1,chosen=api.params.id,timer
+  const sharedIndex=frames.findIndex(f=>f.at===api.params.at)
   root.classList.add('gs-stack')
   root.innerHTML='<label>Kortlag<select id="gsLayer" class="gs-control">'+values(Object.entries(layers))+'</select></label>'+
     '<div class="gs-panel"><label>Registreret i QuantAtlas<output id="gsDate" class="gs-title"></output><input type="range" min="0" max="'+index+'" value="'+index+'" step="1" id="gsDay" aria-label="Historisk udtræk"></label>'+
@@ -73,6 +74,7 @@ export function mountTime(root,api){
     $('Reading').innerHTML=point?'<small>'+escape(source[layer])+'</small><h3>'+escape(point.name)+'</h3><div class="'+(typeof point.value==='number'?'gs-number':'gs-title')+'">'+escape(metric(point.value,point.unit))+'</div><small>'+date(point.date)+(point.detail?' · '+escape(point.detail):'')+'</small>'+
       (change!==null?'<small>'+signed(change,3)+' '+escape(point.unit==='%'?'procentpoint':point.unit)+' fra forrige tilgængelige udtræk</small>':'')+spark(series):'Ingen gemte punkter i dette udtræk.'
     $('Jump').innerHTML=(layer==='news'?'<button class="gs-action" data-radar>Forklar omtalen</button>':layer==='passages'&&['chokepoint1','chokepoint2','chokepoint4','chokepoint10'].includes(point?.id.split('/')[1])?'<button class="gs-action" data-scenario>Simulér lukning med seneste data</button>':'')
+    if(layer==='passages'&&point)$('Jump').insertAdjacentHTML('afterbegin','<button class="gs-action" data-impact>Se trafik og markedspriser →</button>')
     const plot=points.map(p=>({...p,selected:p===point,label:p.name+(typeof p.value==='number'?' · '+compact(p.value):layer==='markets'?' · '+p.value:''),size:p===point?7:4}))
     api.badge(layers[layer]+' · '+date(frame.at))
     api.plot({points:plot,onPick:p=>pick(p.id)})
@@ -95,13 +97,17 @@ export function mountTime(root,api){
     timer=setInterval(()=>{step(index+1);if(index>=frames.length-1)stop()},1250)
   }
   $('Jump').onclick=e=>{
+    if(e.target.hasAttribute('data-impact'))api.open('impact',{id:chosen.split('/')[1],date:doc.frames[index].rows.find(r=>r[0]===chosen)?.[1]})
     if(e.target.hasAttribute('data-radar'))api.open('radar',{region:chosen,at:frames[index].at})
     if(e.target.hasAttribute('data-scenario'))api.open('scenario',{id:chosen.split('/')[1]})
   }
   const hide=()=>{if(document.hidden)stop()}
   document.addEventListener('visibilitychange',hide)
+  if(sharedIndex>=0)index=sharedIndex
   centre();render()
-  return ()=>{stop();document.removeEventListener('visibilitychange',hide)}
+  const clear=()=>{stop();document.removeEventListener('visibilitychange',hide)}
+  clear.share=()=>({at:frames[index].at,layer,id:chosen})
+  return clear
 }
 
 function feature(label,value,max){
@@ -137,6 +143,7 @@ export function mountRadar(root,api){
   }
   dateSelect.onchange=()=>show(false)
   show(true)
+  return Object.assign(()=>{},{share:()=>({at:+dateSelect.value,region})})
 }
 
 export function mountXai(root,api){
@@ -169,4 +176,5 @@ export function mountXai(root,api){
   }
   select.onchange=()=>explain(select.value)
   explain(api.params.id)
+  return Object.assign(()=>{},{share:()=>({id:select.value})})
 }
