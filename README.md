@@ -2,6 +2,19 @@
 
 Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, læringsspor, investorprofiler og datakatalog. Den statiske side bruger publicerede dataudtræk. Der kræves ingen API-nøgler til at åbne den lokalt.
 
+## QuantAtlas 7.3 · Jordklode og agentteams
+
+Jordkloden er det centrale arbejdsområde. Under **Detaljer** kan du vælge profil og justere syv uafhængige niveauer for etiketter, markører, ruter, gradnet, atmosfære, satellitdetaljer og bevægelse. Valgene påvirker visningen, ikke de bagvedliggende data. [Se ændringer og test](GLOBE_7_3.md).
+
+Agenternes arbejdsdeling:
+
+- **9 eksisterende drifts- og analyseagenter:** [fælles evidensprotokol og feedback](automation/agents/README.md).
+- **5 defensive sikkerhedsagenter:** [sikkerhedsteam](automation/security/README.md), daglige read-only kontroller og PR-kontrol.
+- **2 produktagenter:** [syntetisk brugertest og backlog-prioritering](automation/product/README.md), ugentlig read-only kørsel.
+- **2 forskningsagenter:** [kildeopdagelse og videnskabelig gennemgang](automation/agents/RESEARCH_QUALITY.md), ugentlige, versionerede rapporter.
+
+Ingen nye abonnementer, LLM-kald eller API-nøgler er nødvendige. Automatiske kontroller kan ikke bevise sikkerhed, faktisk brugeroplevelse eller fremtidige resultater. Agenterne publicerer ingen nye kilder eller ændrer modeller uden gennemgang.
+
 ## QuantAtlas 4.0
 
 De ti værktøjer over jordkloden åbner i samme udsnit som kortet eller flytter kameraet til deres område. Tryk på et punkt for at vælge det, og brug **×** for at vende tilbage til de almindelige kortlag.
