@@ -1,5 +1,6 @@
 import {sites,archive} from './coverage-model.mjs'
 import {shippingMap} from './globe-vessels.mjs'
+import {coverageRows,coverageSummary,saveCsv} from './free-data-export.mjs'
 
 const stamp=at=>new Date(at).toLocaleString('da-DK',{timeZone:'Europe/Copenhagen',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
 const number=n=>n.toLocaleString('da-DK')
@@ -44,6 +45,9 @@ export function mountCoverage(root,api){
     el('impact').hidden=!site.passage
     el('check').textContent=row.some(r=>!r?.[0])?'Uden friske positioner er trafikniveauet ukendt.':'Optælling af modtagne positioner. Dækningen kan variere.'
     if(prev)el('check').textContent+=' Ændringer er i forhold til '+stamp(prev.at)+'.'
+    const totals=coverageSummary(api.history,site.id)
+    el('archiveSummary').textContent=totals.map(t=>(t.kind==='ship'?'Skibe':'Fly')+': '+t.positions+' med positioner, '+t.zero+' uden friske positioner, '+t.unavailable+' uden svar').join(' · ')
+    el('archiveCount').textContent=frames.length+' stikprøver for '+site.name+'.'
     const points=sites.map(p=>{
       const ok=frame.rows[p.id].filter(r=>r?.[0]).length
       return {...p,label:p.name,detail:ok+' af 2 kilder med positioner',selected:site===p,size:site===p?7:4.5,color:[grey,gold,mint][ok]}
@@ -57,6 +61,11 @@ export function mountCoverage(root,api){
       <div class="cov-replay" ${frames.length<2?'hidden':''}><input data-cov="time" type="range" min="0" max="${frames.length-1}" aria-label="Gemte stikprøver"><button data-cov="play">Afspil</button></div>
       <button class="gs-action" data-cov="go">Åbn skibe og fly her →</button>
       <button class="gs-action" data-cov="impact">Undersøg skibspassager →</button>
+      <details data-cov="archive"><summary>Hent stikprøver og se arkivdækning</summary>
+      <p data-cov="archiveCount"></p><p data-cov="archiveSummary"></p>
+      <button class="gs-action" type="button" data-cov="exportArea">Hent valgt område (CSV)</button>
+      <button class="gs-action" type="button" data-cov="exportAll">Hent alle områder (CSV)</button>
+      <small>Optællinger, UTC-tider, positionernes alder, kilde og licens. Nul friske positioner er ikke dokumentation for ingen trafik; intet svar er tomt i CSV.</small></details>
       <div class="cov-legend"><span>Begge kilder</span><span>Én kilde</span><span>Ingen signaler</span></div>
       <details><summary>Hvad tæller med?</summary>
       <p>Hver stikprøve tæller forskellige skibe med positioner fra de seneste fem minutter og fly med højdemåling og position fra det seneste minut. Alderen gælder ved målingen. En tom måling kan betyde manglende modtagere. Farven viser, om kilderne har positioner, ikke hvor stor en del af al trafik vi ser.</p>
@@ -72,6 +81,8 @@ export function mountCoverage(root,api){
     }
     el('go').onclick=()=>api.open('traffic',{lat:site.lat,lon:site.lon,kind:'both',hub:'centre'})
     el('impact').onclick=()=>api.open('impact',{id:'chokepoint'+site.passage})
+    el('exportArea').onclick=()=>saveCsv('QuantAtlas-daekning-'+site.id+'.csv',coverageRows(api.history,site.id))
+    el('exportAll').onclick=()=>saveCsv('QuantAtlas-daekning-alle.csv',coverageRows(api.history,'all'))
     update();focus()
   }
   async function load(){

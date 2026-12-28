@@ -1,10 +1,25 @@
-import {qualityOf,elapsed} from './radar-quality.mjs'
+import {qualityOf,elapsed,snapshotWarning} from './radar-quality.mjs'
+import {sourceStatusRows,sourceSummary,saveCsv,utc} from './free-data-export.mjs'
 const panel = document.querySelector('#sourceStatus')
 const query = panel.querySelector('input')
 const filter = panel.querySelector('select')
 const body = panel.querySelector('tbody')
 const summary = panel.querySelector('#sourceCount')
 const reload = panel.querySelector('#sourceReload')
+// Enhancement is mounted by this view, without changing global navigation.
+const exportButton = document.createElement('button')
+exportButton.type='button';exportButton.className='outlined';exportButton.id='sourceDownload';exportButton.textContent='Hent synlige kilder (CSV)';exportButton.disabled=true
+panel.querySelector('.mTools').append(exportButton)
+const audit = document.createElement('div')
+audit.id='sourceAudit';audit.className='sourceAudit';audit.hidden=true
+const auditTime=document.createElement('p'),auditCounts=document.createElement('p'),auditNote=document.createElement('small')
+audit.append(auditTime,auditCounts,auditNote);summary.after(audit)
+let visibleEntries=[]
+exportButton.addEventListener('click',()=>{
+  if(!snapshot||!visibleEntries.length)return
+  const date=utc(snapshot.now).slice(0,10)||'ukendt'
+  saveCsv('QuantAtlas-kildestatus-'+date+'.csv',sourceStatusRows(visibleEntries,snapshot,{cached:!!issue}))
+})
 const labels = {
   ok: 'Automatisk', pending: 'Afventer første måling', key: 'Mangler adgang',
   error: 'Hentefejl', stale: 'Forældet', manual: 'Manuel', missing: 'Uden serie'
@@ -23,15 +38,18 @@ let linkedSource = ''
 function render() {
   if (!measured) {
     summary.textContent = issue || 'Henter kildestatus…'
+    exportButton.disabled=true;audit.hidden=true
     return
   }
   const rows = []
+  const entries = []
   for (const {record,id} of catalogue) {
     const feed = measured.get(id)
     const state = feed?.status ?? 'missing'
     const reference = feed?.seriesType === 'reference'
     if (filter.value === 'reference' ? !reference : filter.value && filter.value !== state) continue
     if (!match([record[0],record[1],record[2],feed?.label ?? '',...record[10]].join(' '),query.value)) continue
+    entries.push({id,record,feed})
     const point = feed?.points.at(-1)
     const name = feed
       ? '<button type="button" class="sourceOpener" data-feed="'+id+'">'+esc(record[0])+'</button>'
@@ -59,6 +77,12 @@ function render() {
   body.innerHTML = rows.join('') || '<tr><td colspan="5"><button type="button" class="sourceOpener" data-reset>Ingen kilder matcher. Ryd søgning og filtre</button></td></tr>'
   const result = 'Viser '+rows.length+' af '+catalogue.length+' kilder'
   summary.textContent = issue ? result+' · '+issue : result
+  visibleEntries=entries;exportButton.disabled=!entries.length
+  const count=sourceSummary(entries,snapshot)
+  audit.hidden=false
+  auditTime.textContent=Number.isFinite(snapshot?.now)?'Dataudtræk: '+fetchedFormat.format(snapshot.now)+' (dansk tid). '+snapshotWarning(snapshot.now):'Dataudtrækkets tidspunkt mangler.'
+  auditCounts.textContent=count.ready+' klar · '+count.reference+' referencedata · '+count.review+' med behov for kontrol · '+count.missing+' uden serie'
+  auditNote.textContent='Klar betyder bestået eksisterende kvalitetskontrol ved det viste udtræk, ikke bevis for kildens rigtighed eller livekurs. CSV indeholder de filtrerede kilder, seneste observationer, hentetidspunkter og kendt kildehenvisning. Kontroller udbyderens brugsvilkår.'
 }
 
 export async function showSourceStatus(id) {

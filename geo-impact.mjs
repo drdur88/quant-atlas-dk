@@ -1,4 +1,5 @@
 import {day,duration,firstIndex,limit,markets,change,dayKey,parseDate,validate,explain,marketComparison} from './geo-impact-model.mjs'
+import {impactWeekRows,saveCsv} from './free-data-export.mjs'
 
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('da-DK',{maximumFractionDigits:d}):'—'
 const signed=(n,d=1)=>!Number.isFinite(n)?'—':(n>0?'+':'')+fmt(n,d)
@@ -57,7 +58,7 @@ export function mountImpact(root,api){
       </div>
     </div>
     <div class="gs-panel gi-summary" data-gi="summary" aria-live="polite"></div>
-    <details data-gi="explanation"><summary>Forklar afvigelsen</summary><div data-gi="drivers"></div></details>
+    <details data-gi="explanation"><summary>Forklar afvigelsen</summary><div data-gi="drivers"></div><button class="gs-action" type="button" data-gi="export">Hent ugegrundlag (CSV)</button><small>Den valgte uge og de 12 referenceuger med datadækning, passager, eventuelle kategorier og z-score. Markedspriser er ikke med i dette udtræk.</small></details>
     <div class="gs-panel">
       <h3>Trafik og marked</h3>
       <select class="gs-control" data-gi="market" aria-label="Markedsserie">${Object.entries(markets).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')}</select>
@@ -139,6 +140,7 @@ export function mountImpact(root,api){
   field('next').onclick=()=>seek(index+7)
   field('last').onclick=()=>seek(duration-1)
   field('scenario').onclick=()=>api.open('scenario',{id:chosen.id})
+  field('export').onclick=()=>saveCsv('QuantAtlas-ugegrundlag-'+chosen.id+'-'+dayKey(start+index*day)+'.csv',impactWeekRows(data,chosen,index))
   field('alerts').onclick=e=>{
     const button=e.target.closest('[data-gi-pick]')
     if(button){pick(button.dataset.giPick);field('site').focus()}
