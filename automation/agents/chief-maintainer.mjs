@@ -1,3 +1,5 @@
+import {knowledge} from './knowledge.mjs'
+const policy=knowledge.chiefMaintainer
 import {guardData} from './data-guardian.mjs'
 import {repairSources} from './source-engineer.mjs'
 import {auditQuant} from './quant-auditor.mjs'
@@ -24,7 +26,7 @@ export function prioritize(findings,memory,model,now){
     const old=past.get(key)
     const runs=old?old.runs+Number(memory.at<now):1
     const score=finding.agent==='Source Engineer'?model.estimate(finding.feedId):null
-    const priority=critical(finding)?1:finding.code==='quarantine'||runs>=3||score!==null&&score<0.35?2:3
+    const priority=critical(finding)?1:finding.code==='quarantine'||runs>=policy.repeatEscalationRuns||score!==null&&score<policy.recoveryProbabilityThreshold?2:3
     active.push({...finding,key,since:old?.since??now,runs,priority})
   }
   active.sort((a,b)=>a.priority-b.priority||b.runs-a.runs||(a.feedId??0)-(b.feedId??0))

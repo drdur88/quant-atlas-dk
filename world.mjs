@@ -1,9 +1,9 @@
-import {setupStudio} from './geo-studio.mjs?v=400'
+import {setupStudio} from './geo-studio.mjs?v=730'
 import {mountPlaces} from './globe-places.mjs'
 import {mountCountry} from './globe-country.mjs'
 import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=31'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=400'
+import {earth} from './earth.mjs?v=730'
 import {showSourceStatus} from './source-status.mjs?v=3'
 import {layers,layerPoints,risks} from './layers.mjs?v=300'
 const atlas=layers()

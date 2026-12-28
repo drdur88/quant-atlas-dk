@@ -1,4 +1,5 @@
 import {placeLink,sharedPlace} from './globe-places.mjs'
+import {encodeDetail,normalizeDetail} from './globe-detail-model.mjs?v=730'
 
 // A shared analysis is a public view, never a dump of preferences, storage or API responses.
 const keys={
@@ -18,12 +19,13 @@ export function publicParams(tool,state){
   }
   return out
 }
-export function analysisLink(href,view,tool,state){
+export function analysisLink(href,view,tool,state,detail){
   const base=placeLink(href,view)
   if(!base||!Object.hasOwn(keys,tool))return ''
   const link=new URL(base)
   link.searchParams.set('tool',tool)
   link.searchParams.set('qa',JSON.stringify(publicParams(tool,state)))
+  if(detail&&typeof detail==='object')link.searchParams.set('detail',encodeDetail(normalizeDetail(detail)))
   return link.href
 }
 export function sharedAnalysis(href){
@@ -37,7 +39,7 @@ export function sharedAnalysis(href){
 export function openShare(map,tool,title,state){
   const mode=document.querySelector('#viewModes [aria-pressed=true]')?.dataset.view||'earth'
   const view={...map.view,layer:location.hash||'#marked',mode,satellite:map.satellite||''}
-  const link=analysisLink(location.href,view,tool,state)
+  const link=analysisLink(location.href,view,tool,state,map.detail)
   if(!link){window.toast?.('Kortudsnittet kan ikke deles.');return}
   const dialog=document.createElement('dialog')
   dialog.id='geoSharing'

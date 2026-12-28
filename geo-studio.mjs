@@ -1,4 +1,4 @@
-import {sharedAnalysis,openShare} from './geo-share.mjs?v=400'
+import {sharedAnalysis,openShare} from './geo-share.mjs?v=730'
 
 const tools=[
  ['time','Tidsmaskine','M3 11a9 9 0 1 1 2.8 7M3 5v6h6M12 7v5l3 2'],

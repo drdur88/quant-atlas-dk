@@ -27,12 +27,12 @@ function pathsFor(routes,projection,w,h){
   return paths
 }
 
-function beaconsFor(points,focusId){
+function beaconsFor(points,focusId,max=4){
   const chosen=[]
   const focused=points.find(p=>p.a.id===focusId)
   if(focused)chosen.push(focused)
   for(const p of points){
-    if(chosen.length===4)break
+    if(chosen.length>=max)break
     if(p===focused||!(p.a.state==='open'||(!p.a.state&&p.level>=.6)))continue
     if(chosen.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>35))chosen.push(p)
   }
@@ -123,10 +123,10 @@ export function createMotion(canvas){
     paths=[];beacons=[];rects=[];markers=[]
     sync()
   }
-  function update({points,routes,projection,labels=[],w,h,focusId,enabled}){
+  function update({points,routes,projection,labels=[],w,h,focusId,enabled,level='medium'}){
     if(!enabled||!w||!h||!ctx)return stop()
-    paths=pathsFor(routes,projection,w,h)
-    beacons=beaconsFor(points,focusId)
+    paths=pathsFor(level==='low'?[]:routes,projection,w,h)
+    beacons=beaconsFor(points,focusId,level==='low'?1:level==='high'?8:4)
     if(!paths.length&&!beacons.length)return stop()
     rects=labels;markers=points
     const scale=Math.min(2,canvas.width/w,Math.sqrt(2000000/(w*h)))

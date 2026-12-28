@@ -1,5 +1,6 @@
 import {appendFileSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {knowledge} from './knowledge.mjs'
 
 const date=new Intl.DateTimeFormat('da-DK',{timeZone:'Europe/Copenhagen',dateStyle:'long',timeStyle:'short'})
 const root='https://github.com/drdur88/quant-atlas-dk'
@@ -53,7 +54,7 @@ export function readMemory(directory='history'){
 // A rejected run leaves only its Actions summary, never a new public status.
 export function record(report,{directory='history',summary=process.env.GITHUB_STEP_SUMMARY}={}){
   const markdown=renderReport(report)
-  if(summary)appendFileSync(summary,markdown)
+  if(summary)appendFileSync(summary,markdown+'\nFælles agentprotokol: '+knowledge.version+' · Alle kritiske fund stopper publiceringen.\n')
   if(!report.approved)throw Error('Chief Maintainer stoppede udgivelsen. '+report.active
     .filter(f=>f.severity==='critical').map(f=>f.code+(f.feedId==null?'':' #'+f.feedId)).join(', '))
   writeFileSync(join(directory,'maintenance.json'),JSON.stringify(report,null,2)+'\n')
