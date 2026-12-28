@@ -57,15 +57,16 @@ export function mountCoverage(root,api){
   }
   function samples(){
     body.innerHTML=`<label>100 km omkring<select class="gs-control" data-cov="area">${sites.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join('')}</select></label>
-      <div class="gs-panel"><small data-cov="when"></small><div data-cov="measures" class="cov-counts" aria-live="polite"></div><small data-cov="check"></small></div>
-      <div class="cov-replay" ${frames.length<2?'hidden':''}><input data-cov="time" type="range" min="0" max="${frames.length-1}" aria-label="Gemte stikprøver"><button data-cov="play">Afspil</button></div>
-      <button class="gs-action" data-cov="go">Åbn skibe og fly her →</button>
-      <button class="gs-action" data-cov="impact">Undersøg skibspassager →</button>
       <details data-cov="archive"><summary>Hent stikprøver og se arkivdækning</summary>
       <p data-cov="archiveCount"></p><p data-cov="archiveSummary"></p>
       <button class="gs-action" type="button" data-cov="exportArea">Hent valgt område (CSV)</button>
       <button class="gs-action" type="button" data-cov="exportAll">Hent alle områder (CSV)</button>
       <small>Optællinger, UTC-tider, positionernes alder, kilde og licens. Nul friske positioner er ikke dokumentation for ingen trafik; intet svar er tomt i CSV.</small></details>
+      <div class="gs-panel"><small data-cov="when"></small><div data-cov="measures" class="cov-counts" aria-live="polite"></div><small data-cov="check"></small></div>
+      <div class="cov-replay" ${frames.length<2?'hidden':''}><input data-cov="time" type="range" min="0" max="${frames.length-1}" aria-label="Gemte stikprøver"><button data-cov="play">Afspil</button></div>
+      <button class="gs-action" data-cov="go">Åbn skibe og fly her →</button>
+      <button class="gs-action" data-cov="impact">Undersøg skibspassager →</button>
+
       <div class="cov-legend"><span>Begge kilder</span><span>Én kilde</span><span>Ingen signaler</span></div>
       <details><summary>Hvad tæller med?</summary>
       <p>Hver stikprøve tæller forskellige skibe med positioner fra de seneste fem minutter og fly med højdemåling og position fra det seneste minut. Alderen gælder ved målingen. En tom måling kan betyde manglende modtagere. Farven viser, om kilderne har positioner, ikke hvor stor en del af al trafik vi ser.</p>
