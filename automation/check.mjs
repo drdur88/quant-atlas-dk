@@ -594,3 +594,5 @@ await import('./globe-detail.browser.mjs')
 
 // Verify the exact data downloads using the same public preview.
 await import('./free-data-tools.browser.mjs')
+// Regression for multilingual headlines, per-source coverage and user-initiated translation.
+await import('./global-news-browser.mjs')

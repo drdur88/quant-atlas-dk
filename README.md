@@ -16,6 +16,8 @@ Agenternes arbejdsdeling:
 
 [Gratis dataværktøjer](FREE_DATA_TOOLS.md) gør kildeoversigt, geografisk dækning og de valgte trafikberegninger reproducerbare i CSV.
 
+[Globalt nyhedsoverblik](NEWS-SOURCES.md) viser originale, kildeangivne overskrifter fra dokumenterede flersprogede udgivelser. Brugeraktiveret oversættelse kræver understøttelse i browseren; tomme eller utilgængelige udgaver vises åbent.
+
 Ingen nye abonnementer, LLM-kald eller API-nøgler er nødvendige. Automatiske kontroller kan ikke bevise sikkerhed, faktisk brugeroplevelse eller fremtidige resultater. Agenterne publicerer ingen nye kilder eller ændrer modeller uden gennemgang.
 
 ## QuantAtlas 4.0

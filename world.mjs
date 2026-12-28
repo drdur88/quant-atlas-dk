@@ -1,3 +1,4 @@
+import {paintGlobalNews} from './global-news-ui.mjs?v=1'
 import {setupStudio} from './geo-studio.mjs?v=731'
 import {mountPlaces} from './globe-places.mjs?v=731'
 import {mountCountry} from './globe-country.mjs'
@@ -239,7 +240,7 @@ function paint(){
  if(!data)return
  updateSelect('#newsRegion',data.news.items.map(a=>a.region),'Alle regioner')
  updateSelect('#newsSource',data.news.items.map(a=>a.source),'Alle kilder')
- paintNews();paintRaw()
+ paintGlobalNews(data,pageKey==='nyheder');paintNews();paintRaw()
  if(active&&pageKey==='overblik'){atlas.render(data);highlights(data,risks)}
 }
 let request

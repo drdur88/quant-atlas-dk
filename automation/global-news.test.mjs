@@ -1,0 +1,58 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {globalNewsSources,collectionKey,globalNewsMaxAge,newsArticleUrl} from '../global-news-sources.mjs'
+import {parseGlobalNews,mergeGlobalNews,globalNewsPeriods,globalNewsJobs} from './feeds/global-news.mjs'
+import {newsSnapshot,translateHeadline} from '../global-news-ui.mjs'
+const now=Date.parse('2026-12-28T22:00:00Z')
+const gv=globalNewsSources.find(s=>s.id==='gv_es'),council=globalNewsSources.find(s=>s.id==='council_da'),eia=globalNewsSources.find(s=>s.id==='eia_en')
+const url='https://es.globalvoices.org/2026/12/28/example/'
+const xml=(extras='',title='<![CDATA[Una noticia &amp; otra]]>',link=url,dateTag='<pubDate>Mon, 28 Dec 2026 10:00:00 +0000</pubDate>',author='<dc:creator>Nombre</dc:creator>')=>'<rss><channel><item><title>'+title+'</title><link>'+link+'</link>'+dateTag+author+extras+'<description>NOT RETAINED</description><content:encoded>NEVER STORE</content:encoded></item></channel></rss>'
+test('reviewed sources use fixed HTTPS and separate 12h periods',()=>{
+ assert.equal(globalNewsSources.length,11);assert.equal(new Set(globalNewsSources.map(s=>s.publisher)).size,4);assert.equal(new Set(globalNewsSources.map(s=>s.lang)).size,8)
+ for(const s of globalNewsSources){assert.ok(s.url.startsWith('https://'));assert.ok(s.rights.startsWith('https://'));assert.equal(globalNewsPeriods[collectionKey(s)],12*3600000);assert.equal(s.reviewed,'2026-12-28');assert.equal(typeof globalNewsJobs[collectionKey(s)],'function')}
+})
+test('metadata only, author and source language preserved, region based on publisher tag',()=>{
+ const rows=parseGlobalNews(xml('<category><![CDATA[Asia oriental]]></category><category>América Latina</category>'),gv,now)
+ assert.deepEqual(rows,[{title:'Una noticia & otra',url,time:Date.parse('2026-12-28T10:00Z'),timeKind:'published',author:'Nombre',lang:'es',sourceId:'gv_es',regions:['Asien','Amerika'],regionBasis:'publisher-category'}])
+ assert.equal(parseGlobalNews(xml(),gv,now)[0].regionBasis,'unknown')
+ assert.deepEqual(parseGlobalNews(xml(),gv,now)[0].regions,['Uklassificeret'])
+ assert.ok(!JSON.stringify(rows).includes('NEVER STORE'))
+})
+test('publisher updated time is not misrepresented as publication; EIA explicit EST zone',()=>{
+ const result=parseGlobalNews(xml('','Original', 'https://www.consilium.europa.eu/da/press/story','<a10:updated>2026-12-28T10:00:00+01:00</a10:updated>',''),council,now)[0]
+ assert.equal(result.timeKind,'updated');assert.equal(result.time,Date.parse('2026-12-28T09:00Z'));assert.deepEqual(result.regions,['Europa']);assert.equal(result.regionBasis,'editorial-scope')
+ const us=parseGlobalNews(xml('','Original','https://www.eia.gov/todayinenergy/detail.php?id=1','<pubDate>Mon, 28 Dec 2026 09:00:00 EST</pubDate>',''),eia,now)[0]
+ assert.equal(us.time,Date.parse('2026-12-28T14:00Z'));assert.equal(us.timeKind,'published')
+})
+test('rejects non-authorized URLs, absent author, item restrictions, invalid dates and oversize inputs',()=>{
+ for(const bad of ['https://evil.es.globalvoices.org/example','https://es.globalvoices.org.evil.test/story','http://es.globalvoices.org/story','https://evil@es.globalvoices.org/story','https://es.globalvoices.org:444/story','javascript:alert(1)'])assert.equal(parseGlobalNews(xml('','Title',bad),gv,now).length,0)
+ assert.equal(newsArticleUrl('https://www.consilium.europa.eu/en/press/story',council),null)
+ for(const date of ['Mon, 28 Dec 2026 10:00:00','2026-12-30T00:00:00Z','2026-11-01T00:00:00Z'])assert.equal(parseGlobalNews(xml('','Title',url,'<pubDate>'+date+'</pubDate>'),gv,now).length,0)
+ assert.equal(parseGlobalNews(xml('','Title',url,undefined,''),gv,now).length,0)
+ assert.equal(parseGlobalNews(xml('<dc:rights>All rights reserved</dc:rights>'),gv,now).length,0)
+ assert.equal(parseGlobalNews(xml('','Title',url,undefined,'<dc:creator>Reuters</dc:creator>'),gv,now).length,0)
+ assert.equal(parseGlobalNews('<!DOCTYPE foo>'+xml(),gv,now).length,0)
+ assert.equal(parseGlobalNews('a'.repeat(3_000_001),gv,now).length,0)
+})
+test('merge keeps valid metadata, dedupes within edition, rejects expired and cross-feed data',()=>{
+ const a=parseGlobalNews(xml(),gv,now)[0]
+ const rows=mergeGlobalNews(gv,[{...a,title:'old'},{...a,url:url+'old',time:now-globalNewsMaxAge-1}],now,[{...a,extra:'no'},{...a,sourceId:'gv_fr'}])
+ assert.equal(rows.length,1);assert.equal(rows[0].title,a.title);assert.ok(!('extra' in rows[0]))
+})
+test('source status differentiates dormant, cached and pending editions without false coverage',()=>{
+ const a=parseGlobalNews(xml(),gv,now)[0],key=collectionKey(gv)
+ const status=newsSnapshot({[key]:{attempted:now,success:now-1000,items:[a]}},now)
+ assert.match(status.find(r=>r.s.id===gv.id).status,/Senest gemt/)
+ assert.match(status.find(r=>r.s.id==='gv_ja').status,/Afventer/)
+ const dormant=newsSnapshot({[key]:{attempted:now,success:now,items:[{...a,time:now-globalNewsMaxAge-1}]}},now).find(r=>r.s.id===gv.id)
+ assert.equal(dormant.items.length,0);assert.match(dormant.status,/Ingen aktuelle/)
+})
+test('translation is explicit and handles unavailable, unchanged and failing API without inventing text',async()=>{
+ let created=0,destroyed=0
+ const api={create:async opts=>{created++;assert.equal(opts.sourceLanguage,'es');assert.equal(opts.targetLanguage,'da');return {translate:async t=>t==='Original'?'Fixture oversættelse':t,destroy(){destroyed++}}}}
+ assert.equal(created,0)
+ assert.equal(await translateHeadline('Original','es','da',api),'Fixture oversættelse')
+ assert.equal(await translateHeadline('Unchanged','es','da',api),null);assert.equal(destroyed,2)
+ assert.equal(await translateHeadline('Original','es','da',null),null)
+ assert.equal(await translateHeadline('Original','es','da',{create:async()=>{throw Error('NotSupported')}}),null)
+})
