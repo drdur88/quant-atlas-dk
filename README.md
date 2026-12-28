@@ -31,11 +31,12 @@ Hver tredje time kontrollerer Data Guardian observationerne, Source Engineer for
 
 ## Radar
 
-Vælg **Radar** i hovedmenuen. Smalle skærme har en rullemenu til de 12 visninger. De samme funktioner kan åbnes fra den fælles søgning.
+Vælg **Radar** i hovedmenuen. Smalle skærme har en rullemenu til de 13 visninger. De samme funktioner kan åbnes fra den fælles søgning.
 
 | Start | Hvad kan du gøre? |
 | --- | --- |
 | `#radar` | Læs Morgenblik. Vælg serier under Afvigelser og markér den aktuelle rapport som læst. Næste gang vises ændringer i de seneste målinger. Rapporten kan hentes som tekst. |
+| [Agentanalyser](https://drdur88.github.io/quant-atlas-dk/#radar/analyser) | Fem agenter gennemgår forskning og tester hypoteser om prisudsving. Sammenlign fejl, undersøg SHAP-bidrag, følg på forhånd registrerede prognoser og hent testdata i CSV. [Se metode og begrænsninger](automation/agents/). |
 | `#radar/afvigelser/14` | Undersøg VIX med robust afvigelse, CUSUM, Isolation Forest og Local Outlier Factor. Se de tre inputfaktorers Shapley-bidrag og beregn scoren med en alternativ sidste værdi. |
 | `#marked/afvigelser` | Find geografisk tilknyttede serier på globussen. Markøren viser den højeste aktive score for stedet. Markedssted, udgiver eller region kan være fælles for flere serier. |
 | `#radar/arena/14` | Sammenlign fire modeller og deres vægtede score med grundraten for store udsving. Skift mellem historiske trin og forhåndsregistrerede modelresultater. |

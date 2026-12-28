@@ -100,7 +100,7 @@ export function mount(root,ctx){
       <div class="rd-go">Se, hvad der driver scoren <span aria-hidden="true">→</span></div>
       </a>`:`<div class="rd-block"><h3>${headline}</h3><p>Vælg et andet interval, eller følg flere serier under Afvigelser.</p><a class="rd-btn" href="#radar/afvigelser">Se serier</a></div>`
     root.innerHTML=`<div class="rd-intro"><div><h2>Morgenblik</h2><p>${ids.length?'Din liste · '+selected.length+' af '+ids.length+' fulgte serier kan vises':'Hele markedet · '+good.length+' serier med brugbare data'}</p></div>
-      <div class="rd-actions"><a class="rd-btn" href="#radar/afvigelser">${ids.length?'Redigér liste':'Vælg serier'}</a><button type="button" class="rd-btn primary" data-export>Hent rapport ↓</button></div></div>
+      <div class="rd-actions"><a class="rd-btn" href="#radar/analyser">Agentanalyser →</a><a class="rd-btn" href="#radar/afvigelser">${ids.length?'Redigér liste':'Vælg serier'}</a><button type="button" class="rd-btn primary" data-export>Hent rapport ↓</button></div></div>
       <div role="navigation" class="rd-desk" aria-label="Dit overblik">${link('overvaagning','Overvågning',monitorText)}${link('portefoelje','Portefølje',pfLabel)}${link('journal','Journal',journalText)}</div>
       <div class="rd-head rd-horizons"><div class="rd-switch" role="group" aria-label="Vælg målefrekvens">
         <button data-horizon="fast" aria-pressed="${horizon==='fast'}">Time og dag <span>${groups.fast.length}</span></button>

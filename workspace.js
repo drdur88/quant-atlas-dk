@@ -5,6 +5,7 @@
   ['Learning Paths','learning-paths','layers','læring karriere finans roadmap kompetencer kursus læringsspor læringsstier'],
   ['Min portefølje','radar/portefoelje','chart','valuta risiko aktier eksponering beholdninger scenarie digital tvilling'],
   ['Overvågning','radar/overvaagning','pulse','alarm varsling notifikationer ændringer grænser alerts'],
+  ['Agentanalyser','radar/analyser','chart','SHAP analyser AI agenter krypto forskning prognoser olie fejl robusthed hypoteser'],
   ['Modelarena','radar/arena','layers','konkurrence regime outliers validering træfsikkerhed model performance'],
   ['Morgenblik','radar','pulse','daglig rapport morgenbriefing radar intelligence'],
   ['Afvigelser','radar/afvigelser','pulse','radar anomaly anomalier outliers forklaring XAI SHAP LOF isolation forest'],

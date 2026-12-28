@@ -1,3 +1,4 @@
+import {abstractCues} from '../agents/research-analyst.mjs'
 import {collectionStatus, refreshCollections} from './collections.mjs'
 
 const day = 86400000
@@ -40,6 +41,14 @@ export function crossref(text, key) {
   }).filter(Boolean)
 }
 
+function cuesFor(block) {
+  const match=block.match(/<(summary|description)\b[^>]*>([\s\S]*?)<\/\1>/i)
+  if(!match)return null
+  const text=match[2].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1')
+    .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/^\s*arXiv:[\s\S]*?Abstract:\s*/i,'')
+  return abstractCues(text)
+}
+
 function tag(xml, name) {
   return clean(xml.match(new RegExp('<'+name+'(?:\\s[^>]*)?>([\\s\\S]*?)</'+name+'>','i'))?.[1])
 }
@@ -52,8 +61,10 @@ export function arxiv(xml) {
     const authors = names.length ? names.slice(0,4).join(', ')+(names.length > 4 ? ' m.fl.' : '') : tag(block,'dc:creator')
     const time = Date.parse(tag(block,'published') || tag(block,'pubDate') || tag(block,'dc:date'))
     if (!Number.isFinite(time)) return null
-    return paper(tag(block,'title').replace(/\s*\(arXiv:.*$/,'').replace(/^\s*\[.*?\]\s*/,''), authors,
+    const entry=paper(tag(block,'title').replace(/\s*\(arXiv:.*$/,'').replace(/^\s*\[.*?\]\s*/,''), authors,
       new Date(time).toISOString().slice(0,10), 'https://arxiv.org/abs/'+id,'arXiv','Preprint')
+    const cues=cuesFor(block)
+    return entry&&cues?{...entry,cues}:entry
   }).filter(Boolean)
 }
 

@@ -1,3 +1,4 @@
+import {publishResearch} from './agents/publication.mjs'
 import {appendHistory} from './history.mjs'
 import {appendArena} from './arena.mjs'
 import {refreshMonitor} from './monitor.mjs'
@@ -28,7 +29,9 @@ for (const f of previousStatus.feeds) {
 const addGroup = sql.prepare('INSERT INTO world_cache(key,attempted,success,due,payload) VALUES(?,?,?,?,?)')
 for (const groups of [read('world'),read('energy').groups,read('papers').sources]) {
   for (const [key,g] of Object.entries(groups)) {
-    addGroup.run(key,g.attempted ?? 0,g.success ?? null,g.due ?? 0,JSON.stringify(g.items))
+    // Refresh the pre-upgrade arXiv cache once to extract abstract cues.
+    const upgrade=key==='arxiv'&&g.attempted<=1798473164641&&!g.items.some(p=>p.cues)
+    addGroup.run(key,g.attempted ?? 0,g.success ?? null,upgrade?0:g.due ?? 0,JSON.stringify(g.items))
   }
 }
 // The feed readers use the same prepared-statement interface as the hosted database.
@@ -67,6 +70,7 @@ for(const f of snapshot.feeds){
     success:f.success,error:f.status==='error'?f.reason:null}
 }
 results.status.radar=makeBrief(results)
+publishResearch(results)
 await appendHistory(results)
 await archiveSnapshot(results)
 await appendArena(results.status)

@@ -7,6 +7,7 @@ import {snapshotWarning} from './radar-quality.mjs'
 const $=id=>document.getElementById(id)
 const tabs=[
   ['','Morgenblik','brief'],
+  ['analyser','Analyser','analyses'],
   ['afvigelser','Afvigelser','signals'],
   ['arena','Modelarena','arena'],
   ['test','Hypotesetest','test'],
@@ -77,13 +78,14 @@ async function render(active,force=false){
   root.innerHTML='<div class="rd-empty" role="status">Indlæser '+name.toLocaleLowerCase('da')+'…</div>'
   try{
     const worldNeeded=!key||key==='netvaerk'||key==='portefoelje'
-    const [page,status,world,energy,papers,filings,archive]=await Promise.all([
+    const [page,status,world,energy,papers,filings,archive,research]=await Promise.all([
       import('./radar-'+module+'.mjs'),statusData(force),
       worldNeeded?window.radarWorld(force).catch(()=>null):null,
       key==='netvaerk'?load('energy',force):null,
       !key||key==='forskning'?load('papers',force):null,
       !key||key==='ejerskab'?load('filings',force):null,
-      key==='replay'||key==='journal'||(!key&&notes().some(n=>n.forecast&&!n.result))?load('archive',force):null
+      key==='replay'||key==='journal'||(!key&&notes().some(n=>n.forecast&&!n.result))?load('archive',force):null,
+      key==='analyser'?load('history/research',force):null
     ])
     if(run!==revision)return
     $('rdDate').textContent=status?'Dataudtræk · '+date(status.now,true)+' DK':'Markedsdata utilgængelige'
@@ -93,7 +95,7 @@ async function render(active,force=false){
     if((!status&&['afvigelser','test','relationer'].includes(key))||(key==='netvaerk'&&!world)||(key==='forskning'&&!papers))
       throw Error('missing data')
     const ctx={status:status||{feeds:[]},world:world||{},energy,papers:papers||{items:[]},filings,archive,
-      parts,record,map,prefill,signals:ranked(status)}
+      parts,record,map,prefill,research,signals:ranked(status)}
     root.replaceChildren()
     const result=await page.mount(root,ctx)
     if(run===revision)cleanup=result

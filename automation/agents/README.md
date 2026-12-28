@@ -1,4 +1,50 @@
-# Vedligeholdelse af QuantAtlas
+# QuantAtlas · forskning og vedligeholdelse
+
+## De fem forskningsagenter
+
+[Åbn Agentanalyser](https://drdur88.github.io/quant-atlas-dk/#radar/analyser) · [Seneste rapport som JSON](../../history/research.json) · [Tidligere udgivelser](https://github.com/drdur88/quant-atlas-dk/commits/main/history/research.json)
+
+De fem agenter arbejder efter datakontrollen ved hver kørsel af `automation/refresh.mjs`. De bruger de eksisterende offentlige prisserier og artikelfeeds. Der er ingen ekstra tjenester eller abonnementer. Beregningerne kører lokalt på GitHub-runneren. Både positive og negative resultater offentliggøres. Ingen agent handler med penge eller ændrer kode.
+
+### 1. Research Analyst
+
+Agenten gennemgår titler og tilgængelige resuméer fra arXiv samt metadata fra Crossref og OpenAlex. Den registrerer nøgleord om emner, metoder og validering. Hyppigheden af hvert emne i det aktuelle udvalg bruges til at vægte sjældne emner højere. Dato, metodeoplysninger og variation indgår i udvalget af op til fem artikler. Kun emnemarkører gemmes fra resuméerne. Rapporten angiver belægget for hver omtale. Der foretages ingen fagfællebedømmelse eller automatisk reproduktion af de enkelte studier.
+
+### 2. Hypothesis Generator
+
+Første protokol omfatter spotpriser på WTI, Brent og Henry Hub samt timelukninger for BTC/USD, ETH/USD og SOL/USDT. Udsving måles som den absolutte procentvise ændring fra én observation til den næste. Retningen er udeladt. Der kræves mindst 130 brugbare priser i en sammenhængende serie.
+
+Hver hypotese sammenligner en prognosemodel med medianen af tidligere udsving. Ved tidspunkt t indgår seneste udsving og gennemsnittet af de fem foregående. Som tredje input afprøves gennemsnittet af de ti ældre udsving samt udsvinget i hvert andet marked i samme gruppe over det nøjagtig samme interval. Kandidater med over 15 procent manglende værdier i udviklingsperioden udgår. Manglende sammenligninger erstattes med gennemsnittet af de kendte træningsværdier i den pågældende beregning.
+
+Kun perioden fra omtrent 50 til 70 procent af datarækkerne bruges til at vælge tredje input. Modellen med lavest gennemsnitlig absolut fejl på denne indre test vælges. En række udelades ved grænsen, så sidste anvendte udfald foreligger, før den ydre test begynder. De aktuelle artikler kan give faglig kontekst. De bestemmer hverken modelvalg eller historiske udfald.
+
+### 3. Strategy Scientist
+
+Med data til tidspunkt t forudsiges udsvinget fra t+1 til t+2. Ved hvert trin trænes modellen på ny med de udfald, hvis slutdato er højst t. Den kombinerer de tre input med medianen af de hidtidige træningsudfald. Vægtene er ikke-negative og summerer med medianens vægt til én. Modellen minimerer kvadreret fejl med L2-straf via 160 projicerede gradienttrin. Styrken er 1 procent af sporet af designets Gram-matrix efter fratrækning af medianen.
+
+Den ydre test omfatter de sidste cirka 30 procent. Hvert sammenligningspar bruger samme udfald. Forbedring i procentpoint er medianens gennemsnitlige absolutte fejl minus modellens. Historikken kan indeholde revisioner. Især de daglige energiprisers observationsdatoer kan ligge før udgivelsen. Testen måler prognosefejl og siger intet direkte om handelsafkast.
+
+### 4. Explainable AI
+
+Agenten beregner eksakte interventionelle SHAP-bidrag for den lineære model med træningsdata som reference. Hvert bidrag er vægten ganget med afstanden til træningsgennemsnittet. Bidragene plus gennemsnitsprognosen skal genskabe skønnet. En kontrafaktisk kontrol søger den mindste ændring relativt til det observerede interval, hvor én tidligere set inputværdi flytter skønnet til den anden side af medianen. De øvrige værdier fastholdes. Kombinationen er ikke nødvendigvis realistisk, og bidragene angiver ingen årsagsvirkning.
+
+### 5. Devil’s Advocate
+
+Den ensidige bloktest bruger 8 til 14 sammenhængende blokke af parrede fejlforskelle, mindst 32 observationer og alle mulige fortegnsskift. Den forudsætter uafhængige og symmetriske blokbidrag under nulhypotesen. Ved langvarig afhængighed kan p-værdierne være misvisende. Holm-korrektion dækker de valgte hypoteser i den enkelte rapport. Gentagne udgivelser med overlappende data udgør ikke uafhængige bekræftelser.
+
+Betegnelsen **Robust i historisk test** kræver en korrigeret p-værdi på højst 0,05, en forbedring i begge halvdele af testen og en forbedring efter fjernelse af den mest gunstige observation.
+
+### Opfølgning på nye data
+
+Kun timekurserne for krypto bruges til denne opfølgning. Tidspunktet for registrering er dataudtrækkets tid i UTC. Der kræves mindst fem minutter til målintervallets start. Webudgivelsen kan ske senere. En senere kørsel kontrollerer det nøjagtige interval på én time. Første skøn, første reference og første registrerede udfald bevares. Uafgjorte prognoser, hvor timer mangler, tæller ikke med i den målte fejl. De seneste 120 registreringer pr. marked opbevares i rapporten. Git gemmer ældre rapporter. Opfølgningen gælder den løbende modeludvælgelse, som kan vælge forskellige input over tid.
+
+Startudgaven indeholder kun en historisk test. En lokal gentagelse tilføjer ingen forhåndsregistrerede prognoser. Kør fra roden på det ønskede datacommit for at kontrollere rapporten.
+
+```sh
+node automation/agents/publication.mjs | cmp - history/research.json
+```
+
+## De fire driftsagenter
 
 De fire agenter følger hver kørsel af [Pages](../../.github/workflows/pages.yml) på main. Den planlagte kørsel er hver tredje time ved minut 17 i UTC. Et push på main eller en manuel kørsel starter samme kontrol. En kørsel kan blive forsinket af GitHub Actions.
 
@@ -30,7 +76,7 @@ En reserverække fra Energi kræver samme instrument, kilde, enhed, frisk hentni
 
 ## Drift og test
 
-Efter datakontrollen fortsætter den eksisterende browsertest. GitHub gemmer kun data og de to rapportfiler sammen, hvis testen består. Ved en afvist udgivelse står sidste publicerede side fortsat til rådighed. Find årsagen i den røde kørsel under Actions. Når et problem er løst, kan man starte Pages igen med **Run workflow** fra main eller vente på næste planlagte kørsel.
+Efter datakontrollen fortsætter den eksisterende browsertest. GitHub gemmer kun data og rapportfilerne sammen, hvis testen består. Ved en afvist udgivelse står sidste publicerede side fortsat til rådighed. Find årsagen i den røde kørsel under Actions. Når et problem er løst, kan man starte Pages igen med **Run workflow** fra main eller vente på næste planlagte kørsel.
 
 Fra roden af repoet med Node 24 kan man gentage kontrollen på gemte data uden at skrive til filer eller kontakte dataleverandører.
 
