@@ -1,3 +1,4 @@
+import {globalNewsJobs,globalNewsPeriods,globalNewsSpecs,mergeGlobalNews} from './global-news.mjs'
 import {fetchNews} from './world-news.mjs'
 import {fetchVolumes} from './world-volumes.mjs'
 import {collectionStatus, refreshCollections} from './collections.mjs'
@@ -5,10 +6,11 @@ import {fetchPassages,fetchPorts} from './ports.mjs'
 import {fetchBanks} from './banks.mjs'
 import {fetchGas,fetchOil,fetchEuGas} from './stocks.mjs'
 const hour=3600000
-const periods={news:15*60000,volumes:hour,passages:6*hour,ports:6*hour,banks:hour,gas:6*hour,oil:6*hour,euGas:6*hour}
-const jobs={news:fetchNews,volumes:fetchVolumes,passages:fetchPassages,ports:fetchPorts,banks:fetchBanks,gas:fetchGas,oil:fetchOil,euGas:fetchEuGas}
+const periods={...globalNewsPeriods,news:15*60000,volumes:hour,passages:6*hour,ports:6*hour,banks:hour,gas:6*hour,oil:6*hour,euGas:6*hour}
+const jobs={...globalNewsJobs,news:fetchNews,volumes:fetchVolumes,passages:fetchPassages,ports:fetchPorts,banks:fetchBanks,gas:fetchGas,oil:fetchOil,euGas:fetchEuGas}
 export const worldStatus = db => collectionStatus(db, periods)
 function merge(key,before,now,entries){
+  if(globalNewsSpecs[key])return mergeGlobalNews(globalNewsSpecs[key],before,now,entries)
   const byKey=new Map()
   if(key!=='news'&&key!=='volumes'){
     for(const a of [...before,...entries]){
@@ -44,5 +46,5 @@ function merge(key,before,now,entries){
   return [...byKey.values()]
 }
 export function worldRefresh(db, run=jobs) {
-  return refreshCollections(db, run, periods, merge)
+  return refreshCollections(db, run, periods, merge, globalNewsPeriods)
 }

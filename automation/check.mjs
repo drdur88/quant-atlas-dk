@@ -591,3 +591,6 @@ try {
 
 // Regression for user-configurable globe detail, at desktop and mobile widths.
 await import('./globe-detail.browser.mjs')
+
+// Regression for multilingual headlines, per-source coverage and user-initiated translation.
+await import("./global-news-browser.mjs")

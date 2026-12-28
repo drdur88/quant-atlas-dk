@@ -8,7 +8,7 @@
 <link rel="icon" href="brand.svg"><link rel="preload" href="Inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=30"><script defer src="data.js"></script><script defer src="app.js?v=400"></script><script defer src="market.js?v=28"></script><link rel="stylesheet" href="market.css?v=30">
 <link rel="stylesheet" href="lab.css?v=30"><link rel="stylesheet" href="research.css?v=30"><script type="module" src="lab.mjs?v=30"></script>
-<link rel="stylesheet" href="world.css?v=30"><script type="module" src="world.mjs?v=730"></script>
+<link rel="stylesheet" href="global-news.css?v=1"><link rel="stylesheet" href="world.css?v=30"><script type="module" src="world.mjs?v=730"></script>
 <link rel="stylesheet" href="workspace.css?v=30"><script defer src="workspace.js?v=30"></script>
 <script type="module" src="learning.mjs?v=2"></script>
 <link rel="stylesheet" href="knowledge.css?v=30">
@@ -177,6 +177,16 @@
 <div class="wrap" id="worldData">
 <section id="worldNews" class="world-card">
 <div class="w-heading"><h2>Verdensnyheder</h2><a href="#marked/nyheder">Se alle →</a></div>
+<section id="globalNews" hidden aria-labelledby="globalNewsTitle">
+<h3 id="globalNewsTitle">Globalt nyhedsoverblik · sprog og perspektiver</h3>
+<p>Originale overskrifter fra udgivere med dokumenterede genbrugsregler. Udgiverens meddelelse er ikke uafhængigt verificeret. Dækningen er hverken komplet eller i realtid; sprogudgaver kan gentage samme historie.</p>
+<div id="globalNewsFilters"><label>Søg<input type="search" id="globalNewsQuery" placeholder="Overskrift eller kilde"></label><label>Sprog<select id="globalNewsLang"></select></label><label>Region<select id="globalNewsRegion"></select></label><label>Udgiver<select id="globalNewsPublisher"></select></label><label>Oversæt til<select id="globalNewsTarget"></select></label></div>
+<button class="outlined" id="globalNewsReset" type="button">Nulstil filtre</button>
+<p id="globalNewsSummary" aria-live="polite"></p>
+<div id="globalNewsList"></div><button class="outlined" id="globalNewsMore" hidden type="button">Vis flere overskrifter</button>
+<details><summary>Kildestatus, genbrugsregler og seneste forsøg</summary><p>Hver kilde caches separat og forsøges normalt to gange i døgnet. Kun overskrifter med udgivelses- eller opdateringstid fra de seneste 30 dage vises. Region er udgiverens emnekategori eller redaktionelle fokus, ikke en bekræftet hændelseslokation. En tom sprogudgave betyder ikke, at området mangler nyheder. Oversættelse sker kun efter dit valg, via browseren når understøttet. Den kan kræve lokal download; originalen forbliver synlig.</p><ul id="globalNewsStatus"></ul></details>
+<p>Det hidtidige markedsnyhedsfeed nedenfor er separat og uændret af denne funktion. Det indgår fortsat i eksisterende analyser og har ikke den samme dokumenterede genbrugsstatus.</p>
+</section>
 <div id="newsTabs" class="w-tabs"></div>
 <div id="newsTools"><input type="search" id="newsQuery" placeholder="Søg i overskrifter og kilder…" aria-label="Søg i nyheder"><select id="newsRegion" aria-label="Nyhedsregion"><option value="">Alle regioner</option></select><select id="newsSource" aria-label="Nyhedskilde"><option value="">Alle kilder</option></select></div>
 <div id="newsList" aria-live="polite">Henter overskrifter…</div>
