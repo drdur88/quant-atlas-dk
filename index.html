@@ -8,7 +8,7 @@
 <link rel="icon" href="brand.svg"><link rel="preload" href="Inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=30"><script defer src="data.js"></script><script defer src="app.js?v=400"></script><script defer src="market.js?v=28"></script><link rel="stylesheet" href="market.css?v=731">
 <link rel="stylesheet" href="lab.css?v=30"><link rel="stylesheet" href="research.css?v=30"><script type="module" src="lab.mjs?v=30"></script>
-<link rel="stylesheet" href="world.css?v=30"><script type="module" src="world.mjs?v=731"></script>
+<link rel="stylesheet" href="world.css?v=30"><script type="module" src="world.mjs?v=732"></script>
 <link rel="stylesheet" href="workspace.css?v=30"><script defer src="workspace.js?v=30"></script>
 <script type="module" src="learning.mjs?v=2"></script>
 <link rel="stylesheet" href="knowledge.css?v=30">
@@ -41,7 +41,7 @@
 <link rel="stylesheet" href="globe-places.css">
 <link rel="stylesheet" href="earth-view.css?v=31">
 <link rel="stylesheet" href="geo-studio.css?v=400">
-<link rel="stylesheet" href="globe-detail.css?v=731">
+<link rel="stylesheet" href="globe-detail.css?v=732">
 <link rel="stylesheet" href="geo-flows.css?v=300">
 <link rel="stylesheet" href="geo-terrain.css?v=300">
 <link rel="stylesheet" href="geo-traffic.css?v=400">
@@ -122,7 +122,7 @@
 <div class="earth-controls" id="earthControls"><button id="expandEarth" title="Forstør kort" aria-label="Forstør kort"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button><button id="zoomIn" title="Zoom ind · hold for at fortsætte" aria-label="Zoom ind">+</button>
 <div class="globeZoom"><input type="range" min="0" max="100" step="0.1" value="0" aria-label="Zoomniveau" id="zoomLevel"><span id="zoomValue">1×</span></div>
 <button id="zoomOut" title="Zoom ud · hold for at fortsætte" aria-label="Zoom ud">−</button><button id="homeEarth" title="Nulstil globus" aria-label="Nulstil globus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="18" height="18"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.5" ry="8"/><path d="M4 12h16"/></svg></button></div>
-<button type="button" id="foldTools" aria-controls="globeActions earthControls" aria-expanded="true" aria-label="Skjul kortværktøjer" title="Skjul kortværktøjer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v16M21 4v16M10 8l-4 4 4 4m4-8 4 4-4 4"/></svg></button>
+<button type="button" id="foldTools" aria-controls="globeActions earthControls openArchiveFull mapLayers" aria-expanded="true" aria-label="Skjul kortværktøjer" title="Skjul kortværktøjer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v16M21 4v16M10 8l-4 4 4 4m4-8 4 4-4 4"/></svg></button>
 <div id="globeActions" role="group" aria-label="Værktøjer til globussen">
 <button id="globeSpin" title="Drej globussen automatisk" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M19.5 9A8 8 0 1 0 20 14M20 4v5h-5"/><path class="orbitPlay" d="m10 9 5 3-5 3z"/><path class="orbitPause" d="M10 10v4m4-4v4"/></svg><span>Rotér</span></button>
 <button id="globeSun" title="Vis sollys og skygge på satellitkortet" aria-pressed="false" aria-controls="sunPanel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.25"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m-14.14 0 1.42-1.42m11.3-11.3 1.42-1.42"/></svg><span>Sollys</span></button>

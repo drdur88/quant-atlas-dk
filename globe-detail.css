@@ -51,3 +51,17 @@
 .detailTicks{display:flex;justify-content:space-between;font-size:.66rem;color:#c0d4e4}
 #detailMasterNote{color:#bfd2e0;font-size:.7rem;line-height:1.35}
 #detailVisibility{margin-top:4px;line-height:1.4}
+
+/* Expanded controls occupy separate rows on narrow screens. Folded mode
+   keeps exit, detail and unfold visible while freeing the secondary toolbar. */
+#globeBox.enlarged.tools-folded :is(#openArchiveFull,#mapLayers){display:none}
+@media(max-width:550px){
+ #globeBox.enlarged #detailToggle{top:max(106px,calc(env(safe-area-inset-top) + 98px))}
+ #globeBox.enlarged #detailPanel{top:max(152px,calc(env(safe-area-inset-top) + 144px));max-height:min(48dvh,calc(100% - 220px))}
+ #globeBox.enlarged #satBar{top:max(154px,calc(env(safe-area-inset-top) + 146px))}
+ #globeBox.enlarged.tools-folded #detailToggle{left:60px;top:max(10px,env(safe-area-inset-top));max-width:calc(100% - 120px)}
+ #globeBox.enlarged.tools-folded #detailPanel{top:max(60px,calc(env(safe-area-inset-top) + 50px));max-height:min(55dvh,calc(100% - 125px))}
+ #globeBox.enlarged.tools-folded #satBar{top:max(60px,calc(env(safe-area-inset-top) + 50px))}
+ #globeBox.enlarged.tools-folded #detailScale{bottom:38px}
+ #worldBoard #globeBox.enlarged.tools-folded .earth-key{bottom:max(10px,env(safe-area-inset-bottom))}
+}

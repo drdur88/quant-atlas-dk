@@ -3,7 +3,7 @@ import {mountPlaces} from './globe-places.mjs?v=731'
 import {mountCountry} from './globe-country.mjs'
 import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=31'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=731'
+import {earth} from './earth.mjs?v=732'
 import {showSourceStatus} from './source-status.mjs?v=731'
 import {layers,layerPoints,risks} from './layers.mjs?v=300'
 const atlas=layers()
