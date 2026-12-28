@@ -1,5 +1,5 @@
 import {DETAIL_KEY,DETAIL_VERSION,fields,presets,normalizeDetail,identifyPreset,encodeDetail,decodeDetail,resolveDetail,centreScale,masterLevels,masterSettings,identifyMasterLevel,markerVisibility} from './globe-detail-model.mjs?v=731'
-import {placeLink} from './globe-places.mjs?v=736'
+import {placeLink} from './globe-places.mjs?v=739'
 const titles={labels:'Etiketter',points:'Markører',routes:'Ruter',grid:'Gradnet',atmosphere:'Atmosfære',imagery:'Satellitdetaljer',motion:'Bevægelse'}
 const options=[['auto','Auto'],['off','Fra'],['low','Lav'],['medium','Mellem'],['high','Høj']]
 const presetNames={auto:'Auto',clean:'Ren jordklode',research:'Analyse',light:'Let visning',custom:'Tilpasset'}

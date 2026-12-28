@@ -25,10 +25,10 @@ export function parseGlobalNews(xml,spec,now=Date.now()){
  for(const m of xml.matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi)){
   const item=m[2],title=field(item,'title'),author=field(item,'dc:creator')||field(item,'author')
   const url=newsArticleUrl(field(item,'link')||clean(item.match(/<link\b[^>]*\bhref=["']([^"']+)["']/i)?.[1]),spec)
-  const published=field(item,'pubDate')||field(item,'published')||field(item,'dc:date')
-  const time=publication(published||field(item,'atom:updated')||field(item,'a10:updated')||field(item,'updated')),timeKind=published?'published':'updated'
+  const published=field(item,'pubDate')||field(item,'published'),sourceDate=field(item,'dc:date')
+  const time=publication(published||sourceDate||field(item,'atom:updated')||field(item,'a10:updated')||field(item,'updated')),timeKind=published?'published':sourceDate?'source-date':'updated'
   const rights=field(item,'copyright')||field(item,'dc:rights')||field(item,'rights')||field(item,'license')
-  if(!title||title.length>360||!url||!Number.isFinite(time)||time>now||now-time>globalNewsMaxAge||spec.authorRequired&&(!author||author.length>180)||thirdParty.test(author)||rights)continue
+  if(!title||title.length>360||!url||!Number.isFinite(time)||time>now||now-time>globalNewsMaxAge||spec.authorRequired&&(!author||author.length>180)||thirdParty.test(author)||rights||spec.id==='rba_en'&&(/\bjoint (?:media |press )?release\b/i.test(title)||thirdParty.test(title)))continue
   const categories=[...item.matchAll(/<category\b[^>]*>([\s\S]*?)<\/category\s*>/gi)].map(x=>clean(x[1]))
   const regions=[...new Set(categories.map(x=>tags.get(normalize(x))).filter(Boolean))]
   const regionBasis=regions.length?'publisher-category':spec.scope?'editorial-scope':'unknown'
@@ -41,7 +41,7 @@ export function parseGlobalNews(xml,spec,now=Date.now()){
 export function mergeGlobalNews(spec,before,now,rows){
  const seen=new Set()
  return [...rows,...before].filter(a=>{
-  if(!a||a.sourceId!==spec.id||a.lang!==spec.lang||typeof a.title!=='string'||!a.title.trim()||a.title.length>360||!newsArticleUrl(a.url,spec)||!Number.isFinite(a.time)||a.time>now||now-a.time>globalNewsMaxAge||!['published','updated'].includes(a.timeKind)||typeof a.author!=='string'||a.author.length>180||spec.authorRequired&&!a.author||thirdParty.test(a.author)||!Array.isArray(a.regions)||!a.regions.length||!a.regions.every(r=>globalNewsRegions.includes(r))||!['publisher-category','editorial-scope','unknown'].includes(a.regionBasis)||seen.has(a.url))return false
+  if(!a||a.sourceId!==spec.id||a.lang!==spec.lang||typeof a.title!=='string'||!a.title.trim()||a.title.length>360||!newsArticleUrl(a.url,spec)||!Number.isFinite(a.time)||a.time>now||now-a.time>globalNewsMaxAge||!['published','updated','source-date'].includes(a.timeKind)||typeof a.author!=='string'||a.author.length>180||spec.authorRequired&&!a.author||thirdParty.test(a.author)||!Array.isArray(a.regions)||!a.regions.length||!a.regions.every(r=>globalNewsRegions.includes(r))||!['publisher-category','editorial-scope','unknown'].includes(a.regionBasis)||seen.has(a.url))return false
   seen.add(a.url);return true
  }).sort((a,b)=>b.time-a.time).slice(0,20).map(({title,url,time,timeKind,author,lang,sourceId,regions,regionBasis})=>({title,url,time,timeKind,author,lang,sourceId,regions,regionBasis}))
 }

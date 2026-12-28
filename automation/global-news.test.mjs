@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {globalNewsSources,collectionKey,globalNewsMaxAge,newsArticleUrl} from '../global-news-sources.mjs'
+import {globalNewsSources,collectionKey,globalNewsMaxAge,newsArticleUrl,newsSourceCredit} from '../global-news-sources.mjs'
 import {parseGlobalNews,mergeGlobalNews,globalNewsPeriods,globalNewsJobs} from './feeds/global-news.mjs'
 import {newsSnapshot,translateHeadline} from '../global-news-ui.mjs'
 const now=Date.parse('2026-12-28T22:00:00Z')
@@ -8,7 +8,7 @@ const gv=globalNewsSources.find(s=>s.id==='gv_es'),council=globalNewsSources.fin
 const url='https://es.globalvoices.org/2026/12/28/example/'
 const xml=(extras='',title='<![CDATA[Una noticia &amp; otra]]>',link=url,dateTag='<pubDate>Mon, 28 Dec 2026 10:00:00 +0000</pubDate>',author='<dc:creator>Nombre</dc:creator>')=>'<rss><channel><item><title>'+title+'</title><link>'+link+'</link>'+dateTag+author+extras+'<description>NOT RETAINED</description><content:encoded>NEVER STORE</content:encoded></item></channel></rss>'
 test('reviewed sources use fixed HTTPS and separate 12h periods',()=>{
- assert.equal(globalNewsSources.length,12);assert.equal(new Set(globalNewsSources.map(s=>s.publisher)).size,4);assert.equal(new Set(globalNewsSources.map(s=>s.lang)).size,9)
+ assert.equal(globalNewsSources.length,14);assert.equal(new Set(globalNewsSources.map(s=>s.publisher)).size,6);assert.equal(new Set(globalNewsSources.map(s=>s.lang)).size,9)
  for(const s of globalNewsSources){assert.ok(s.url.startsWith('https://'));assert.ok(s.rights.startsWith('https://'));assert.equal(globalNewsPeriods[collectionKey(s)],12*3600000);assert.equal(s.reviewed,'2026-12-28');assert.equal(typeof globalNewsJobs[collectionKey(s)],'function')}
 })
 test('metadata only, author and source language preserved, region based on publisher tag',()=>{
@@ -66,4 +66,14 @@ test('Bengali edition preserves feed byline, local script and publisher region c
  assert.deepEqual(rows[0].regions,['Asien','Amerika'])
  assert.equal(rows[0].regionBasis,'publisher-category')
  assert.equal(parseGlobalNews(xml(),bn,now).length,0)
+})
+
+test('Oceania official releases: source timestamps, original credit and restricted URL paths',()=>{
+ const nz=globalNewsSources.find(s=>s.id==='nz_beehive_en'),rba=globalNewsSources.find(s=>s.id==='rba_en')
+ const n=parseGlobalNews(xml('','Original release','https://beehive.govt.nz/release/fixture','<pubDate>Thu, 24 Dec 2026 13:11:16 +1300</pubDate>','<dc:creator>beehive.govt.nz</dc:creator>'),nz,now)[0]
+ assert.equal(n.time,Date.parse('2026-12-24T00:11:16Z'));assert.deepEqual(n.regions,['Oceanien']);assert.equal(n.regionBasis,'editorial-scope');assert.equal(n.timeKind,'published');assert.equal(nz.translateAllowed,false)
+ const r=parseGlobalNews(xml('','Appoint members','https://www.rba.gov.au/media-releases/2026/mr-26-35.html','<dc:date>2026-12-10T15:45+10:00</dc:date>',''),rba,now)[0]
+ assert.equal(r.time,Date.parse('2026-12-10T05:45Z'));assert.equal(r.timeKind,'source-date');assert.deepEqual(r.regions,['Oceanien']);assert.equal(newsSourceCredit(rba,r),'Source: Reserve Bank of Australia 2026')
+ assert.equal(newsArticleUrl('https://www.rba.gov.au/media-releases/unreviewed.pdf',rba),null)
+ assert.equal(parseGlobalNews(xml('','Joint Media Release','https://www.rba.gov.au/media-releases/2026/mr-26-35.html','<dc:date>2026-12-10T15:45+10:00</dc:date>',''),rba,now).length,0)
 })

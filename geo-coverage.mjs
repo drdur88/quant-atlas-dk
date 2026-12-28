@@ -1,6 +1,6 @@
 import {sites,archive} from './coverage-model.mjs?v=2'
 import {shippingMap} from './globe-vessels.mjs'
-import {coverageRows,coverageSummary,saveCsv} from './free-data-export.mjs?v=3'
+import {coverageRows,coverageSummary,saveCsv} from './free-data-export.mjs?v=4'
 
 const stamp=at=>new Date(at).toLocaleString('da-DK',{timeZone:'Europe/Copenhagen',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
 const number=n=>n.toLocaleString('da-DK')

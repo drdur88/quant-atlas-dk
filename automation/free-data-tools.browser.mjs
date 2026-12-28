@@ -14,7 +14,7 @@ const coverageDoc=JSON.parse(readFileSync(new URL('../history/coverage.json',imp
 const impactDoc=JSON.parse(readFileSync(new URL('../history/impact.json',import.meta.url)))
 const worldDoc=JSON.parse(readFileSync(new URL('../world.json',import.meta.url)))
 let browser
-let scenarios=0
+let scenarios=0,heldDownloads=0
 try{
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
  for(const width of [1440,390]){
@@ -37,6 +37,19 @@ try{
   assert.deepEqual(source.rows[0],sourceColumns);assert.equal(source.rows.length,2)
   assert.equal(source.rows[1][0],'15');assert.equal(source.rows[1][sourceColumns.indexOf('seneste_vaerdi')],String(id.points.at(-1)[1]))
   assert.equal(source.rows[1][sourceColumns.indexOf('snapshot_utc')],new Date(sourceDoc.now).toISOString())
+  for(const [query,id,expectedStatus] of [['TRACE Fixed Income',52,'key'],['Worldwide Rig Count',73,'error']]){
+   const held=sourceDoc.feeds.find(f=>f.id===id)
+   assert.equal(held.refreshHeld,true)
+   await panel.locator('input').fill(query);await panel.locator('#sourceCount').filter({hasText:'Viser 1 af 100 kilder'}).waitFor()
+   const row=panel.locator('tbody tr:has(th)')
+   assert.match(await row.textContent(),/Hentning og ny deling sat på pause/)
+   assert.ok(await row.getByRole('link',{name:'Brugsvilkår'}).count())
+   const csv=await download(button),cells=csv.rows[1]
+   assert.equal(cells[sourceColumns.indexOf('kilde_id')],String(id))
+   assert.equal(cells[sourceColumns.indexOf('kildestatus')],expectedStatus)
+   assert.equal(cells[sourceColumns.indexOf('automatisk_hentning_paa_pause')],'ja')
+   assert.equal(cells[sourceColumns.indexOf('seneste_vaerdi')],held.points.length?String(held.points.at(-1)[1]):'');heldDownloads++
+  }
   await panel.locator('input').fill('No-source-match-abcdef');assert.equal(await button.isDisabled(),true)
   await panel.locator('input').fill('');assert.equal(await button.isEnabled(),true)
   scenarios++
@@ -60,5 +73,5 @@ try{
   console.log('Free data tools: source, coverage and impact CSV checked at '+width+'px PASS')
   await context.close()
  }
- console.log('Verified '+scenarios+'/6 download journeys against local saved data.')
+ console.log('Verified '+scenarios+'/6 download journeys and '+heldDownloads+'/4 held-source CSV checks against local saved data.')
 }finally{if(browser)await browser.close();if(server)await server.close()}

@@ -14,6 +14,7 @@ import {makeBrief} from './brief.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync, writeFileSync} from 'node:fs'
 import {overview, refresh, all, recoverPublicFeed} from './feeds/engine.mjs'
+import {marketSourceHold} from '../market-source-holds.mjs'
 import {worldRefresh, worldStatus} from './feeds/world.mjs'
 import {energyRefresh, energyStatus} from './feeds/energy.mjs'
 import {refreshPapers, paperStatus} from './feeds/papers.mjs'
@@ -56,8 +57,8 @@ function prepare(query, args=[]) {
 }
 const db={prepare}
 const env={DB:db}
-for (const {secret} of all) {
-  if (secret && process.env[secret]?.trim()) env[secret]=process.env[secret].trim()
+for (const {id,secret} of all) {
+  if (!marketSourceHold(id)&&secret && process.env[secret]?.trim()) env[secret]=process.env[secret].trim()
 }
 const tasks=[publishCoverage(),refreshFilings(),worldRefresh(db),energyRefresh(db),refreshPapers(db)]
 async function market() {

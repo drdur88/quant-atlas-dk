@@ -97,7 +97,8 @@ export async function maintain({snapshot,previous,energy,memory,now=Date.now(),r
     !actions.some(a=>a.code==='quarantine'&&a.feedId===f.feedId)),...quant.findings]
   const at=Number.isSafeInteger(current?.now)&&current.now>0&&current.now<=8640000000000000?current.now:now
   const {active,events,cleared}=prioritize(findings,memory,model,at)
-  const report={version:1,at,approved:!active.some(critical),ok,total,
+  const held=Array.isArray(current?.feeds)?current.feeds.filter(f=>f?.refreshHeld===true&&f.status!=='ok').length:0
+  const report={version:1,at,approved:!active.some(critical),ok,total,held,
     guard:guard.metrics,source:source.metrics,quant:quant.metrics,
     chief:{examples:model.examples,estimates:model.estimates,cleared},
     active,events}

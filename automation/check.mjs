@@ -611,3 +611,9 @@ await import('./measurement-truth.browser.mjs')
 // XAI and satellite archive truthfulness, including unavailable imagery.
 await import('./xai-truth.browser.mjs')
 await import('./globe-archive-navigation.browser.mjs')
+
+// Globe asset attribution, partial imagery and source failure fallback.
+await import('./globe-assets.browser.mjs')
+
+// Multi-point great-circle measurement (local user-defined vertices only).
+await import('./globe-path.browser.mjs')

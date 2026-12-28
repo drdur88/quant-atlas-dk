@@ -1,5 +1,5 @@
 import {countries,cities} from './globe-gazetteer.mjs'
-import {archiveDates} from './globe-imagery.mjs?v=736'
+import {archiveDates} from './globe-imagery.mjs?v=739'
 import {encodeDetail,decodeDetail,identifyMasterLevel,masterLevels,identifyPreset} from './globe-detail-model.mjs?v=731'
 
 const key='qa-globe-places-v1'

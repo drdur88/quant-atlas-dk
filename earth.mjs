@@ -1,7 +1,7 @@
-import {setupGlobeDetail} from './globe-detail.mjs?v=736'
+import {setupGlobeDetail} from './globe-detail.mjs?v=739'
 import {thinPoints,gridLines} from './globe-detail-model.mjs?v=731'
 import {camera} from './globe-camera.mjs?v=31'
-import {globeTools} from './globe-tools.mjs?v=31'
+import {globeTools} from './globe-tools.mjs?v=740'
 import {createMotion} from './globe-motion.mjs?v=730'
 import {countryLookup,displayName} from './globe-locations.mjs?v=31'
 import {mapSignal} from './insights.mjs'
@@ -11,7 +11,7 @@ import {simplifyTopology} from './globe-render-geometry.mjs'
 const rad=Math.PI/180
 const palette={open:'#60f6c9',break:'#ffbf64',closed:'#b2c6db'}
 const priority=['XCSE','XNYS','XLON','BVMF','XJSE','XBOM','XDFM','XTKS','XHKG','XASX','XSES','XMEX','XTSE','XSHG','XKRX','XNZE','XSAU']
-import {createImagery} from './globe-imagery.mjs?v=736'
+import {createImagery} from './globe-imagery.mjs?v=739'
 export function earth(canvas,select,countryInfo){
  const ctx=canvas.getContext('2d'),box=canvas.parentElement
  const projection=geoOrthographic().precision(.5),path=geoPath(projection,ctx)
@@ -171,8 +171,9 @@ export function earth(canvas,select,countryInfo){
      ctx.setLineDash([2,8]);restroke('#edffff',1.8)
      ctx.restore()
    }
-   if(tools.pins.length===2){
-     const path={type:'LineString',coordinates:tools.pins.map(a=>[a.lon,a.lat])}
+   const measurementLines=tools.pathMode?tools.pathLines:null
+   if(tools.pathMode?measurementLines.length>0:tools.pins.length===2){
+     const path=tools.pathMode?{type:'MultiLineString',coordinates:measurementLines}:{type:'LineString',coordinates:tools.pins.map(a=>[a.lon,a.lat])}
      ctx.save()
      stroke(path,'#041624cf',4)
      ctx.setLineDash([6,4]);restroke('#ffe49e',2)
@@ -262,7 +263,7 @@ export function earth(canvas,select,countryInfo){
      dot(x,y,4.5,'#04192a');dot(x,y,2.7,color)
      dot(x,y-23,12.5,'#04192a');dot(x,y-23,10.5,color)
      ctx.font='bold 12px Inter, sans-serif';ctx.textAlign='center'
-     ctx.fillStyle='#061d2d';ctx.fillText(index?'B':'A',x,y-22.5)
+     ctx.fillStyle='#061d2d';ctx.fillText(tools.pathMode?String(index+1):index?'B':'A',x,y-22.5)
      ctx.restore()
    }
    targets=[...used,...pts]

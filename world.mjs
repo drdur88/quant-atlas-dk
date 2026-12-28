@@ -1,13 +1,13 @@
 import {reviewedLegacyNews,legacyNewsNotice} from './legacy-news-rights.mjs'
-import {paintGlobalNews} from './global-news-ui.mjs?v=2'
-import {setupStudio} from './geo-studio.mjs?v=736'
-import {mountPlaces} from './globe-places.mjs?v=736'
+import {paintGlobalNews} from './global-news-ui.mjs?v=4'
+import {setupStudio} from './geo-studio.mjs?v=739'
+import {mountPlaces} from './globe-places.mjs?v=739'
 import {mountCountry} from './globe-country.mjs'
 import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=733'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=736'
-import {showSourceStatus} from './source-status.mjs?v=735'
-import {layers,layerPoints,risks} from './layers.mjs?v=733'
+import {earth} from './earth.mjs?v=740'
+import {showSourceStatus} from './source-status.mjs?v=739'
+import {layers,layerPoints,risks} from './layers.mjs?v=737'
 const atlas=layers()
 const $=s=>document.querySelector(s)
 const dk='Europe/Copenhagen',minute=60000
@@ -275,7 +275,7 @@ window.switchWorld=(on,section)=>{
    if(b.dataset.world===pageKey)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')
  }
  const home=pageKey==='overblik',signals=pageKey==='signaler',sources=pageKey==='kildestatus'
- $('#worldDate').textContent='Dataudtræk: '+format(Number(document.querySelector('meta[name=atlas-snapshot]').content),{dateStyle:'long',timeStyle:'short'})+' · dansk tid'
+ $('#worldDate').textContent=pageKey==='nyheder'?'Nyhedskilder · se individuelle tidsstempler':'Dataudtræk: '+format(Number(document.querySelector('meta[name=atlas-snapshot]').content),{dateStyle:'long',timeStyle:'short'})+' · dansk tid'
  $('#worldRefresh').hidden=signals||sources
  $('#layers').hidden=$('#worldBoard').hidden=!home;$('#worldData').hidden=signals||sources;$('#signalPage').hidden=!signals
  $('#sourceStatus').hidden=!sources
@@ -311,7 +311,7 @@ function hint(){
  const el=$('#signalHint')
  el.hidden=modeNow()!=='intel'
  const k=location.hash.split('/')[1]
- el.textContent=({afvigelser:'Større ringe viser en højere afvigelsesscore.',centralbanker:'Større ringe viser nyere rentebeslutninger.',geopolitik:'Større ringe viser flere omtaler de seneste 72 timer.',skibsruter:'Ringstørrelsen viser ændringen i antal passager.',forsyning:'Ringstørrelsen viser ændringen i havneimport.',energi:'Større ringe viser større lagerændringer.'})[k]||'Tid til næste åbning, pause eller lukning. Større ringe viser kortere tid.'
+ el.textContent=({afvigelser:'Større ringe viser en højere afvigelsesscore.',centralbanker:'Større ringe viser nyere rentebeslutninger.',geopolitik:'Aktuel geopolitisk omtale er sat på pause; manglende markering er ikke bevis for fravær af hændelser.',skibsruter:'Ringstørrelsen viser ændringen i antal passager.',forsyning:'Ringstørrelsen viser ændringen i havneimport.',energi:'Større ringe viser større lagerændringer.'})[k]||'Tid til næste åbning, pause eller lukning. Større ringe viser kortere tid.'
 }
 function tick(){
  if(!active||document.hidden)return

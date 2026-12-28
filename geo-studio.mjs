@@ -1,4 +1,4 @@
-import {sharedAnalysis,openShare} from './geo-share.mjs?v=736'
+import {sharedAnalysis,openShare} from './geo-share.mjs?v=739'
 
 const tools=[
  ['time','Tidsmaskine','M3 11a9 9 0 1 1 2.8 7M3 5v6h6M12 7v5l3 2'],
@@ -51,7 +51,7 @@ export function setupStudio(map,{load,prepare}){
     if(!registry.has(id))return
     if(id==='terrain'){
       try{
-        const {openTerrain}=await import('./geo-terrain.mjs?v=300')
+        const {openTerrain}=await import('./geo-terrain.mjs?v=739')
         if(!document.querySelector('dialog[open]')&&!$('worldBoard').hidden&&document.body.classList.contains('globe-home'))openTerrain(map.view,view=>map.fly(view))
       }catch{window.toast?.('3D-visningen kunne ikke åbnes. Indlæs siden igen.')}
       return
@@ -84,9 +84,9 @@ export function setupStudio(map,{load,prepare}){
       }
       const [mod,world,status,history]=await Promise.all([
         id==='traffic'?import('./geo-traffic.mjs?v=400'):
-        id==='coverage'?import('./geo-coverage.mjs?v=735'):
-        id==='weather'?import('./geo-weather.mjs?v=400'):
-        id==='impact'?import('./geo-impact.mjs?v=735'):
+        id==='coverage'?import('./geo-coverage.mjs?v=739'):
+        id==='weather'?import('./geo-weather.mjs?v=739'):
+        id==='impact'?import('./geo-impact.mjs?v=739'):
         id==='flows'||id==='scenario'?import('./geo-flows.mjs?v=400'):import('./geo-lens.mjs?v=736'),
         ['flows','scenario','radar','impact'].includes(id)?load():null,
         ['xai','flows','scenario'].includes(id)?window.radarStatus||data('status'):null,
