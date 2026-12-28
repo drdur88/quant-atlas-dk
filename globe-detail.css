@@ -31,3 +31,10 @@
  #globeBox.enlarged #detailScale{bottom:100px}
  #detailPanel button,.detailRow select{min-height:44px}
 }
+/* Avoid overlaying the existing zoom rail or drawing the scale above a sheet. */
+#globeDetail:has(#detailPanel:not([hidden])) #detailScale{visibility:hidden}
+@media(max-width:550px){
+ #detailToggle{top:48px}
+ #detailPanel{top:94px;max-height:min(48dvh,calc(100% - 108px))}
+ #globeBox.enlarged #detailPanel{max-height:min(48dvh,calc(100% - 175px))}
+}

@@ -1,6 +1,6 @@
 # QuantAtlas · Jordklode 7.3
 
-This branch is the globe-workspace contribution to 7.3. It does not replace the independently developed data features or claim new coverage, accuracy or historical data.
+This release is the globe-workspace contribution to 7.3, reconciled with QuantAtlas 4.0. It preserves the pre-existing data features and makes no claim of improved geographic coverage, imagery accuracy or historical data.
 
 ## User-facing changes
 
@@ -12,14 +12,14 @@ This branch is the globe-workspace contribution to 7.3. It does not replace the 
 | 6.1 | Coarse, standard and dense geographic grid; route opacity; true atmosphere control on both the GPU and fallback earth renderer. |
 | 7.0 | Browser-local preferences and validated, shareable map settings, camera, base layer and satellite dates. No account or personal data in the share link. |
 | 7.1 | Accessible control labels, focusable controls with keyboard Escape, and a compact mobile panel. |
-| 7.2 | A scale bar labelled at the map centre; on-screen count of rendered vs available-in-view markers and labels; optional high-detail satellite tiles and motion control. |
+| 7.2 | A scale bar labelled at the map centre; on-screen count of rendered vs available-in-view markers and labels; optional high-detail satellite tiles and motion control. The scale is hidden while the detail panel is open. |
 | 7.3 | Reproducible unit and browser regression coverage; no additional dependencies, service subscriptions or costs. |
 
 ## Using the workspace
 
 Open **Detaljer** at the top left of the globe. Select a profile or set each aspect independently. Auto adjusts annotation density as you zoom and available screen space changes. Off leaves the selected point visible if one is selected. The marker count describes the currently projected viewport, not coverage; when data itself is missing, use the existing source and status panels. Grid detail has 30°, 10° and 5° bands. Satellite details have different activation thresholds; the local base map remains available and an explicitly selected archive date takes precedence. Selecting High only displays details already available from the source; it does not create higher-resolution imagery. Turning decorative movement off does not turn off data updates or modify underlying observations.
 
-**Kopiér visning** copies the current camera, public base layer, satellite dates and detail profile without unrelated query parameters or local saved names. Preferences stay in the local browser; opening a shared detail link applies that view. No new external service is contacted.
+**Kopiér visning** copies the current camera, public base layer, satellite dates and detail profile without unrelated query parameters or local saved names. Preferences stay in the local browser; opening a shared detail link applies that view. In 4.0 analysis sharing, the public analysis and detail settings travel together. The simpler Detail panel link shares the underlying camera and base layer only. No new external service is contacted.
 
 ## Validation
 
@@ -32,4 +32,4 @@ node --test automation/*.test.mjs
 ATLAS_URL=http://127.0.0.1:8123/quant-atlas-dk/ CHROME_PATH=/path/to/chromium node automation/globe-detail.browser.mjs
 ```
 
-The browser regression uses local snapshots (external data URLs are blocked) and checks desktop/phone bounds, profiles, independent settings, keyboard Escape, reload persistence, scale and correctly shared camera. It does not validate provider coverage or new live data. The production integration must rerun the project-wide browser tests with the concurrently developed changes before deployment.
+The browser regression uses local snapshots (external data URLs are blocked) and checks desktop/phone bounds, profiles, independent settings, keyboard Escape, reload persistence, scale, the non-overlapping zoom and detail controls, and correctly shared camera. It does not validate provider coverage or new live data. The production integration must rerun the project-wide browser tests with the concurrently developed changes before deployment.

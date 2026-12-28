@@ -12,6 +12,10 @@ try {
    await page.goto(base+'#marked')
    const toggle=page.locator('#detailToggle'),panel=page.locator('#detailPanel'),count=page.locator('#detailCount')
    await toggle.waitFor()
+   assert.ok(await toggle.evaluate(el=>{
+     const a=el.getBoundingClientRect(),b=document.querySelector('#earthControls').getBoundingClientRect()
+     return a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom
+   }),'Detail control must not cover the zoom rail')
    await toggle.click()
    await panel.waitFor()
    assert.equal(await panel.locator('[data-detail]').count(),7)
@@ -32,6 +36,7 @@ try {
    assert.equal(await panel.locator('[data-detail=points]').inputValue(),'off')
    await panel.locator('#detailReset').click()
    assert.equal(await panel.locator('[data-preset=auto]').getAttribute('aria-pressed'),'true')
+   await panel.locator('#detailClose').click()
    assert.ok(await page.locator('#detailScale').isVisible())
    await page.goto(base+'?globe=55.675,12.569,12,earth&detail=4424444#marked')
    await toggle.click()
