@@ -3,6 +3,7 @@ import {categories,checkTimeline,dateKey,newsSignals,topic,DAY} from './geo-hist
 import {exchanges,session} from './world-exchanges.mjs'
 import {regionFor,ranked} from './radar-data.mjs'
 import {explainFeed,ALERT_SCORE} from './radar-models.mjs'
+import {elapsed,snapshotWarning} from './radar-quality.mjs'
 
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('da-DK',{maximumFractionDigits:d}):'…'
 const signed=(n,d=1)=>(n>0?'+':'')+fmt(n,d)
@@ -161,7 +162,7 @@ export function mountXai(root,api){
   if(!rows.length){root.textContent='Ingen serier har tilstrækkelig historik og datakvalitet til en forklaring.';return}
   root.classList.add('gs-stack')
   const flags=rows.filter(r=>r.flag)
-  root.innerHTML='<p class="gs-note">'+flags.length+' af '+rows.length+' vurderede serier er markeret. Kun serier med et kendt sted vises på kortet.</p><label>Vælg en måling<select class="gs-control" id="gsExplain">'+values(rows.map(r=>[r.id,(r.flag?'↑ ':'')+fmt(r.score,0)+' · '+r.label]))+'</select></label><div id="gsExplanation" class="gs-stack"></div>'
+  root.innerHTML='<p class="gs-note">'+flags.length+' af '+rows.length+' vurderede serier er markeret. Serier kan have forskellige målefrekvenser. Kortpunkter er geografiske pejlemærker, ikke tegn på hvor en afvigelse opstår. Kun serier med kendt sted vises.</p><label>Vælg en måling<select class="gs-control" id="gsExplain">'+values(rows.map(r=>[r.id,(r.flag?'↑ ':'')+fmt(r.score,0)+' · '+r.label]))+'</select></label><div id="gsExplanation" class="gs-stack"></div>'
   const select=root.querySelector('#gsExplain')
   const results=new Map()
   function explain(id,fly=true){
@@ -179,10 +180,10 @@ export function mountXai(root,api){
     if(fly&&spot)api.fly({lon:spot[2],lat:spot[3],zoom:1.35})
     const scale=Math.max(1,...x.contributions.map(c=>Math.abs(c.value)))
     const alt=x.counterfactual
-    root.querySelector('#gsExplanation').innerHTML='<div class="gs-panel"><small>'+date(x.time)+' · '+(spot?escape(spot[1]):'Ingen entydig placering')+'</small><h3>'+escape(x.label)+'</h3><span class="gs-number">'+fmt(x.score,1)+' / 100</span><p>'+fmt(x.previous,5)+' → '+fmt(x.value,5)+' '+escape(x.unit)+'</p><small>'+signed(x.change,5)+' '+escape(x.changeUnit)+' mod en typisk ændring på '+signed(x.median,5)+'.</small></div>'+
-      '<h3>Hvad trækker scoren op og ned?</h3><small>Udgangspunkt '+fmt(x.base,2)+' point. Hver søjle viser et Shapley-bidrag i point.</small>'+x.contributions.map(c=>feature(c.name,c.value,scale)).join('')+
-      (alt?'<div class="gs-panel"><h3>Hvis sidste tal var anderledes</h3><p>Med '+fmt(alt.value,6)+' '+escape(x.unit)+' ville scoren være '+fmt(alt.score,1)+' point.</p><small>Kun sidste måling ændres. Regneeksemplet er ingen prognose.</small></div>':'')+
-      '<details><summary>Model og forbehold</summary><p>'+escape(x.description)+'</p>'+x.models.map(m=>'<div class="gs-row"><span>'+escape(m.name)+'</span><b>'+fmt(m.score)+'</b></div>').join('')+'</details><a href="#radar/afvigelser/'+r.id+'">Åbn hele analysen →</a><a href="#katalog/kilde/'+r.id+'">Se datakilden →</a>'
+    root.querySelector('#gsExplanation').innerHTML='<div class="gs-panel"><small>Observation: '+(r.quality.period==='intraday'?stamp(x.time):date(x.time)+' UTC')+' · '+escape(r.quality.frequency)+' · '+escape(elapsed(r.quality.age))+' ved udtræk</small><small>Dataudtræk: '+stamp(status.now)+' '+escape(snapshotWarning(status.now))+'</small><small>'+(spot?'Pejlemærke: '+escape(spot[1]):'Ingen entydig placering')+'</small><h3>'+escape(x.label)+'</h3><span class="gs-number">'+fmt(x.score,1)+' / 100</span><small>'+(x.flag?'Markeret':'Ikke markeret')+' · grænse '+ALERT_SCORE+' før afrunding. Modelindeks, ikke sandsynlighed eller prognose.</small><p>'+fmt(x.previous,5)+' → '+fmt(x.value,5)+' '+escape(x.unit)+'</p><small>'+signed(x.change,5)+' '+escape(x.changeUnit)+' mod en typisk ændring på '+signed(x.median,5)+'.</small></div>'+
+      '<h3>Hvad trækker scoren op og ned?</h3><small>Udgangspunkt '+fmt(x.base,2)+' point. Hver søjle viser et Shapley-bidrag i point. Udgangspunkt + bidrag = score før afrunding; det forklarer modellen relativt til historiske medianinput, ikke årsager i verden.</small>'+x.contributions.map(c=>feature(c.name,c.value,scale)).join('')+
+      (alt?'<div class="gs-panel"><h3>Hvis sidste tal var anderledes</h3><p>Med '+fmt(alt.value,6)+' '+escape(x.unit)+' ville scoren være '+fmt(alt.score,1)+' point.</p><small>Kun sidste måling ændres, og de tre input beregnes igen. Op til 32 trin testes mod medianændringen; det er ikke nødvendigvis den mindste mulige ændring eller en prognose.</small></div>':'')+
+      '<details><summary>Model og forbehold</summary><p>'+escape(x.description)+'</p>'+x.models.map(m=>'<div class="gs-row"><span>'+escape(m.name)+'</span><b>'+fmt(m.score)+'</b></div>').join('')+'</details><a href="#radar/afvigelser/'+r.id+'">Åbn hele analysen →</a><a href="#marked/kildestatus/'+r.id+'">Se kildestatus →</a>'
   }
   select.onchange=()=>explain(select.value)
   explain(api.params.id)
