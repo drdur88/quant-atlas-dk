@@ -2,6 +2,14 @@
 
 Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, læringsspor, investorprofiler og datakatalog. Den statiske side bruger publicerede dataudtræk. Der kræves ingen API-nøgler til at åbne den lokalt.
 
+## QuantAtlas 2.0
+
+- Åbn [Mit dashboard](https://drdur88.github.io/quant-atlas-dk/#radar/overblik). Brug **Tilpas** til at vælge hovedserie og paneler, eller opret flere navngivne dashboards i rullemenuen. Stjernerne deler favoritliste med Morgenblik og Afvigelser.
+- Indstillinger i toppen gemmer tema, startside og niveau i den aktuelle browser. Explorer forklarer observationerne i almindeligt sprog, Analyst fremhæver statistikken, og Quant viser beregninger og parametre. Niveauet ændrer præsentationen, mens beregningerne er de samme. Nulstil visning lader favoritter, dashboards og journal stå.
+- [Sammenlign](https://drdur88.github.io/quant-atlas-dk/#radar/sammenlign/15/92) har fælles markør, zoom og delbare udsnit. To serier skal have samme målefrekvens og mindst tre sammenfaldende tidspunkter. Udsnit med nul eller negative værdier vises i egne enheder. Analyst og Quant kan hente udsnittet som CSV og se korrelationen mellem ændringer ved mindst ti par med variation.
+- [Agentcenter](https://drdur88.github.io/quant-atlas-dk/#radar/agenter) viser den seneste udgivne driftsrapport og analyserapport. Vælg Drift eller Analyse for at se, hvad den enkelte agent har fundet. Under [Agentanalyser](https://drdur88.github.io/quant-atlas-dk/#radar/analyser) kan du skifte mellem Kort fortalt, Statistik og Metode.
+- Logoet åbner dashboardet. Direkte links har forrang for din valgte startside. På globussen kan du skjule værktøjerne, mens du beholder kortlag, zoom og nåle.
+
 ## Automatisk vedligeholdelse
 
 [Driftsrapport](history/maintenance.md) · [De fire agenter](automation/agents/) · [GitHub Actions](https://github.com/drdur88/quant-atlas-dk/actions/workflows/pages.yml)
@@ -21,7 +29,7 @@ Hver tredje time kontrollerer Data Guardian observationerne, Source Engineer for
 
 ## Learning Paths
 
-Åbn **Læring** i hovedmenuen eller [Learning Paths på QuantAtlas](https://drdur88.github.io/quant-atlas-dk/#learning-paths). Vælg mellem 18 karrierespor og 9 færdighedsspor, eller søg efter et emne. De 50 lektioner går igen i flere spor. Når du markerer en lektion som gennemført, tæller den i alle spor, hvor den indgår. Niveau og tidsforbrug er vejledende.
+Åbn **Academy** og vælg **Læringsforløb** eller [Learning Paths på QuantAtlas](https://drdur88.github.io/quant-atlas-dk/#learning-paths). Vælg mellem 18 karrierespor og 9 færdighedsspor, eller søg efter et emne. De 50 lektioner går igen i flere spor. Når du markerer en lektion som gennemført, tæller den i alle spor, hvor den indgår. Niveau og tidsforbrug er vejledende.
 
 - [Sammenlign Quant Researcher og Financial Data Scientist](https://drdur88.github.io/quant-atlas-dk/#learning-paths/compare/quant-researcher/financial-data-scientist) for at se fælles emner og forskelle.
 - Find [gratis ressourcer](https://drdur88.github.io/quant-atlas-dk/#learning-paths/resources) på dansk og engelsk. Filtrér på spor, format og sprog, eller søg på udbyder og emne. Fra hvert spor kan du åbne en oversigt med materialer i samme rækkefølge som på kortet. Der er ét ekstra link pr. lektion og ni længere forløb. Materialet kan åbnes uden login. Særlige krav til fx aflevering fremgår af kortene.
@@ -31,7 +39,7 @@ Hver tredje time kontrollerer Data Guardian observationerne, Source Engineer for
 
 ## Radar
 
-Vælg **Radar** i hovedmenuen. Smalle skærme har en rullemenu til de 13 visninger. De samme funktioner kan åbnes fra den fælles søgning.
+Radar er fordelt på Overblik, Intelligence, Quant Lab og Research. Smalle skærme har en rullemenu til de 16 visninger på Radars undersider. De samme funktioner kan åbnes fra den fælles søgning.
 
 | Start | Hvad kan du gøre? |
 | --- | --- |
@@ -103,7 +111,7 @@ På `main` klargør `pages.yml` data, tester siderne og udgiver til Pages ved æ
 
 - På **Markedsblik** viser oversigten det seneste publicerede udtræk. Kryptotal i oversigten er timelukninger. **Kurser og signaler** åbner fire handelsstrømme. Et grønt Live betyder en handel inden for 45 sekunder. Ved stilstand skifter kortet til seneste gemte timelukning. Et tryk åbner altid historikken.
 - Energi og de historiske signaler anvender samme beregning i `signal-statistics.mjs`. Den seneste værdi vurderes i forhold til stikprøvens standardafvigelse for de 20 forudgående værdier. En konstant serie giver ingen z-score. Kontroller også observationstid, valuta og enhed.
-- På mobil er alle otte hovedpunkter synlige. Ved første indlæsning af Radar udgør det seneste gyldige udtræk udgangspunktet for nye hændelser. Ældre hændelser forbliver tilgængelige. En eksisterende læsestatus bevares.
+- Sidemenuen bliver på små skærme til en bundmenu med Overblik, Intelligence, Quant Lab, Research og Academy. Ved første indlæsning af Radar udgør det seneste gyldige udtræk udgangspunktet for nye hændelser. Ældre hændelser forbliver tilgængelige. En eksisterende læsestatus bevares.
 
 ### Når en dataleverandør er utilgængelig
 

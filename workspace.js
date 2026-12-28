@@ -1,6 +1,9 @@
 ;(()=>{
  const dialog=$('#finder'),term=$('#findTerm'),results=$('#findResults'),bar=$('#comparison')
  const pages=[
+  ['Mit dashboard','radar/overblik','layers','overblik forside marked favoritter personligt dashboard'],
+  ['Agentcenter','radar/agenter','pulse','agenter drift kontrol vedligeholdelse analyser intelligence'],
+  ['Sammenlign','radar/sammenlign','chart','kurser markeder aktiver zoom grafer pris sammenligning'],
   ['People','people','people','investorer rådgivere investeringsmetode makkerpar portefølje netværk'],
   ['Learning Paths','learning-paths','layers','læring karriere finans roadmap kompetencer kursus læringsspor læringsstier'],
   ['Min portefølje','radar/portefoelje','chart','valuta risiko aktier eksponering beholdninger scenarie digital tvilling'],
@@ -157,9 +160,10 @@
  $('#findClose').onclick=()=>dialog.close()
  dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
  document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]:not(#finder)'))return
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(dialog.open)dialog.close();else openFinder()}
   if(!e.defaultPrevented&&e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!document.querySelector('dialog[open]')&&!e.target.closest('input,textarea,select,[contenteditable]')&&
-    (page==='learning-paths'||page==='energi'||page==='lab'||page==='marked'&&location.hash.split('/')[1]!=='signaler')){
+    (page==='learning-paths'||page==='radar'||page==='energi'||page==='lab'||page==='marked'&&location.hash.split('/')[1]!=='signaler')){
    e.preventDefault();openFinder()
   }
  })

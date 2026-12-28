@@ -19,25 +19,25 @@
 .pf-groups i{display:block;width:9px;height:9px;border-radius:3px}
 .pf-view :is(b,h4,.pf-groups span){font-weight:580}
 .pf-view :is(.pf-groups b,.pf-groups small,.pf-numbers){text-align:right}
-.pf-view :where(small,.pf-rates p,.pf-top .rd-block p,.pf-actions p,.pf-position details p){font-size:.81rem;color:#53697e;line-height:1.45}
-.pf-view .pf-link,.pf-empty a,.pf-actions a,.pf-actions summary,.pf-position summary,.pf-sensitivity summary{color:#066d62;font-size:.855rem;font-weight:540;cursor:pointer;text-align:left}
+.pf-view :where(small,.pf-rates p,.pf-top .rd-block p,.pf-actions p,.pf-position details p){font-size:.81rem;color:var(--muted);line-height:1.45}
+.pf-view .pf-link,.pf-empty a,.pf-actions a,.pf-actions summary,.pf-position summary,.pf-sensitivity summary{color:var(--green);font-size:.855rem;font-weight:540;cursor:pointer;text-align:left}
 .pf-view .pf-link:hover,.pf-empty a:hover,.pf-actions a:hover,.pf-view summary:hover{text-decoration:underline}
-.pf-view label{display:grid;gap:6px;color:#213d54;font-size:.845rem;min-width:0;font-weight:500;line-height:1.4}
-.pf-view input:not([type=range]),.pf-view select{border:1px solid #b8cbdc;border-radius:8px;padding:8px 10px;width:100%;min-width:0;background:#fff;min-height:39px}
+.pf-view label{display:grid;gap:6px;color:var(--subtle);font-size:.845rem;min-width:0;font-weight:500;line-height:1.4}
+.pf-view input:not([type=range]),.pf-view select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0;background:var(--panel);min-height:39px}
 .pf-view .pf-fields,.pf-view .pf-factors,.pf-shocks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 16px;margin:17px 0}
 .pf-view .pf-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
 .pf-fields .pf-wide{grid-column:span 2}
 .pf-fields p{align-self:center}
-.pf-view .pf-sensitivity{padding:13px 15px;border-radius:10px;background:#eff6f8;margin:0 0 15px}
+.pf-view .pf-sensitivity{padding:13px 15px;border-radius:10px;background:var(--soft);margin:0 0 15px}
 .pf-view .pf-sensitivity .pf-factors{margin-bottom:0}
 .pf-view #pfEntry .pf-problem{margin:0 0 12px}
 .pf-view .pf-confirm .rd-actions{margin-top:11px}
-.pf-view .pf-message{font-size:.88rem;color:#075d53;background:#e1f6f1;padding:12px 14px;border-radius:9px;line-height:1.45}
-.pf-view .pf-problem,.pf-view .pf-warning{color:#953d14}
-.pf-view .pf-message.pf-problem{background:#ffefd6}
+.pf-view .pf-message{font-size:.88rem;color:var(--green);background:var(--tint);padding:12px 14px;border-radius:9px;line-height:1.45}
+.pf-view .pf-problem,.pf-view .pf-warning{color:var(--warning)}
+.pf-view .pf-message.pf-problem{background:var(--warning-soft)}
 .pf-range,.pf-actions,.pf-position{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .pf-range input{accent-color:#07826f;width:210px;height:34px;margin:0;cursor:pointer}
-.pf-range output{color:#08695f;min-width:58px;font-weight:560}
+.pf-range output{color:var(--green);min-width:58px;font-weight:560}
 .pf-actions{padding-top:14px;margin-top:14px;border-top:1px solid var(--rd-edge);justify-content:space-between;align-items:start}
 .pf-actions details{max-width:760px;padding-top:7px}
 .pf-actions .rd-actions{margin-top:12px}

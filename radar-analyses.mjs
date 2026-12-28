@@ -12,6 +12,93 @@ const mean=values=>values.reduce((sum,v)=>sum+v,0)/values.length
 const word=(n,one,many)=>n+' '+(n===1?one:many)
 const types=[['actual','Observeret'],['prediction','Model'],['baseline','Median']]
 
+const levels={explorer:'kort',analyst:'statistik',quant:'metode'}
+// Keep the reader's chosen tab when the hash router remounts for a new market.
+let readingMode
+const labels={wti:'WTI-olie',brent:'Brentolie',btc:'Bitcoin',eth:'Ethereum',sol:'Solana'}
+const isRobust=s=>s.review.verdict==='Robust i historisk test'
+const delta=gain=>signed(gain,Math.abs(gain)<.00005?8:4).replace('-','−')
+
+export function studyStats(studies){
+  return {
+    count:studies.length,
+    robust:studies.filter(isRobust).length,
+    better:studies.filter(s=>s.gain>0).length,
+    tests:studies.reduce((sum,s)=>sum+s.test.length,0)
+  }
+}
+
+function overview(studies){
+  const {count,robust,better,tests}=studyStats(studies)
+  const title=count===1?(robust?'Modellen bestod alle tjek':'Modellen bestod ikke alle tjek'):
+    (robust||'Ingen')+' af '+count+' modeller bestod alle tjek'
+  const result=better?word(better,'model','modeller')+' ramte tættere på end den historiske median.':
+    'Ingen model ramte tættere på end den historiske median.'
+  return `<section class="qa-overview">
+    <div><div class="qa-tag">Historisk test · Prisudsving</div><h3>${title}</h3>
+    <p>${result} ${better>robust?'Nogle forskelle kan skyldes tilfældigheder.':'Et historisk resultat garanterer ingen fordel på nye data.'}</p></div>
+    <div class="qa-count"><div><b>${tests}</b>Prognoser</div><div><b>${count}</b>Markeder</div></div>
+  </section>`
+}
+
+function compare(studies,selected){
+  // The axis stays fixed when the selected market changes. Preserve a little
+  // room on either side of zero even when all differences have the same sign.
+  const extent=Math.max(1e-12,...studies.map(s=>Math.abs(s.gain)))
+  const neg=Math.max(.15*extent,...studies.map(s=>-s.gain))
+  const pos=Math.max(.15*extent,...studies.map(s=>s.gain))
+  const percent=v=>100*v/(neg+pos)
+  return `<section class="qa-panel qa-compare" style="--qa-zero:${percent(neg)}%">
+    <h3>Model eller median?</h3>
+    <p>Forskel i gennemsnitlig fejl i procentpoint. Vælg et marked.</p>
+    <div class="qa-tabs" role="navigation" aria-label="Sammenlign og vælg marked">
+      <div class="qa-bar-title" aria-hidden="true"><span>Marked</span><span class="qa-track"><b>0</b></span><span>Forskel</span></div>
+      ${studies.map(s=>`<a href="${route(s.id)}" ${s===selected?'aria-current="page"':''}>
+        <span>${esc(s.label)}</span><span class="qa-track" aria-hidden="true">${s.gain?`<i class="${s.gain<0?'negative':''}" style="width:${percent(Math.abs(s.gain))}%"></i>`:''}</span>
+        <span>${esc(delta(s.gain))}</span></a>`).join('')}
+    </div>
+    <div class="qa-key"><span>+ Mindre fejl</span><span>− Større fejl</span></div>
+  </section>`
+}
+
+function focus(s,studies){
+  const r=s.review,main=readingMode.detail
+  const outcome=s.gain>0?(isRobust(s)?'Bestod alle tjek':'Usikker fordel'):s.gain<0?'Større fejl':'Lige stor fejl'
+  const simple=isRobust(s)?'Modellen klarede sig bedst i begge halvdele. Fordelen holdt også for hele perioden uden det bedste enkeltresultat.':
+    s.gain>0?'Modellen ramte tættere på i denne periode. Det er usikkert, om fordelen holder på nye data.':
+    s.gain<0?'Den enkle beregning med medianen ramte i gennemsnit tættere på det faktiske udsving.':
+    'Over hele testperioden gav modellen og medianen lige store gennemsnitlige fejl.'
+  const info={
+    kort:`<strong>Hvad betyder det?</strong>${simple} Vi måler udsvingets størrelse. Både en stigning og et fald på 2 % tæller som 2 %.`,
+    statistik:`<dl><div><dt>Korrigeret p-værdi</dt><dd>${r.blocks?fmt(r.adjusted,5):'For få data'}</dd></div>
+      <div><dt>Grænse for at bestå</dt><dd>≤ 0,05</dd></div>
+      <div><dt>Holm-korrektion</dt><dd>${studies.length} test</dd></div></dl>`,
+    metode:`<strong>Sådan måler vi forskellen</strong>Vi trækker modellens gennemsnitlige absolutte fejl fra medianens. Vi tester også begge halvdele af perioden og fjerner det bedste enkeltresultat.`
+  }
+  return `<section class="qa-panel qa-focus">
+    <div class="qa-focus-title"><h3>${esc(labels[s.id]||s.label)}</h3><span>${outcome}</span></div>
+    <p>${s.test.length} prognoser · ${s.hourly?'Timekurser':'Daglige priser'} · <a href="${esc(s.sourceUrl)}">${esc(s.source)} ↗</a></p>
+    <div class="qa-gain"><b>${esc(delta(s.gain))}</b> procentpoint</div>
+    <p>Den gennemsnitlige fejl var ${fmt(s.mae,4)} procentpoint for modellen og ${fmt(s.reference,4)} for den historiske median.</p>
+    <div role="group" aria-label="Vælg detaljer">
+      ${[['kort','Kort fortalt'],['statistik','Statistik'],['metode','Metode']].map(([key,title])=>
+        `<button type="button" data-qa-detail="${key}" aria-pressed="${key===main}">${title}</button>`).join('')}
+    </div>
+    <div class="qa-details" aria-live="polite">${Object.entries(info).map(([key,content])=>
+      `<div data-text="${key}"${key!==main?' hidden':''}>${content}</div>`).join('')}</div>
+  </section>`
+}
+
+function comparison(report,s){
+  return `${overview(report.studies)}
+    <div class="qa-compare-grid">
+      <select class="qa-select" aria-label="Vælg marked">${report.studies.map(a=>
+        `<option value="${route(a.id)}"${a===s?' selected':''}>${esc(a.label)} · ${esc(delta(a.gain))} pp.</option>`).join('')}</select>
+      ${compare(report.studies,s)}${focus(s,report.studies)}
+    </div>
+    <p class="qa-note">Vi måler daglige udsving for energi og timeudsving for krypto. Sammenlign hver model med sin egen median. Handelsafkast indgår ikke i testen.</p>`
+}
+
 function graph(s){
   const max=Math.max(...s.test.flatMap(r=>types.map(([k])=>r[k])),.001)
   const ticks=[0,.5,1].map(f=>'<line x1="0" x2="600" y1="'+(173-162*f)+'" y2="'+(173-162*f)+'"/>').join('')
@@ -41,7 +128,7 @@ function checkResults(s){
   </section>`
 }
 
-function explanation(s){
+function explanation(s,level){
   const x=s.explanation,cf=x.counterfactual
   const max=Math.max(...x.contributions.map(c=>Math.abs(c.effect)),1e-12)
   return `<section class="qa-panel qa-explain">
@@ -52,6 +139,10 @@ function explanation(s){
     ${x.contributions.map(c=>`<div><span>${esc(c.name)}</span><div class="qa-effect"><i class="${c.effect>=0?'up':'down'}" style="width:${49*Math.abs(c.effect)/max}%"></i></div><b>${signed(c.effect,4)} pp.</b></div>`).join('')}
     <div><span>Samlet skøn</span><strong>${pct(x.prediction)}</strong></div></div>
     <p>${esc(x.summary)} ${s.imputed?'Den seneste sammenligningspris manglede. Modellen brugte gennemsnittet fra træningsdata.':''}</p>
+    ${level==='quant'?`<div class="qa-technical">
+      <p><b>SHAP</b> · φⱼ = wⱼ (xⱼ − μⱼ). Bidragene plus gennemsnitsprognosen giver modellens skøn.</p>
+      <dl>${x.contributions.map(c=>`<div><dt>${esc(c.name)}<br>Input og træningsgennemsnit</dt><dd>${pct(c.value)}<br>${pct(c.mean)}</dd></div>`).join('')}</dl>
+    </div>`:''}
     <details><summary>Hvad kunne ændre skønnet?</summary><p>${cf?'Hvis »'+esc(cf.name)+'« ændres fra '+pct(cf.from)+' til '+pct(cf.to)+', flytter skønnet sig til '+pct(cf.prediction)+'. Det krydser den historiske median på '+pct(s.baseline)+'. Den ændrede værdi er observeret før. Kombinationen kan være ny.':'Ingen enkelt ændring blandt de observerede værdier flyttede skønnet over på den anden side af medianen inden for de valgte grænser.'}</p></details>
   </section>`
 }
@@ -82,7 +173,7 @@ function references(literature){
   </section>`
 }
 
-function methods(s,report){
+function methods(s,report,level){
   const missed=s.test.filter(r=>r.imputed).length
   return `<details class="qa-panel qa-method">
     <summary>Sådan er hypotesen valgt og testet</summary>
@@ -90,39 +181,53 @@ function methods(s,report){
     <p>De to første input er seneste udsving og gennemsnittet af de fem foregående. Det tredje vælges ud fra laveste gennemsnitlige absolutte fejl i en indre tidsopdelt test frem til ${time(s,s.validationEnd)}.</p>
     <dl>${s.alternatives.map(t=>'<div><dt>'+esc(t.name)+(t.peer===s.peer?' · valgt':'')+'</dt><dd>'+fmt(t.mae,4)+' pp.</dd></div>').join('')}</dl>
     <p><b>Strategy Scientist.</b> Modellen blander de tre input med medianen af tidligere udsving. Vægtene er positive eller nul og summerer med medianens vægt til én. Ved hvert trin trænes modellen på observationer dateret senest ved det valgte tidspunkt. De sidste ca. 30 % udgør den historiske test. Udsving fra andre markeder skal dække samme interval. Træningsgennemsnittet erstattede manglende sammenligninger ${missed} gange i testen.</p>
+    ${level==='quant'?`<p><b>Parametre.</b> Vi bruger 160 projicerede gradienttrin og en L2-straf på 1 % af sporet af Gram-matricen for input efter fratrækning af medianen. Prognosen er medianen plus summen af de tre vægtede afvigelser fra medianen. Rapporten indeholder testdata og resultater.</p>`:''}
     <p><b>Devil’s Advocate.</b> Fejlforskellene opdeles i ${s.review.blocks} tidsblokke. Den ensidige test bytter fortegn for hele blokke og antager uafhængige, symmetriske blokbidrag under nulhypotesen. Ved langvarig afhængighed kan testen være misvisende. Holm-korrektion gælder rapportens ${report.studies.length} hypoteser. Gentagne udgivelser kan genbruge observationer og er ikke uafhængige bekræftelser.</p>
     <p>For at bestå skal modellen have en korrigeret p-værdi på højst 0,05, mindre fejl i begge halvdele og en fordel uden den mest gunstige observation. De historiske data kan indeholde revisioner. Der simuleres ingen handler.</p>
     <p><a href="${reportLink}" target="_blank" rel="noopener noreferrer">Se metode og kode ↗</a></p>
   </details>`
 }
 
-export function mount(root,{research:r,parts,status}){
+export function mount(root,{research:r,parts=[],status,level='explorer'}){
   if(!r||r.version!==1||!Array.isArray(r.studies))throw Error('Rapporten er utilgængelig')
-  const s=r.studies.find(item=>item.id===parts[0])||r.studies[0]
-  const robust=r.studies.filter(x=>x.review.verdict==='Robust i historisk test').length
-  const better=r.studies.filter(x=>x.gain>0).length
+  const s=r.studies.find(item=>item.id===parts[0])||r.studies.find(isRobust)||r.studies.find(x=>x.gain>0)||r.studies[0]
+  if(readingMode?.level!==level)readingMode={level,detail:levels[level]||'kort'}
   root.classList.add('qa-report')
   const skipped=r.skipped.map(item=>esc(item.label)+' · '+esc(item.reason)).join('<br>')
   root.innerHTML=`<div class="rd-intro"><div><h2>Agentanalyser</h2>
-    <p>Rapport fra ${instant(r.at)} · Fem agenter undersøger prisudsving.</p></div>
+    <p>${status?.now===r.at?'':'Rapport fra '+instant(r.at)+' · '}<a href="#radar/agenter">Se de fem analyseagenter →</a></p></div>
     <div class="rd-actions"><button class="rd-btn" data-report>Hent rapport ↓</button>
     ${s?'<button class="rd-btn primary" data-csv>Hent testdata ↓</button>':''}</div></div>
     ${status?.now&&r.at!==status.now?'<p class="qa-notice">Rapport og markedsoversigt er fra forskellige udtræk. Rapportens eget tidspunkt gælder.</p>':''}
     ${skipped?'<p class="qa-notice">'+skipped+'</p>':''}
-    ${s?`<div class="qa-overview"><div><strong>${better} af ${r.studies.length} modeller slog medianen</strong>
-    <p>${robust?''+robust+' bestod alle robusthedskontroller.':'Ingen bestod alle robusthedskontroller. En lavere fejl kan skyldes tilfældigheder.'}</p></div><span>Historisk test</span></div>
-    <div class="qa-tabs" role="navigation" aria-label="Vælg marked">${r.studies.map(a=>`<a href="${route(a.id)}"${a===s?' aria-current="page"':''}>${esc(a.label)}<small>${esc(a.review.verdict)}</small></a>`).join('')}</div>
+    ${s?`${comparison(r,s)}
     <div class="qa-layout">
     <section class="qa-panel qa-main"><div class="qa-tag">Historisk test · ${esc(s.label)} · ${s.hourly?'Timeluk':'Dagspriser'}</div>
     <h3>${esc(s.question)}</h3>
     <div class="qa-stats"><div>Modellens fejl<b>${fmt(s.mae,4)}</b></div><div>Medianens fejl<b>${fmt(s.reference,4)}</b></div><div>Forbedring<b>${signed(s.gain,4)}</b></div></div>
     <p>Gennemsnitlig absolut fejl i procentpoint for ${s.test.length} prognoser. Lavere fejl er bedre.</p>
     ${graph(s)}
-    <p class="qa-caption">Flyt markøren for at se en observation. <a href="${esc(s.sourceUrl)}">${esc(s.source)} ↗</a></p></section>
-    ${checkResults(s)}${explanation(s)}${forward(r)}</div>${methods(s,r)}`:'<div class="rd-empty">Der er endnu ingen serier med tilstrækkelig historik.</div>'}
+    <p class="qa-caption">Træk i grafen, eller brug piletasterne. <a href="${esc(s.sourceUrl)}">${esc(s.source)} ↗</a></p></section>
+    ${checkResults(s)}${explanation(s,level)}${forward(r)}</div>${methods(s,r,level)}`:'<div class="rd-empty">Der er endnu ingen serier med tilstrækkelig historik.</div>'}
     ${references(r.literature)}`
   root.querySelector('[data-report]').onclick=()=>download('QuantAtlas-analyser.json',JSON.stringify(r,null,2),'application/json')
+  const sections={artikler:'.qa-reading',metode:'.qa-method',test:'.qa-main',shap:'.qa-explain',kontrol:'.qa-review'}
+  const target=Object.hasOwn(sections,parts[1])&&root.querySelector(sections[parts[1]])
+  if(target){
+    if(target.tagName==='DETAILS')target.open=true
+    target.tabIndex=-1
+    target.focus({preventScroll:true})
+    target.scrollIntoView({block:'start'})
+  }
   if(!s)return
+  const picker=root.querySelector('.qa-select')
+  picker.onchange=()=>{location.hash=picker.value}
+  const actions=root.querySelectorAll('[data-qa-detail]')
+  for(const action of actions)action.onclick=()=>{
+    readingMode.detail=action.dataset.qaDetail
+    for(const button of actions)button.setAttribute('aria-pressed',String(action===button))
+    for(const part of root.querySelectorAll('[data-text]'))part.hidden=part.dataset.text!==action.dataset.qaDetail
+  }
   const input=root.querySelector('[data-plot] input')
   function display(){
     const row=s.test[+input.value]
@@ -133,6 +238,12 @@ export function mount(root,{research:r,parts,status}){
     input.setAttribute('aria-valuetext',label+', faktisk udsving '+pct(row.actual)+', model '+pct(row.prediction)+', median '+pct(row.baseline))
   }
   input.oninput=display
+  input.onpointermove=event=>{
+    if(event.pointerType!=='mouse'||event.buttons)return
+    const box=input.getBoundingClientRect()
+    const next=Math.round((event.clientX-box.left)*input.max/box.width)
+    if(+input.value!==next){input.value=next;display()}
+  }
   display()
   root.querySelector('[data-csv]').onclick=()=>{
     const csv=['grundlag_utc,slut_utc,udsving_pct,model_pct,median_pct,erstattet_input',...s.test.map(t=>

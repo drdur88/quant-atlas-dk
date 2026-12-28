@@ -14,14 +14,37 @@ try {
       type:'ticker',product_id:'BTC-USD',price:'12345.67',time:new Date().toISOString()
     })))
   })
+  async function openSection(index){
+    const button=page.locator('.qa-group > button').nth(index)
+    if(await button.getAttribute('aria-expanded')!=='true')await button.click()
+  }
   async function checkMobileNav(){
     assert.ok(await page.locator('header nav').evaluate(nav=>{
-      const links=Array.from(nav.querySelectorAll('a'))
-      return links.length===8 && nav.scrollWidth<=nav.clientWidth+1 && links.every(a=>{
+      const buttons=Array.from(nav.querySelectorAll('.qa-group > button'))
+      const rect=nav.getBoundingClientRect()
+      return buttons.length===5 && rect.bottom===innerHeight && nav.scrollWidth<=nav.clientWidth+1 && buttons.every(a=>{
         const r=a.getBoundingClientRect()
         return r.left>=0 && r.right<=innerWidth+1 && r.height>=44 && a.scrollWidth<=a.clientWidth+1
       })
-    }),'Alle otte menupunkter skal kunne ses og trykkes på')
+    }),'Alle fem områder skal kunne åbnes nederst på mobilen')
+    const visible=[]
+    for(let i=0;i<5;i++){
+      await openSection(i)
+      const list=page.locator('.qa-links:visible')
+      assert.equal(await list.count(),1)
+      visible.push(...await list.locator('a').evaluateAll(nodes=>nodes.map(a=>a.dataset.nav)))
+      assert.ok(await list.locator('a').evaluateAll(nodes=>nodes.every(a=>a.getBoundingClientRect().height>=44)))
+      await page.keyboard.press('Escape')
+      assert.equal(await list.count(),0)
+    }
+    for(const id of ['marked','radar','energi','lab','viden','learning-paths','people','katalog']){
+      assert.ok(visible.includes(id),id)
+    }
+  }
+  async function setLevel(name){
+    await page.locator('#qaSettings').click()
+    await page.locator('#qaPrefs input[value="'+name+'"]').check()
+    await page.locator('#qaDone').click()
   }
   page.on('pageerror',e=>errors.push(e.message))
   page.on('response',r=>{if(r.url().startsWith(base) && r.status()>=400) errors.push(r.status()+' '+r.url())})
@@ -34,8 +57,49 @@ try {
       assert.equal(await page.locator('#count').innerText(),'2 profiler')
       assert.equal(await page.getByRole('heading',{name:'Howard Marks',exact:true}).isVisible(),true)
     } else if(file==='index.html'){
+      const dashboard=page.locator('.ob-dashboard')
+      await dashboard.locator('[data-ob-layout]').waitFor()
+      assert.equal(new URL(page.url()).hash,'#radar/overblik')
+      assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
+      await page.locator('#qaTheme').click()
+      await dashboard.locator('[data-ob-layout]').selectOption('new')
+      await dashboard.locator('[data-ob-name]').fill('Mit testdashboard')
+      await dashboard.locator('[data-ob-panel=news]').uncheck()
+      await dashboard.locator('[data-ob-save]').click()
+      await page.reload()
+      await dashboard.locator('[data-ob-layout]').waitFor()
+      assert.equal(await dashboard.locator('option:checked').innerText(),'Mit testdashboard')
+      assert.equal(await dashboard.locator('.ob-news').count(),0)
+      assert.equal(await page.locator('html').getAttribute('data-theme'),'light')
+      const star=dashboard.locator('[data-ob-star]').first()
+      if(await star.count()){
+        const id=await star.getAttribute('data-ob-star')
+        await star.click()
+        await dashboard.locator('[data-ob-mode=favorites]').click()
+        const fav=dashboard.locator('[data-ob-star="'+id+'"]')
+        assert.equal(await fav.getAttribute('aria-pressed'),'true')
+        await fav.click()
+      }
+      await dashboard.locator('[data-ob-layout]').selectOption('0')
+      await dashboard.locator('.ob-news').waitFor()
+      await page.locator('#qaSettings').click()
+      await page.locator('#qaStart').selectOption('radar/agenter')
+      await page.locator('#qaDone').click()
+      await page.goto(base)
+      const center=page.locator('.ac-center')
+      await center.locator('.ac-agent').first().waitFor()
+      assert.equal(await center.locator('.ac-agent').count(),9)
+      for(const [group,count] of [['drift',4],['analyse',5],['all',9]]){
+        await center.locator('[data-agent-filter='+group+']').click()
+        assert.equal(await center.locator('.ac-agent:visible').count(),count)
+      }
+      await page.locator('#qaSettings').click()
+      await page.locator('#qaReset').click()
+      await page.locator('#qaDone').click()
+      assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
+      await page.goto(base+'#marked')
       await page.locator('#worldDate').filter({hasText:'Dataudtræk'}).waitFor()
-      await page.getByRole('link',{name:'Kildestatus',exact:true}).click()
+      await page.locator('#market').getByRole('link',{name:'Kildestatus',exact:true}).click()
       const sourcePanel=page.locator('#sourceStatus')
       await sourcePanel.getByRole('status').filter({hasText:'Viser 100 af 100 kilder'}).waitFor()
       const catalogueRows=sourcePanel.locator('tbody tr:has(th)')
@@ -60,6 +124,7 @@ try {
       }
 
       // Lessons carry across career and skill paths, even after a full reload.
+      await openSection(4)
       await page.locator('header [data-nav="learning-paths"]').click()
       const learning=page.locator('#learning')
       const cards=learning.locator('.lp-card')
@@ -128,6 +193,10 @@ try {
       await page.emulateMedia({reducedMotion:'reduce'})
       const globe=page.locator('#earth')
       await globe.waitFor()
+      await page.locator('#foldTools').click()
+      assert.equal(await page.locator('#globeActions').isVisible(),false)
+      assert.equal(await page.locator('#expandEarth').isVisible(),true)
+      await page.locator('#foldTools').click()
       await globe.press('Home')
       const zoom=page.locator('#zoomValue')
       await page.locator('#zoomIn').hover()
@@ -167,11 +236,24 @@ try {
       await page.locator('#pinPanel').waitFor({state:'hidden'})
       await page.emulateMedia({reducedMotion:'no-preference'})
 
+      // Switching reading levels keeps the experiment and the journal draft intact.
+      await page.goto(base+'#lab')
+      await page.locator('#labReading').filter({hasText:'100 kr.'}).waitFor()
+      const stats=await page.locator('#labStats').innerText()
+      await setLevel('quant')
+      assert.equal(await page.locator('#labTuning').evaluate(el=>el.open),true)
+      assert.match(await page.locator('#labReading').innerText(),/Signal = /)
+      assert.equal(await page.locator('#labStats').innerText(),stats)
+      await page.goto(base+'#radar/journal')
+      await page.locator('#rdMain [name=title]').fill('Kladde til test')
+      await setLevel('explorer')
+      assert.equal(await page.locator('#rdMain [name=title]').inputValue(),'Kladde til test')
+
       // The globe, model explanations and private notebook use the same series.
       await page.goto(base+'#radar')
       const radar=page.locator('#rdMain')
       await radar.locator('[data-read]').waitFor()
-      assert.equal(await page.locator('#rdTabs a').count(),13)
+      assert.equal(await page.locator('#rdTabs a').count(),16)
       await radar.locator('[data-horizon=slow]').click()
       assert.equal(await radar.locator('[data-horizon=slow]').getAttribute('aria-pressed'),'true')
       await radar.locator('[data-horizon=fast]').click()
@@ -183,6 +265,9 @@ try {
         await radar.locator('[data-watch]').first().click()
         await radar.locator('.rd-item a').first().click()
         await radar.locator('.rd-what button').click()
+        await setLevel('quant')
+        await radar.locator('[data-level-hint=quant]').waitFor()
+        await setLevel('explorer')
         await radar.locator('.rd-what output').filter({hasText:'point'}).waitFor()
         await radar.locator('[data-note]').click()
         await radar.locator('[name=title]').waitFor()
@@ -200,11 +285,19 @@ try {
       }
       const report=JSON.parse(readFileSync(root+'/history/research.json','utf8'))
       assert.equal(report.at,JSON.parse(readFileSync(root+'/status.json','utf8')).now)
-      await page.locator('#rdTabs [href="#radar/analyser"]').click()
+      await openSection(1)
+      await page.locator('header [data-nav="radar/analyser"]').click()
       await radar.locator('.qa-reading').waitFor()
       assert.equal(await radar.locator('.qa-reading article').count(),report.literature.items.length)
       assert.equal(await radar.locator('.qa-tabs a').count(),report.studies.length)
       if(report.studies.length){
+        for(const [level,mode] of [['analyst','statistik'],['quant','metode'],['explorer','kort']]){
+          await setLevel(level)
+          await radar.locator('[data-qa-detail="'+mode+'"][aria-pressed=true]').waitFor()
+          if(level==='quant')await radar.locator('.qa-technical').waitFor()
+        }
+        await radar.locator('[data-qa-detail="metode"]').click()
+        assert.equal(await page.locator('dialog[open]').count(),0)
         const selected=report.studies.at(-1)
         await radar.locator('.qa-tabs a').last().click()
         await radar.locator('.qa-main h3').filter({hasText:selected.question}).waitFor()
@@ -223,6 +316,24 @@ try {
         assert.equal(rows.length,selected.test.length+1)
         assert.equal(+rows[1].split(',')[2],selected.test[0].actual)
         await download.delete()
+      }
+      await page.goto(base+'#radar/sammenlign/15/92')
+      await radar.locator('.sc-view').waitFor()
+      const plot=radar.locator('.sc-plot')
+      if(await plot.isVisible()){
+        await plot.press('Home')
+        assert.equal(await plot.getAttribute('aria-valuenow'),'1')
+        const total=Number(await plot.getAttribute('aria-valuemax'))
+        if(total>10){
+          await plot.press('ArrowRight')
+          assert.equal(await plot.getAttribute('aria-valuenow'),'2')
+          await radar.locator('[data-zoom=in]').click()
+          assert.ok(Number(await plot.getAttribute('aria-valuemax'))<total)
+          await radar.locator('[data-scale=raw]').click()
+          assert.equal(await plot.locator('[data-dot]').count(),2)
+          await radar.locator('[data-zoom=all]').click()
+          assert.equal(Number(await plot.getAttribute('aria-valuemax')),total)
+        }
       }
       await page.goto(base+'#radar/overvaagning/14')
       await radar.getByRole('heading',{name:'Overvågning',exact:true}).waitFor()
@@ -257,6 +368,7 @@ try {
       // Changing globe mode used to overwrite the catalogue's layout.
       await page.goto(base+'#katalog')
       await page.locator('#view [data-view="list"]').click()
+      await openSection(0)
       await page.locator('header [data-nav="marked"]').click()
       await page.locator('#viewModes [data-view="atlas"]').click()
       await page.locator('#pulseEdit').click()
@@ -265,6 +377,7 @@ try {
       await page.reload()
       await page.locator('#pulseEdit').waitFor()
       assert.equal(await page.locator('.pulseItem').count(),4)
+      await openSection(3)
       await page.locator('header [data-nav="katalog"]').click()
       await page.locator('#results.list').waitFor()
       assert.equal(await page.locator('#viewModes [data-view="atlas"]').getAttribute('aria-pressed'),'true')
@@ -291,6 +404,15 @@ try {
 
       await page.setViewportSize({width:375,height:812})
       await checkMobileNav()
+      await openSection(0)
+      await page.locator('header [data-nav="radar/overblik"]').click()
+      await dashboard.locator('[data-ob-layout]').waitFor()
+      assert.equal(await page.locator('.qa-links:visible').count(),0)
+      for(const route of ['overblik','agenter','sammenlign']){
+        await page.goto(base+'#radar/'+route)
+        await page.locator('#rdMain :is(.ob-dashboard,.ac-center,.sc-view)').first().waitFor()
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route)
+      }
       await page.goto(base+'#marked/signaler')
       await page.locator('#mSummary').filter({hasText:'Dataudtræk'}).waitFor()
       assert.ok(await page.locator('#worldDate').isVisible())

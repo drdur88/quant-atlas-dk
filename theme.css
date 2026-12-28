@@ -1,0 +1,96 @@
+/* Shared tokens also cover form controls, dialogs and the separate investor page.
+   Map imagery, price canvases and the network retain their night backgrounds. */
+:root{
+  color-scheme:dark;--shell:#0c1c2b;--canvas:#091825;--panel:#132434;--soft:#192e41;
+  --ink:#eef5fb;--subtle:#cddde9;--muted:#a9bfd1;--line:#2b4255;
+  --green:#6ee6cc;--tint:#153c3c;--solid:#086b60;--on-accent:#06271f;
+  --blue:#a1c9ff;--violet:#c3b4ff;--negative:#ffa9a2;--negative-soft:#482d33;
+  --warning:#ffc58c;--warning-soft:#423527;
+  background:var(--canvas);color:var(--ink);accent-color:var(--green)
+}
+:root[data-theme=light]{
+  color-scheme:light;--shell:#fff;--canvas:#f3f7fa;--panel:#fff;--soft:#edf3f7;
+  --ink:#10243a;--subtle:#354e65;--muted:#51687e;--line:#d6e2eb;
+  --green:#066b60;--tint:#def4ef;--on-accent:white;
+  --blue:#2459a1;--violet:#6547a6;--negative:#a7303a;--negative-soft:#ffecea;
+  --warning:#914a0f;--warning-soft:#fff1df
+}
+[data-theme=light] .qa-top .brand img{filter:brightness(.58)}
+body,html #radar,html #learning{background:var(--canvas)}
+dialog{background:var(--panel);color:var(--ink)}
+/* Dark visualizations have their own legend contrast in either theme. */
+:is(.people-lead,#worldTop,.enTop,.mHero,.kb-hero,.lab-hero,.lp-banner,.banner){color-scheme:dark}
+:is(.banner,.kb-hero,.lp-banner) :is(input,select){color-scheme:inherit}
+#radar{--rd-text:var(--ink);--rd-panel:var(--panel)}
+#radar .rd-band{background:var(--shell);color:var(--ink);border-bottom:1px solid var(--line)}
+#radar .rd-brand{padding:14px 0 8px;align-items:center}
+#radar .rd-brand h1{font-size:1.28rem}
+#radar .rd-brand h1 svg{color:var(--green);width:23px}
+#rdDate{color:var(--muted)}
+#radar :is(#rdRefresh,#rdSelect){border-color:var(--line);background:var(--panel);color:var(--subtle)}
+#rdRefresh{min-height:36px;font-weight:550}
+#radar #rdRefresh:hover{color:var(--green);border-color:var(--green)}
+#rdTabs{justify-content:flex-start;gap:clamp(16px,2.1vw,34px);scrollbar-color:var(--muted) var(--shell)}
+#rdTabs a{color:var(--muted);font-size:.865rem}
+#rdTabs :is(a:hover,[aria-current]){color:var(--green);border-color:var(--green)}
+#radar[data-view=overblik] .rd-band{background:var(--canvas);border:0;padding:0}
+#radar[data-view=overblik] :is(#rdSelect,#rdTabs){display:none}
+#radar[data-view=overblik] #radarTitle{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#radar[data-view=overblik] .rd-brand{padding:15px 0 0;gap:10px;justify-content:flex-start;flex-wrap:nowrap}
+#radar[data-view=overblik] #rdDate{margin:0;order:0;flex:0 1 auto}
+#radar[data-view=overblik] #rdRefresh{margin-left:auto}
+#radar[data-view=overblik] #rdMain{padding-top:12px}
+#lab svg:is([fill="#637386"],[fill="#657486"]) text,#radar g[fill="#52677b"]{fill:var(--muted)}
+#lab svg :is([stroke="#e6ecf0"],[stroke="#e5ebef"]),#radar svg [stroke="#dbe4ed"]{stroke:var(--line)}
+#lab svg [stroke="#173756"],#radar svg :is([stroke="#0c2539"],[stroke="#214664"]){stroke:var(--subtle)}
+#lab svg [stroke="#008974"],#radar svg [stroke="#087669"]{stroke:var(--green)}
+#lab svg [fill="#008974"]{fill:var(--green)}
+/* Increase usable map area and fold tools without changing the map's state. */
+#worldBoard #globeBox:not(.enlarged){height:clamp(410px,56vh,590px)}
+@media(min-width:1101px){
+  #worldBoard{grid-template-columns:minmax(0,1.7fr) minmax(357px,1fr);gap:clamp(16px,2vw,32px)}
+}
+#foldTools{position:absolute;right:0;top:6px;z-index:3;min-width:42px;height:42px;background:var(--geo-panel);border:1px solid var(--geo-edge);border-radius:11px;color:var(--geo-text)}
+#foldTools:hover,#foldTools[aria-expanded=false]{color:var(--mint);border-color:var(--mint)}
+#foldTools[aria-expanded=false] svg{transform:rotate(90deg)}
+#globeBox.enlarged #foldTools{left:18px;top:18px;right:auto}
+#globeBox.tools-folded #globeActions,#globeBox.tools-folded .earth-controls>:not(#expandEarth){display:none}
+#globeBox.tools-folded .earth-controls{background:transparent;border:none}
+#globeBox.tools-folded #expandEarth{background:var(--geo-panel);border:1px solid var(--geo-edge)}
+@media(max-width:550px){
+  #worldBoard #globeBox:not(.enlarged){height:calc(94vw + 128px)}
+  #worldBoard #globeBox.tools-folded:not(.enlarged){height:calc(94vw + 76px)}
+  #worldBoard #globeBox.tools-folded:not(.enlarged) #earth{height:calc(100% - 76px)}
+  #worldBoard #globeBox.tools-folded .earth-key{bottom:4px}
+  #globeBox .earth-controls{right:49px}
+  #foldTools{top:0}
+  #worldBoard #globeBox.enlarged .earth-controls{right:60px}
+  #globeBox.enlarged #foldTools{top:max(10px,env(safe-area-inset-top));left:auto;right:10px}
+  #globeBox.tools-folded .earth-controls{width:44px}
+  #globeBox #zoomLevel{flex:1}
+  #radar .rd-brand{flex-wrap:nowrap;gap:8px}
+  #radar .rd-brand h1{font-size:1.06rem;gap:5px}
+  #radar .rd-brand h1 svg{display:none}
+  #radar #rdDate{margin-left:auto;max-width:175px;font-size:.73rem;line-height:1.4;order:0;flex:0 1 auto}
+  #radar #rdRefresh{margin-left:0;padding:0 9px;font-size:.77rem;min-height:40px}
+}
+@media(min-width:551px) and (max-height:520px){
+  #globeBox.enlarged #foldTools{left:74px;top:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important}
+}
+#qaGuide{color:var(--green);font-size:.84rem;margin-bottom:12px}
+#radar[data-view=overblik] #rdDate{max-width:none}
+@media(min-width:701px){.qa-tools #omni>span:first-of-type{display:inline}}
+/* Only the reading aid changes, leaving active experiments and drafts intact. */
+#lab #labTuning summary{display:list-item;padding:6px 0}
+#lab #labTuning[open] summary{margin-bottom:10px}
+#labReading,.rd-level{font-size:.875rem;line-height:1.55;color:var(--muted);margin:0 0 16px}
+#radar .rd-level{background:var(--soft);border-radius:8px;padding:10px 12px;color:var(--subtle)}
+[data-level-hint]{display:none}
+[data-level=explorer] [data-level-hint=explorer],
+[data-level=analyst] [data-level-hint=analyst],
+[data-level=quant] [data-level-hint=quant]{display:block}
+.quote[data-market="15"] .coin,.quote[data-market="92"] .coin{color:#061827}

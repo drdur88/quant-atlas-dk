@@ -1,0 +1,66 @@
+.sc-view{--sc-a:#68eacf;--sc-b:#a8b9ff;--sc-text:var(--rd-text,#e9f2f8);--sc-panel:var(--rd-panel,#122435);container:compare / inline-size;font-variant-numeric:tabular-nums;color:var(--sc-text)}
+[data-theme="light"] .sc-view{--sc-a:#027566;--sc-b:#4c54b0;--sc-text:var(--rd-text,#10243a);--sc-panel:var(--rd-panel,#fff)}
+.sc-view .sc-card{background:var(--sc-panel);color:var(--sc-text);padding:clamp(12px,2.4cqw,26px)}
+.sc-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2.8cqw,34px)}
+.sc-pick{--sc-color:var(--sc-a);min-width:0}
+.sc-pick+.sc-pick{--sc-color:var(--sc-b)}
+.sc-pick label,.sc-toolbar,.sc-time,.sc-quote,.sc-sources{display:flex;align-items:center;gap:10px}
+.sc-pick label{gap:6px;border:1px solid var(--rd-edge);border-radius:10px;padding-left:9px}
+.sc-pick label:focus-within{border-color:var(--sc-color)}
+.sc-pick label span{width:26px;height:26px;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--sc-color) 12%,transparent);color:var(--sc-color);border-radius:7px;font-size:.81rem;font-weight:650}
+#radar .sc-pick select{min-width:0;width:100%;min-height:44px;font-weight:600;letter-spacing:-.02em;border:0;background:var(--sc-panel);border-radius:9px;text-overflow:ellipsis;cursor:pointer;padding:7px 4px}
+.sc-quote{margin:12px 0;gap:5px 13px;flex-wrap:wrap;overflow-wrap:anywhere}
+.sc-quote strong{font-size:clamp(1.05rem,2.5cqw,1.58rem);font-weight:620;letter-spacing:-.045em}
+.sc-quote small{color:var(--sc-color);font-size:.87rem;font-weight:570}
+.sc-quote small::before{content:'';display:inline-block;width:20px;border-top:2px solid currentColor;vertical-align:middle;margin-right:6px}
+.sc-pick+.sc-pick small::before{border-top-style:dashed}
+.sc-toolbar,.sc-time{flex-wrap:wrap;justify-content:space-between}
+.sc-toolbar{padding:10px 0;border-block:1px solid var(--rd-edge)}
+.sc-toolbar>div{display:flex;gap:4px;flex-wrap:wrap}
+.sc-toolbar button{min-height:40px;min-width:42px;padding:7px 11px;font-size:.84rem;font-weight:555;border-radius:8px;color:var(--rd-muted)}
+.sc-toolbar [data-zoom]{border:1px solid var(--rd-edge)}
+.sc-toolbar [data-zoom]:not([data-zoom="all"]){font-size:1.13rem}
+.sc-toolbar button:is([aria-pressed=true],:hover:not(:disabled)){color:var(--rd-accent);background:var(--rd-haze)}
+.sc-time{margin:15px 0 18px;font-size:.84rem;line-height:1.4;gap:4px}
+.sc-time strong{font-weight:620}
+.sc-time span{color:var(--rd-muted)}
+.sc-plot{cursor:crosshair;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;border-radius:4px}
+.sc-plot svg{pointer-events:none;overflow:visible}
+.sc-plot text{fill:var(--rd-muted);font-size:12px}
+.sc-plot .sc-title{fill:var(--sc-text);font-size:12px;font-weight:590}
+.sc-grid{stroke:var(--rd-edge)}
+.sc-base,.sc-cross{stroke:var(--rd-muted);stroke-dasharray:3 4;opacity:.72}
+.sc-cross{stroke:var(--sc-text);pointer-events:none}
+.sc-a{color:var(--sc-a)}
+.sc-b{color:var(--sc-b)}
+.sc-diff{color:var(--rd-muted)}
+.sc-curve{fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.sc-curve.sc-b{stroke-dasharray:6 4}
+.sc-plot circle{fill:currentColor;stroke:var(--sc-panel);stroke-width:1.4}
+.sc-card p.sc-help,.sc-card p.sc-notice{margin:10px 0 0;font-size:.81rem}
+.sc-notes{font-size:.87rem;line-height:1.55;color:var(--rd-muted);margin:18px 4px 0;overflow-wrap:anywhere}
+.sc-notes b{color:var(--sc-text);font-weight:600}
+.sc-notes p+p{margin-top:5px}
+.sc-sources{flex-wrap:wrap;margin-top:9px;gap:6px 24px}
+.sc-sources a{color:var(--rd-accent);font-weight:550}
+.sc-sources a:hover{text-decoration:underline}
+@container compare (max-width:530px){
+ .sc-pick label{padding-left:6px;gap:2px}
+ .sc-pick label span{width:21px;height:23px}
+ .sc-time{display:grid;margin:12px 0 16px}
+ .sc-toolbar{gap:5px;padding:8px 0}
+ .sc-toolbar>div{flex:auto}
+ .sc-toolbar button{flex:auto;min-height:42px;padding:7px 6px;font-size:.8rem}
+ .sc-plot text{font-size:11px}
+ .sc-quote{display:grid;gap:2px;margin:10px 0}
+ .sc-quote strong{font-size:.98rem}
+ .sc-quote small{font-size:.82rem}
+ .sc-card p.sc-help{font-size:.78rem}
+}
+@container compare (max-width:345px){
+ .sc-pair{gap:7px}
+ .sc-pick{display:contents}
+ .sc-pick label{grid-column:span 2}
+ .sc-quote{order:1;margin:2px 0 6px}
+ .sc-quote small::before{width:13px;margin-right:4px}
+}

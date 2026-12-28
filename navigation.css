@@ -1,54 +1,99 @@
-/* The same header is used on the dashboard and in People. */
-body > header.qa-top{position:sticky;top:0;z-index:100;background:#081421;border-bottom:1px solid #243448;color:#f8fbff}
-body.earth-expanded > header.qa-top{position:static}
-.qa-head,.qa-head .brand,.qa-head nav,.qa-head nav a,.qa-tools,.qa-saved{display:flex;align-items:center}
-.qa-top .qa-head{height:66px;gap:clamp(22px,2.1vw,30px);padding:0}
-.qa-head .brand{height:auto;gap:9px;font-size:1.28rem;font-weight:690;letter-spacing:-.05em}
-.qa-head .brand img{width:32px}
-.qa-top nav{gap:clamp(13px,1.18vw,17px);height:100%}
-.qa-top nav a,.qa-top .qa-saved{color:#bdcbdb;white-space:nowrap;letter-spacing:-.012em;font-size:.9125rem;font-weight:510}
-.qa-top nav a{height:100%}
-.qa-head a.active,.qa-head a:hover,.qa-top button:hover{color:var(--mint)}
-.qa-head .qa-short{display:none}
-.qa-top .qa-tools{gap:16px;margin-left:auto}
-.qa-tools #omni{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;color:#dbe7f3;background:#132638;border:1px solid #324b62;height:36px;border-radius:9px;font-size:.875rem;padding:0 10px}
-.qa-tools #omni:hover{border-color:#67d1be;color:white}
-.qa-tools #omni svg,.qa-saved svg{width:17px}
-.qa-tools .shortcut{font-size:.72rem;border:1px solid #486077;border-radius:4px;padding:2px 4px;color:#c6d3e2;line-height:1.2;margin-left:4px}
-.qa-tools #clock{font-size:.77rem;white-space:nowrap;letter-spacing:0;gap:7px;line-height:1;color:#c0cfdf}
-.qa-tools #clock:after{display:none}
-.qa-tools #clock:before{width:6px;height:6px;box-shadow:none;background:#78dfc3}
-.qa-tools .qa-saved{position:relative;gap:5px;height:40px}
-.qa-saved .saved-count{font-size:.73rem;color:#82f4d0;background:#15413f;font-weight:600;line-height:1.5;border-radius:5px}
-.qa-saved .saved-count:empty{display:none}
-.qa-tools #help{color:#b4c6d8;margin-right:0}
-@media(min-width:1481px){.qa-top .qa-head{max-width:1300px}}
-@media(max-width:1480px){.qa-tools #clock{display:none}.qa-top .qa-tools{gap:13px}}
-@media(max-width:1290px){.qa-tools .shortcut,.qa-saved .qa-wide{display:none}.qa-top nav{gap:1.65vw}.qa-top .qa-head{gap:2.4vw}.qa-top nav a{font-size:.87rem}}
-@media(max-width:1140px){.qa-top .qa-short{display:inline}.qa-top .qa-wide{display:none}.qa-top nav{gap:2.25vw}.qa-top .qa-head{gap:3vw}.qa-tools #omni span{display:none}.qa-tools #omni{padding:0;width:38px}}
-@media(max-width:920px){
-  html{scroll-padding-top:108px}
-  .qa-top .qa-head{height:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:55px auto;gap:0}
-  .qa-head .brand{font-size:1.16rem}
-  .qa-head .brand img{width:29px}
-  .qa-top nav{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0;height:auto}
-  .qa-top nav a{justify-content:center;min-height:44px;font-size:.875rem}
-  .qa-top nav a:focus-visible{outline-offset:-3px}
-  .qa-top .qa-tools{grid-row:1;grid-column:2;gap:10px}
-  .qa-tools #omni span:first-of-type{display:inline}
-  .qa-tools #omni{width:auto;height:36px;padding:0 11px}
-  .qa-tools .qa-saved{justify-content:center;min-width:34px}
-  .qa-tools .qa-saved svg,.qa-tools #help svg{width:20px;height:20px}
-  .qa-tools #help{height:40px}
+/* A single set of links serves the fixed rail and the five mobile menus. */
+:root{--rail:clamp(196px,16vw,230px);--bar:66px;--gutter:clamp(20px,3vw,54px);--dock:0px}
+html{scroll-padding:calc(var(--bar) + 12px) 0 calc(var(--dock) + 16px)}
+body{margin-left:var(--rail);padding-bottom:var(--dock)}
+body .wrap{width:calc(100% - var(--gutter)*2);max-width:1320px}
+body>header.qa-top{position:sticky;top:0;z-index:100;height:var(--bar);flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 var(--gutter);border-bottom:1px solid var(--line);background:var(--shell);color:var(--ink)}
+body.earth-expanded>header.qa-top{position:static;visibility:hidden}
+.qa-top .brand,.qa-top .qa-nav{position:fixed;left:0;width:var(--rail);background:var(--shell);border-right:1px solid var(--line)}
+.qa-top .brand{top:0;height:var(--bar);display:flex;align-items:center;gap:10px;font-size:1.24rem;letter-spacing:-.05em;padding:0 20px;white-space:nowrap;z-index:1}
+.qa-top .brand img{width:31px}
+.qa-top .brand span span{color:var(--green)}
+.qa-top .qa-nav{top:var(--bar);bottom:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;padding:16px 12px 12px;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;height:auto}
+.qa-group>button,.qa-nav #help{display:flex;align-items:center;justify-content:flex-start;gap:11px;width:100%;height:44px;padding:0 10px;color:var(--subtle);font-size:.92rem;font-weight:555;border-radius:10px;letter-spacing:-.018em}
+.qa-group>button svg:last-child{width:16px;margin-left:auto}
+.qa-group>button[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.qa-current>button,.qa-top .qa-nav button:hover,.qa-top .qa-tools :is(a,button):hover,.qa-nav a:hover{color:var(--green);background:var(--tint)}
+.qa-links{padding:5px 0 8px 20px}
+.qa-top .qa-nav a{height:auto;min-height:36px;border-left:1px solid var(--line);color:var(--muted);padding:7px 4px 7px 17px;font-size:.845rem;line-height:1.3;letter-spacing:-.01em;white-space:normal}
+.qa-nav .qa-links a.active,.qa-nav .qa-links a:hover{color:var(--green);border-left-color:var(--green)}
+.qa-nav .qa-links a.active{font-weight:655}
+.qa-nav .qa-links a.active:after{width:7px;height:7px;top:calc(50% - 3.5px);left:-4px;border-radius:50%;background:var(--green)}
+.qa-nav .qa-foot{margin-top:auto;padding-top:18px}
+.qa-nav #help{font-size:.84rem;margin:0}
+.qa-nav #help svg{width:18px;height:18px}
+.qa-nav #clock{margin:8px 11px 6px;padding-top:18px;border-top:1px solid var(--line);height:auto;color:var(--muted);font:500 .78rem Inter,sans-serif;font-variant-numeric:tabular-nums}
+.qa-nav #clock:after{display:none}
+.qa-nav #clock:before{box-shadow:none;background:var(--green)}
+.qa-crumb,.qa-tools,.qa-tools>a,.qa-sheet-head,.qa-pref-head,.qa-pref-foot{display:flex;align-items:center}
+.qa-top .qa-crumb{gap:12px;font-size:.875rem;letter-spacing:-.012em;color:var(--muted);white-space:nowrap}
+.qa-crumb strong{font-weight:585;color:var(--ink)}
+.qa-crumb strong:before{content:'/';margin-right:12px;color:var(--muted);font-weight:400}
+.qa-tools{gap:6px;margin-left:auto}
+.qa-tools :is(button,a){position:relative;min-width:40px;height:40px;border-radius:10px;justify-content:center;color:var(--subtle)}
+.qa-tools #omni{width:clamp(230px,23vw,370px);min-width:40px;justify-content:flex-start;padding:0 12px;background:var(--soft);border:1px solid var(--line);color:var(--muted);font-size:.86rem;gap:9px;margin-right:8px}
+.qa-tools #omni:hover{border-color:var(--green)}
+.qa-tools .shortcut{margin-left:auto;font-size:.72rem;border:1px solid var(--line);padding:2px 6px;border-radius:4px;background:var(--shell);color:var(--subtle)}
+.qa-tools .saved-count:not(:empty){position:absolute;top:-2px;right:-2px;font-size:.68rem;color:var(--on-accent);background:var(--green);padding:2px 4px;border-radius:6px}
+.qa-tools .qa-saved.active{color:var(--green)}
+.qa-tools #qaSettings{padding:0 12px;font-size:.85rem;font-weight:600;background:var(--tint);color:var(--green)}
+.qa-tools #qaSettings:hover{box-shadow:inset 0 0 0 1px var(--green)}
+.qa-sheet-head{display:none}
+#qaPrefs{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:22px;width:min(92vw,450px);line-height:1.45;font-size:.91rem;overscroll-behavior:contain}
+.qa-pref-head,.qa-pref-foot,.qa-sheet-head,#qaPrefs>label{justify-content:space-between}
+.qa-pref-head h2{font-size:1.35rem;letter-spacing:-.035em;font-weight:650}
+.qa-pref-head button,.qa-sheet-head button{width:40px;height:40px;color:var(--muted)}
+#qaPrefs fieldset{border:0;padding:0;margin:13px 0 16px}
+#qaPrefs legend,#qaPrefs>label{font-weight:580;font-size:.9rem}
+#qaPrefs legend{margin-bottom:4px}
+#qaPrefs fieldset label{display:flex;align-items:center;gap:12px;cursor:pointer;border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin:6px 0}
+#qaPrefs fieldset label:has(input:checked){background:var(--tint);border-color:var(--green)}
+#qaPrefs input{accent-color:var(--green);margin:0;width:17px;height:17px;flex-shrink:0}
+#qaPrefs small,#qaPrefs p{display:block;color:var(--muted);font-size:.82rem;margin-top:3px}
+#qaPrefs>label{display:flex;align-items:center;margin-bottom:10px;gap:16px}
+#qaPrefs select{width:66%;min-width:0;background:var(--soft);color:var(--ink);border-radius:8px;border:1px solid var(--line);height:42px;font:inherit;padding:0 10px}
+#qaPrefs p{padding:6px 0 15px}
+.qa-pref-foot button{height:42px;color:var(--muted);font-weight:550}
+#qaDone{padding:0 22px;background:var(--green);color:var(--on-accent);border-radius:9px}
+@media(min-width:1101px){
+  body #comparison{left:calc(50% + var(--rail)*.5);max-width:calc(100% - var(--rail) - 48px)}
 }
-/* Use a second row on phones so all eight shortcuts stay visible. */
-@media(max-width:560px){
-  html{scroll-padding-top:152px}
-  .qa-top nav{grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #243448}
-  .qa-top nav a{font-size:clamp(.8125rem,3.55vw,.9rem)}
-  .qa-top nav a.active{background:#102e36;border-radius:8px}
-  .qa-top nav a.active:after{display:none}
+@media(max-width:1100px){
+  :root{--rail:0px;--bar:60px;--dock:calc(63px + env(safe-area-inset-bottom))}
+  .qa-top .brand{position:static;width:auto;z-index:auto;padding:0;gap:8px;height:auto;border:0}
+  .qa-top .qa-crumb{display:none}
+  .qa-top .qa-nav{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));top:auto;height:var(--dock);padding:3px 4px env(safe-area-inset-bottom);align-items:start;gap:0;overflow:visible;border:0;border-top:1px solid var(--line);z-index:3}
+  .qa-nav .qa-foot{display:contents}
+  .qa-top .qa-nav :is(#help,#clock,.qa-group>button svg:last-child){display:none}
+  .qa-group>button{padding:0;gap:4px;height:54px;flex-direction:column;justify-content:center;color:var(--muted);font-size:clamp(.65rem,2.77vw,.78rem);font-weight:555}
+  .qa-group>button[aria-expanded=true]{background:var(--tint);color:var(--green)}
+  .qa-current>button{color:var(--green);background:transparent;font-weight:675}
+  .qa-current>button svg{stroke-width:2.2}
+  .qa-dim{position:fixed;inset:0;background:#030d1a80;backdrop-filter:blur(3px);z-index:2}
+  .qa-links{position:fixed;bottom:var(--dock);left:50%;transform:translateX(-50%);background:var(--panel);border-radius:18px 18px 0 0;padding:12px 16px 16px;box-shadow:0 -12px 50px #0414221a;width:min(100%,520px);overflow:auto;max-height:calc(93dvh - var(--dock));overscroll-behavior:contain}
+  .qa-links .qa-sheet-head{display:flex;padding-left:12px;margin:0 0 6px}
+  .qa-nav .qa-links a[data-nav]{font-size:.96rem;min-height:46px;padding:12px;border:0;border-radius:9px}
+  .qa-nav .qa-links a.active{background:var(--tint)}
+  .qa-nav .qa-links a.active:after{left:auto;right:12px}
+  .qa-nav .qa-links a:focus-visible{outline-offset:-3px}
+  body #comparison,body #toast{bottom:calc(var(--dock) + 12px)}
+  body.show-catalog:has(#comparison:not([hidden])){padding-bottom:calc(var(--dock) + 150px)}
+  body.show-catalog:has(#comparison:not([hidden])) #toast{bottom:calc(var(--dock) + 150px)}
 }
-@media(max-width:410px){.qa-top .qa-tools{gap:5px}.qa-head .brand{gap:6px;font-size:1.1rem}.qa-tools #omni{padding:0 8px;gap:5px}}
-@media(max-width:368px){.qa-tools #omni span:first-of-type{display:none}.qa-tools #omni{width:34px}.qa-top .qa-tools{gap:3px}.qa-head .brand img{width:25px}.qa-head .brand{font-size:1.04rem}}
-@media(max-width:350px){.qa-tools #help{display:none}}
+@media(max-width:700px){
+  :root{--gutter:clamp(13px,4vw,20px);--bar:56px}
+  .qa-top .brand{font-size:1.13rem;gap:6px}
+  .qa-top .brand img{width:25px}
+  .qa-top .qa-tools{gap:2px}
+  .qa-tools #omni,.qa-tools #qaSettings{padding:0;width:40px;height:40px;margin:0;justify-content:center;background:transparent;border:0}
+  .qa-tools #omni svg{width:20px}
+  .qa-tools #omni span,.qa-tools #qaSettings span{display:none}
+}
+@media(max-width:355px){
+  .qa-top .brand{font-size:.99rem}
+  .qa-top .brand img{width:21px}
+  .qa-top .qa-tools{gap:0}
+  .qa-top .qa-tools :is(a,button,#omni,#qaSettings){min-width:37px;width:37px}
+  body>header.qa-top{gap:2px}
+  .qa-group>button{font-size:.605rem}
+}

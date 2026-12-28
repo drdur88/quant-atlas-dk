@@ -84,11 +84,30 @@ const narrow=matchMedia('(max-width:835px)')
 form.insertAdjacentHTML('beforeend','<div class="lab-save"><button type="button" id="pinLab">Gem til sammenligning</button><span id="labSaved"></span></div>')
 const utilities=[form.querySelector('.learn-link'),$('.lab-save')]
 function fitControls(){
-  tuning.open=!narrow.matches
+  tuning.open=document.documentElement.dataset.level==='quant'||(!narrow.matches&&document.documentElement.dataset.level==='analyst')
   if(narrow.matches)$('#labCaption').after(...utilities)
   else form.append(...utilities)
 }
+const guide=document.createElement('p')
+guide.id='labReading'
+$('#labDiff').after(guide)
+function reading(){
+  if(!current)return
+  const {options:o,result:{stats,rows}}=current
+  const level=document.documentElement.dataset.level
+  if(level==='explorer'){
+    guide.textContent='Med 100 kr. ved start ville strategien være endt på '+(100*(1+stats.total)).toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2})+' kr. efter gebyrer. Se forskellen til køb og behold under Afkast.'
+    return
+  }
+  if(level==='analyst'){
+    guide.textContent=(rows.length-1)+' testperioder · '+stats.trades+' simulerede handler · '+pct(stats.cost,false)+' af startkapitalen i gebyrer.'
+    return
+  }
+  const rule={trend:'P(t) / SMA(t, L) − 1',momentum:'P(t) / P(t − L) − 1',ridge:'β₀ + Σ βᵢ zᵢ med fem standardiserede input og λ = 1'}
+  guide.textContent='Signal = '+rule[o.strategy]+' · L = '+o.lookback+'. Et positivt signal i t giver eksponering fra t + 1. CSV-filen viser de enkelte beslutninger.'
+}
 fitControls()
+window.addEventListener('qa-level',()=>{fitControls();reading()})
 narrow.addEventListener('change',fitControls)
 plot.insertAdjacentHTML('afterend',`
   <div class="lab-inspect">
@@ -285,6 +304,7 @@ function calculate(){
   const worst=rows.findIndex(row=>row.drawdown===s.maxDD)
   current={result,options,hourly,name,id:r.id,worst}
   download.disabled=false
+  reading()
   $('#labName').textContent=name.split(' · ')[0]+' · '+strategies[options.strategy]
   $('#labPeriod').textContent=formatTime(rows[0].time,hourly)+' – '+formatTime(last.time,hourly)+(hourly?' UTC':'')+' · '+(rows.length-1)+(hourly?' timer':' kursintervaller')+(r.status==='ok'?'':' · Forsinket kilde')
   $('#labStats').innerHTML=[['Nettoafkast',s.total],['Køb og behold',s.buyHold],['Største fald',s.maxDD],['Gns. investeret',s.exposure]].map(([label,value],i)=>

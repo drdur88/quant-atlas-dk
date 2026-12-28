@@ -230,3 +230,21 @@
   setInterval(()=>window.refreshPulse(false),180000)
   update()
 })()
+
+;(() => {
+  const box = document.getElementById('globeBox')
+  const toggle = document.getElementById('foldTools')
+  const key = 'qa-globe-tools'
+  function setFolded(folded) {
+    box.classList.toggle('tools-folded',folded)
+    toggle.setAttribute('aria-expanded',String(!folded))
+    toggle.title = folded?'Vis kortværktøjer':'Skjul kortværktøjer'
+    toggle.setAttribute('aria-label',toggle.title)
+  }
+  try { setFolded(localStorage.getItem(key)==='folded') } catch {}
+  toggle.onclick = () => {
+    const folded = !box.classList.contains('tools-folded')
+    setFolded(folded)
+    try { localStorage.setItem(key,folded?'folded':'open') } catch {}
+  }
+})()

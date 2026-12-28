@@ -69,6 +69,9 @@ export function mount(root,ctx){
     ${line(points,true)}<div class="rd-times"><span>${date(points[0][0])}</span><span>${date(r.time,quality.period==='intraday')}</span></div>
     <a class="rd-go" href="#radar/replay/${id}">Genspil historikken <span>→</span></a></section>
     <section class="rd-block"><h3>Hvorfor denne score?</h3>
+    <p class="rd-level" data-level-hint="explorer">En høj score betyder, at de sidste fem ændringer skiller sig ud fra seriens normale udsving. Den viser hverken den fremtidige retning eller sandsynligheden for et kursfald.</p>
+    <p class="rd-level" data-level-hint="analyst">Seneste ændring ${signed(r.change,5)} ${esc(r.changeUnit)} · Median ${signed(r.median,5)} · ${r.referenceCount} referenceændringer.</p>
+    <p class="rd-level" data-level-hint="quant">z = (ændring − median) / skala = ${signed(r.z,3)}. Skalaen er ${num(r.scale,7)} (${esc(r.scaleMethod)}). Scoren kombinerer de fire modeller nedenfor.</p>
     <p>${Math.abs(main.value)<.05?'Ingen enkelt faktor flytter scoren mærkbart.':esc(main.name)+' bidrager mest med '+signed(main.value,1)+' point.'} Udgangspunktet er ${num(r.base,1)} point.</p>
     <div class="rd-shap">${r.contributions.map(x=>`<div><span>${esc(x.name)}</span><b>${signed(x.value,1)}</b><i><em style="${x.value<0?'right':'left'}:50%;width:${Math.min(50,Math.abs(x.value)*.5)}%"></em></i></div>`).join('')}</div>
     <p class="rd-meta">Shapley-bidrag beregnet mod faste referenceværdier. Summen med udgangspunktet giver scoren før afrunding.</p>
