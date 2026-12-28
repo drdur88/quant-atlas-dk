@@ -1,3 +1,4 @@
+import {publicSourceURL as safeUrl} from './public-source-link.mjs'
 import {applyMarketSourceHold,marketSourceHold,heldSourceReason} from './market-source-holds.mjs'
 // Download already-published data without extra endpoints or dependencies.
 // Machine-readable timestamps are UTC; unknown values are empty rather than
@@ -27,16 +28,7 @@ export function utc(t){
  return Number.isSafeInteger(t)&&t>0&&t<=8640000000000000?new Date(t).toISOString():''
 }
 function number(n){return Number.isFinite(n)?n:null}
-function safeUrl(value){
- try{
-  const u=new URL(value)
-  if(u.protocol!=='https:'||u.username||u.password||/(?:api.?key|access.?key|token|secret|password|auth|credential|signature|session)=/i.test(u.hash))return ''
-  // Public dataset selectors are useful provenance, but never export a URL
-  // with a query key that looks like a credential.
-  for(const key of u.searchParams.keys())if(/(?:api.?key|access.?key|token|secret|password|auth|credential|signature|session)/i.test(key))return ''
-  return u.href
- }catch{return ''}
-}
+
 
 export const sourceColumns=['kilde_id','kilde','udgiver','serie','enhed','kildestatus','serie_type','kvalitetsstatus','seneste_observation_utc','seneste_vaerdi','seneste_hentningsforsoeg_utc','seneste_vellykket_hentning_utc','snapshot_utc','observation_alder_ms_ved_snapshot','estimeret_observationsfrekvens','gyldige_hentninger','registrerede_hentningsforsoeg','huller_i_timeserie','kilde_url','tilskrivning','brugsbetingelser_url','visning','aarsag_offentlig_ved_pause','kildebegraensning','automatisk_hentning_paa_pause']
 export function sourceStatusRows(entries,snapshot,{cached=false}={}){

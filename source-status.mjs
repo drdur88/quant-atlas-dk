@@ -1,5 +1,6 @@
 import {applyMarketSourceHold} from './market-source-holds.mjs'
 import {qualityOf,elapsed,snapshotWarning} from './radar-quality.mjs'
+import {publicSourceURL} from './public-source-link.mjs'
 import {sourceStatusRows,sourceSummary,saveCsv,utc} from './free-data-export.mjs?v=747'
 const panel = document.querySelector('#sourceStatus')
 const query = panel.querySelector('input')
@@ -63,17 +64,18 @@ function render() {
     const value = point ? esc(valueFormat.format(point[1])+' '+feed.unit) : '–'
     const date = point ? '<small>'+esc(observation(feed,point[0]))+'</small>' : ''
     const note = (feed?.reason ? '<small>'+esc(feed.reason)+'</small>' : '') + (feed?.checkedMonth ? '<small>'+esc(feed.checkedMonth)+'</small>' : '') + (feed?.sourceLimitation ? '<small>'+esc(feed.sourceLimitation)+'</small>' : '')
-    const source = /^https:\/\//i.test(feed?.sourceUrl) ? feed.sourceUrl : record[7]
+    const source = publicSourceURL(feed?.sourceUrl)||publicSourceURL(record[7])
     const credit = feed?.attribution ? '<small>'+esc(feed.attribution)+'</small>' : ''
-    const licence = /^https:\/\//i.test(feed?.licenseUrl)
-      ? '<small><a target="_blank" rel="noopener noreferrer" href="'+esc(feed.licenseUrl)+'">Brugsvilkår</a></small>' : ''
+    const licenceUrl=publicSourceURL(feed?.licenseUrl)
+    const licence = licenceUrl
+      ? '<small><a target="_blank" rel="noopener noreferrer" href="'+esc(licenceUrl)+'">Brugsvilkår · '+esc(new URL(licenceUrl).hostname)+'</a></small>' : ''
     const kind = feed?.publicAlternative ? '<small class="sourceKind">Alternativ kilde</small>' : reference ? '<small class="sourceKind">Referencedata</small>' : ''
     rows.push('<tr><th scope="row">'+name+'<small>'+esc(details)+'</small>'+kind+'</th>'+
       '<td><span class="sourceState" data-state="'+esc(state)+'">'+esc(labels[state] ?? state)+'</span>'+alert+note+'</td>'+
       '<td class="sourceNumber">'+value+date+cadence+'</td>'+
       '<td>'+esc(feed?.success ? fetchedFormat.format(feed.success) : '–')+reliability+'</td>'+
-      '<td><a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer" aria-label="'+
-        esc('Besøg '+record[0])+'">Kilde ↗</a>'+credit+licence+'</td></tr>')
+      '<td>'+(source?'<a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer" aria-label="'+
+        esc('Besøg '+record[0]+' hos '+new URL(source).hostname)+'">Kilde ↗</a><small>'+esc(new URL(source).hostname)+'</small>':'<small>Uvalideret kildelink</small>')+credit+licence+'</td></tr>')
   }
   body.innerHTML = rows.join('') || '<tr><td colspan="5"><button type="button" class="sourceOpener" data-reset>Ingen kilder matcher. Ryd søgning og filtre</button></td></tr>'
   const result = 'Viser '+rows.length+' af '+catalogue.length+' kilder'

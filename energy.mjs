@@ -1,5 +1,6 @@
 import {retrievalState,retrievalText,displayedIntervalCoverage,deliveryCoverage,energyCsvRows} from './energy-presentation.mjs?v=743'
 import {saveCsv} from './free-data-export.mjs?v=747'
+import {publicSourceURL,energySourceURL} from './public-source-link.mjs'
 import {reviewedLegacyNews} from './legacy-news-rights.mjs'
 import {plot} from './energy-plot.mjs?v=2'
 import {day,buildModel,score,asOf,alignSeries} from './energy-model.mjs?v=743'
@@ -9,8 +10,9 @@ const signed=(n,d=2)=>Number.isFinite(n)?(n>0?'+':'')+fmt(n,d):'–'
 const stamp=(t,intra=false)=>new Date(t).toLocaleString('da-DK',{timeZone:'Europe/Copenhagen',day:'numeric',month:'short',year:'numeric',...(intra?{hour:'2-digit',minute:'2-digit'}:{})})
 const time=t=>new Date(t).toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Copenhagen'})
 const month=t=>new Date(t).toLocaleDateString('da-DK',{timeZone:'UTC',month:'short',year:'numeric'})
-const webURL=url=>/^https?:\/\//i.test(url)?esc(url):null
+const webURL=url=>{const safe=publicSourceURL(url);return safe?esc(safe):null}
 const link=(url,title)=>webURL(url)?'<a target="_blank" rel="noopener noreferrer" href="'+webURL(url)+'">'+esc(title)+'</a>':esc(title)
+const dataLink=(series,title)=>{const safe=energySourceURL(series);return safe?link(safe,title):esc(title)+' (kildelink ikke valideret)'}
 const tint=v=>v>0?'up':v<0?'down':''
 const names={WTI:'WTI',Brent:'Brent',BW:'Brent − WTI',HH:'Henry Hub',TTF:'TTF-gas',RB:'RBOB-benzin',HO:'NY Harbor ULSD',DK1:'DK1 · Vest',DK2:'DK2 · Øst',DK:'DK2 − DK1',production:'Produktion',consumption:'Forbrug inkl. tab',netImport:'Nettoimport',wind:'Vind',solar:'Sol',CL:'WTI · volumen',NG:'Gas · volumen',SA:'Saudi-Arabien',RIG:'Borerigge',JapanLNG:'LNG · Japan',EUGas:'Naturgas · Europa',CoalAU:'Kul · Australien',CoalZA:'Kul · Sydafrika',DubaiOil:'Råolie · Dubai'}
 const kind=a=>a.parts?'Prisforskel':({vol:'Futuresvolumen',energySpot:'Spotpris',energyFutures:'Futures',energyPower:'Day-ahead',energyGrid:'Danmark',supply:'Udbud',energyMonthly:'Månedsgennemsnit'})[a.group]
@@ -76,7 +78,7 @@ function watch(a){
  const {value,pct,delta,time:t}=asOf(a,now),d=decimals(a)
  const metric=section==='el'||a.parts||pct===null?delta:pct
  const cached=a.cached||!t||(section==='el'?now-t>(a.group==='energyPower'||a.id==='DK'?(a.intervalMs||900000):7200000):now-t>5*day)
- return '<button class="enWatch" data-en-pick="'+a.id+'" aria-pressed="'+(selected===a.id)+'"><span>'+esc(names[a.id]||a.name)+'<small>'+esc(a.unit)+(t?' · '+new Date(t).toLocaleDateString('da-DK',{timeZone:'Europe/Copenhagen',day:'numeric',month:'short'}):'')+(cached?' · tidligere måling':'')+'</small></span>'+spark(a.points.filter(p=>p[0]<=now).slice(-50),metric<0?'#ffa794':'#5ee4c4')+'<span>'+fmt(value,d)+'<small class="'+tint(metric)+'">'+signed(metric,d===4?3:2)+(section!=='el'&&!a.parts&&pct!=null?' %':'')+'</small></span></button>'
+ return '<button class="enWatch" data-en-pick="'+esc(a.id)+'" aria-pressed="'+(selected===a.id)+'"><span>'+esc(names[a.id]||a.name)+'<small>'+esc(a.unit)+(t?' · '+new Date(t).toLocaleDateString('da-DK',{timeZone:'Europe/Copenhagen',day:'numeric',month:'short'}):'')+(cached?' · tidligere måling':'')+'</small></span>'+spark(a.points.filter(p=>p[0]<=now).slice(-50),metric<0?'#ffa794':'#5ee4c4')+'<span>'+fmt(value,d)+'<small class="'+tint(metric)+'">'+signed(metric,d===4?3:2)+(section!=='el'&&!a.parts&&pct!=null?' %':'')+'</small></span></button>'
 }
 function drawDesk(){
  const el=section==='el'
@@ -111,7 +113,7 @@ function drawDesk(){
  const z=score(a.points,now)
  const stale=a.cached||!t||now-t>(el?(ahead?(a.intervalMs||900000):7200000):monthly?110*day:5*day)
  const periods=periodsFor(a.id)
- const src=a.parts?a.parts.map(p=>link(p.url,p.id)).join(' og '):link(a.url,a.source)
+ const src=a.parts?a.parts.map(p=>dataLink(p,p.id)).join(' og '):dataLink(a,a.source)
  const notes=a.parts?'Forskellen beregnes kun for fælles tidspunkter.':a.group==='energyFutures'?'Forsinket lukkekurs. Kontraktskift kan give prisspring.':a.group==='energySpot'?'Offentliggjorte dagspriser med forsinkelse.':a.group==='vol'?'Kontrakter i den valgte futureserie pr. handelsdag.':monthly?'Månedlige observationer.':ahead?'Engrospris før afgifter og tariffer.':'Foreløbige kvartersgennemsnit.'
  const stat=(l,v)=>'<div><small>'+l+'</small><strong>'+v+'</strong></div>'
  desk.innerHTML='<div class="enMarket"><section class="enChart" aria-label="'+esc(a.name)+'">'+seriesControls(a,candidates,peer)+
@@ -120,7 +122,7 @@ function drawDesk(){
  '<div class="enCaption">'+kind(a)+(ahead&&a.intervalMs?' · '+a.intervalMs/60000+' min.':'')+' · '+(t?(monthly?month(t):stamp(t,el)):'Mangler måling')+(stale?' · Tidligere måling':'')+' · Ændring fra forrige måling</div>'+
  '<div class="enRanges">'+periods.filter(([n],i)=>i===0||n===days||a.points[0][0]<a.points.at(-1)[0]-periods[i-1][0]*day).map(([n,label])=>'<button data-en-range="'+n+'" aria-pressed="'+(n===days)+'">'+label+'</button>').join('')+(ahead?'<small>+ offentliggjorte priser frem i tid</small>':'')+'</div>'+
  '<div id="enPlot"></div>'+
- (peer?'<div class="enCaption enMatch">'+link(peer.url,names[peer.id])+' · '+rows.filter(row=>row[2]!=null).length+' af '+rows.length+' tidspunkter matcher. Nøgletal gælder '+esc(names[a.id])+'.</div>':'')+
+ (peer?'<div class="enCaption enMatch">'+dataLink(peer,names[peer.id])+' · '+rows.filter(row=>row[2]!=null).length+' af '+rows.length+' tidspunkter matcher. Nøgletal gælder '+esc(names[a.id])+'.</div>':'')+
  '<div class="enCaption" id="enCoverage">'+esc(rangeNote)+'</div>'+
  '<div class="enStats">'+stat('Laveste af viste',vals.length?fmt(Math.min(...vals),d):'–')+stat('Højeste af viste',vals.length?fmt(Math.max(...vals),d):'–')+stat('Gennemsnit af viste',fmt(vals.reduce((a,b)=>a+b,0)/vals.length,d))+stat('<button id="enZ">Z-score ⓘ</button>',signed(z))+'</div>'+
  '<div class="enCaption enOrigin">'+src+' · '+notes+'</div><p class="enCaption" id="enRetrieval">'+esc(retrievalText(a.retrieval,t=>stamp(t,true)))+(stale?' En vist Z-score er historisk ved den seneste gemte måling.':'')+'</p>'+related(a)+'</section><aside class="enWatchlist"><div class="enLine"><h2>'+(el?'Danmark':'Olie og gas')+'</h2><small>Seneste tal</small></div>'+(list.map(watch).join('')||'<p class="enCaption">Ingen aktuelle målinger.</p>')+'</aside></div>'
@@ -129,7 +131,7 @@ function drawDesk(){
  else $('#enPlot').innerHTML='<p class="enEmpty">For få observationer i perioden. Vælg et længere interval.</p>'
 }
 function block(title,content,action=''){
- return '<section class="enBlock"><div class="enLine"><h2>'+title+'</h2>'+action+'</div>'+content+'</section>'
+ return '<section class="enBlock"><div class="enLine"><h2>'+esc(title)+'</h2>'+action+'</div>'+content+'</section>'
 }
 function row(title,subtitle,value,note='',tone='',attr=''){
  return '<'+(attr?'button '+attr:'div')+' class="enRow"><span>'+esc(title)+'<small>'+esc(subtitle)+'</small></span><span>'+esc(value)+'<small class="'+tone+'">'+esc(note)+'</small></span></'+(attr?'button':'div')+'>'
@@ -148,10 +150,10 @@ function overview(){
  const w=snapshot.world
  const volumes=volumeIds.map(id=>all[id]).filter(Boolean).map(a=>{
   const {time,value,pct}=asOf(a,now)
-  return row(a.name+' · '+a.id,stamp(time)+' · NYMEX',fmt(value,0)+' kontrakter',signed(pct)+' %',tint(pct),'data-en-pick="'+a.id+'"')
+  return row(a.name+' · '+a.id,stamp(time)+' · NYMEX',fmt(value,0)+' kontrakter',signed(pct)+' %',tint(pct),'data-en-pick="'+esc(a.id)+'"')
  }).join('')
  const stores=[['euGas','gas-eu-eu'],['gas','gas-us-48'],['oil','oil-us']].map(([group,id])=>({group,a:w[group].items.find(a=>a.id===id)})).filter(({a})=>a)
- const supply=monthlyIds.map(k=>all[k]).filter(Boolean).map(a=>{const p=asOf(a,now);return row(a.name,month(p.time),fmt(p.value,decimals(a)),a.unit,'','data-en-pick="'+a.id+'"')}).join('')
+ const supply=monthlyIds.map(k=>all[k]).filter(Boolean).map(a=>{const p=asOf(a,now);return row(a.name,month(p.time),fmt(p.value,decimals(a)),a.unit,'','data-en-pick="'+esc(a.id)+'"')}).join('')
  return '<div class="enColumns"><div>'+block('Handelsvolumen',(volumes||blank)+'<p class="enNote">Volumen gælder den valgte futureserie. Seneste tal kan være foreløbige, især ved kontraktskift.</p>')+block('Olie- og gaslagre',(stores.map(({a,group})=>storeRow(a,w[group],true)).join('')||blank)+'<p class="enNote">Ændring fra ugen før. Vælg et område for at se kilden på globussen.</p>','<a href="#energi/lagre">Se alle</a>')+'</div><div>'+articles(false)+(supply?block('Månedstal for energi',supply):'')+'</div></div>'
 }
 function power(){
