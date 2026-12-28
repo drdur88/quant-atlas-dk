@@ -49,6 +49,7 @@ try{
    const coverage=page.locator('#geoTools [data-tool=coverage]')
    await coverage.click();await page.locator('#geoStation').waitFor()
    await page.waitForFunction(()=>document.querySelector('#geoTools').nextElementSibling===document.querySelector('#geoField'))
+   await page.locator('[data-cov=area]').waitFor();await page.locator('[data-cov=measures]').waitFor()
    await page.locator('#geoExit').click();await page.waitForFunction(()=>document.querySelector('#geoField').parentElement.lastElementChild===document.querySelector('#geoTools'))
    assert.equal(await page.evaluate(()=>document.activeElement?.dataset.tool),'coverage')
    assert.ok(await coverage.evaluate(el=>{const r=el.getBoundingClientRect(),dock=document.querySelector('header nav').getBoundingClientRect();return r.top>=50&&r.bottom<=dock.top+1}),'Restored keyboard focus must stay visible')
