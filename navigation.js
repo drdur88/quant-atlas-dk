@@ -6,7 +6,7 @@
   const icon = path => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>'
   const sections = [
     ['Overblik','<rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/>',[
-      ['radar/overblik','Mit dashboard'],['marked','Markeder og globus'],['marked/nyheder','Verdensnyheder'],
+      ['marked','Jordkloden'],['radar/overblik','Mit dashboard'],['marked/nyheder','Verdensnyheder'],
       ['marked/signaler','Kurser og signaler'],['energi','Energi'],['radar/sammenlign','Sammenlign'],['radar/portefoelje','Min portefølje']
     ]],
     ['Intelligence','<circle cx="12" cy="12" r="9"/><path d="M17 12a5 5 0 1 1-5-5m0 5 7-7"/><circle cx="12" cy="12" r="1"/>',[
@@ -31,7 +31,7 @@
     analyst:'Gå direkte til nøgletal, sammenligninger og datagrundlag.',
     quant:'Undersøg beregninger, modelvalg, usikkerhed og metode.'
   }
-  const defaults = {theme:'dark', level:'explorer', start:'radar/overblik'}
+  const defaults = {theme:'dark', level:'explorer', start:'marked',version:3}
   const paths = sections.flatMap(([, , items])=>items).filter(([id])=>id!=='people').concat([['gemte','Gemte']])
   const key = 'qa-display-v2'
   function local(key) {
@@ -41,13 +41,16 @@
   const prefs = {
     theme:saved?.theme==='light'?'light':'dark',
     level:Object.hasOwn(levels,saved?.level)?saved.level:defaults.level,
-    start:paths.some(([id])=>saved?.start===id)?saved.start:defaults.start
+    // The old default dashboard was stored even for a simple theme change.
+    version:defaults.version,
+    start:paths.some(([id])=>saved?.start===id)&&(saved.version===3||saved.start!=='radar/overblik')?saved.start:defaults.start
   }
   function setStart(){
     if(!people&&!location.hash)history.replaceState(null,'','#'+prefs.start)
   }
   setStart()
   window.addEventListener('hashchange',setStart)
+  const globeIcon=icon('<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>')
   const search = icon('<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>')
   const bookmark = icon('<path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/>')
   const help = icon('<circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 1 1 4.4 2.3c-1.2.8-1.7 1.1-1.7 2.5M12 17h.01"/>')
@@ -59,9 +62,10 @@
   const link = ([id,name]) => '<a data-nav="'+id+'" href="'+(id==='people'?'./investorer.html':home+'#'+id)+'">'+name+'</a>'
   header.classList.add('qa-top')
   header.innerHTML = `
-    <a class="brand" href="${home}#radar/overblik" aria-label="QuantAtlas, mit dashboard"><img src="./brand.svg" alt=""><span>Quant<span>Atlas</span></span></a>
+    <a class="brand" href="${home}#marked" aria-label="QuantAtlas, åbn jordkloden"><img src="./brand.svg" alt=""><span>Quant<span>Atlas</span></span></a>
     <div class="qa-crumb"></div>
     <div class="qa-tools">
+      <a id="goGlobe" href="${home}#marked" title="Åbn jordkloden" aria-label="Åbn jordkloden">${globeIcon}<span>Globus</span></a>
       <button id="omni" type="button" aria-label="Søg i hele QuantAtlas" title="Søg i hele QuantAtlas" aria-keyshortcuts="Control+k Meta+k">${search}<span>Søg i QuantAtlas</span><span class="shortcut">Ctrl K</span></button>
       <a class="qa-saved" data-nav="gemte" href="${home}#gemte" aria-label="Gemte" title="Se alt det gemte">${bookmark}<span class="saved-count"></span></a>
       <button id="qaTheme" type="button"></button>
@@ -100,7 +104,7 @@
       node.firstElementChild.setAttribute('aria-expanded',String(on))
       node.lastElementChild.hidden = !on
     }
-    dim.hidden = !(compact.matches && group)
+    dim.hidden = !((compact.matches||document.body.classList.contains('globe-home')) && group)
   }
   function closeMenu(){
     if(dim.hidden)return
@@ -123,6 +127,8 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()})
   function mark(){
     const path = people ? 'people' : location.hash.slice(1)
+    const onGlobe=/^marked(?:$|\/(skibsruter|forsyning|energi|centralbanker|afvigelser|geopolitik)$)/.test(path)
+    document.body.classList.toggle('globe-home',onGlobe)
     const items = Array.from(header.querySelectorAll('[data-nav]'))
     const best = items.filter(a=>path===a.dataset.nav || path.startsWith(a.dataset.nav+'/'))
       .sort((a,b)=>b.dataset.nav.length-a.dataset.nav.length)[0] || items.find(a=>a.dataset.nav==='marked')
@@ -137,14 +143,14 @@
     const title = document.createElement('strong')
     title.textContent = best.dataset.nav==='gemte'?'Gemte':best.textContent
     crumb.replaceChildren(current.firstElementChild.textContent,title)
-    openMenu(compact.matches?null:current)
-    if(!compact.matches){
+    openMenu(compact.matches||onGlobe?null:current)
+    if(!compact.matches&&!onGlobe){
       const nav=current.parentElement
       const item=best.closest('.qa-group')?best:current
       nav.scrollTop=Math.max(0,item.getBoundingClientRect().bottom+nav.scrollTop-nav.getBoundingClientRect().bottom+20)
     }
   }
-  header.addEventListener('click',e=>{if(compact.matches&&e.target.closest('a'))openMenu(null)})
+  header.addEventListener('click',e=>{if((compact.matches||document.body.classList.contains('globe-home'))&&e.target.closest('a'))openMenu(null)})
   window.atlasNavigation = mark
   compact.addEventListener('change',mark)
   mark()

@@ -18,11 +18,11 @@ export function setupModes(map,refresh){
  group.onclick=e=>{const b=e.target.closest('[data-view]');if(!b||mode===b.dataset.view)return;set(b.dataset.view);refresh()}
  set(mode)
  $('#modeHelp').onclick=()=>show(`<h2 id="modalTitle">Visninger på globussen</h2>
- <h3>Udforsk og mål</h3><p>Brug hjulet, to fingre eller zoomskyderen. Hold + eller − nede for trinløs zoom. Dobbeltklik et sted uden en markør for at flyve tættere på. Træk for at dreje og stoppe automatisk rotation.</p>
+ <h3>Udforsk og mål</h3><p>Klik på et land for at se børser, målinger og nyheder. Søg, gem og del steder med Find sted. Tast L for at undersøge landet i midten. Brug hjulet, to fingre eller zoomskyderen. Hold + eller − nede for trinløs zoom. Dobbeltklik et sted uden en markør for at flyve tættere på. Træk for at dreje og stoppe automatisk rotation.</p>
  <p>Hold et sted på globussen i et halvt sekund for at sætte en nål. Vælg Mål afstand og tryk på det andet sted. Den korte bue følger en kugle og tager hverken højde for terræn eller sejlruter. Vælg en nål i listen for at finde den igen på tværs af kortlag. Vis begge tilpasser zoom til de to steder.</p>
  <p>Piletaster drejer kortet. Hold Shift nede for mindre trin. P fastgør midten, mellemrum styrer rotation, og Home vender tilbage til kortlagets startvisning.</p>
  <h3>Atlas</h3><p>Vælg et kortlag. Træk for at dreje, og vælg et punkt for at se kilden og de seneste tal.</p>
- <h3>Earth</h3><p>Satellitbilledet er NASAs Blue Marble fra august 2004. Markørerne opdateres uafhængigt af billedet. Sollys beregner dag og nat for det valgte tidspunkt. Det påvirker kun belysningen. Vælg et punkt for at åbne Google Earth eller forbinde Google Maps 3D.</p>
+ <h3>Earth</h3><p>Grundkortet bruger NASAs Blue Marble fra august 2004. Ved kraftig zoom hentes flere detaljer fra NASA GIBS, når der er netadgang. Vælg Satellitarkiv for at undersøge et døgn eller sammenligne to datoer. Sollys bruger historiske nattelys fra NASA Black Marble 2016. Markørerne opdateres uafhængigt af billedet. Sollys beregner dag og nat for det valgte tidspunkt. Det påvirker kun belysningen. Vælg et punkt for at åbne Google Earth eller forbinde Google Maps 3D.</p>
  <h3>Intelligence</h3><p>På børskortet viser tiden næste åbning, pause eller lukning. Større ringe markerer kortere tid til næste skift. På de øvrige kort viser ringene større udsving, nyere rentebeslutninger eller flere nyhedsoverskrifter.</p>
  <p>Ringen når fuld størrelse ved 20 % ændring, 5 procentpoint for fyldningsgrad eller 10 overskrifter. Tallene er visuelle pejlemærker. Omtale måler hverken alvor eller sandsynlighed. Se dato og beregning ved at vælge et punkt.</p>`)
 }

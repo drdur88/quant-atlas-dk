@@ -1,5 +1,5 @@
 import {mapScores} from './radar-data.mjs'
-import {modeNow,placeTools} from './map-modes.mjs?v=2'
+import {modeNow,placeTools} from './map-modes.mjs?v=31'
 import {change,onDate} from './insights.mjs'
 const $=s=>document.querySelector(s)
 const day=86400000

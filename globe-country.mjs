@@ -1,0 +1,208 @@
+import {countries} from './globe-gazetteer.mjs'
+import {exchanges,session} from './world-exchanges.mjs'
+import {distance} from './globe-tools.mjs?v=31'
+import {ranked} from './radar-data.mjs'
+import {qualityOf} from './radar-quality.mjs'
+import {date,esc,line,num,watchlist,toggleWatch} from './radar-common.mjs'
+
+// A click selects a country, rather than a nearby map marker. Use the same
+// localized names as the world topology. A port's centre may lie offshore.
+const names=Intl.DisplayNames&&new Intl.DisplayNames('da',{type:'region',style:'short',fallback:'none'})
+const codes=new Map(),places=new Map()
+for(const [code,,,english] of countries){
+  if(!/^[A-Z]{2}$/.test(code))continue
+  const name=names?.of(code)||english
+  places.set(code,name)
+  codes.set(name,{code,english})
+  if(english)codes.set(english,{code,english})
+}
+const market={
+  XCSE:'DK',XSTO:'SE',XHEL:'FI',XOSL:'NO',XLON:'GB',XETR:'DE',XPAR:'FR',XSWX:'CH',
+  XNYS:'US',XNAS:'US',XTSE:'CA',XMEX:'MX',BVMF:'BR',XJSE:'ZA',XSAU:'SA',XDFM:'AE',
+  XBOM:'IN',XSES:'SG',XSHG:'CN',XHKG:'HK',XTKS:'JP',XKRX:'KR',XASX:'AU',XNZE:'NZ'
+}
+// Keep exposure explicit. A regional statistic does not become a national
+// statistic just because it is published by a bank in that country.
+const series={
+  DK:[23,13,27,84,85,88,55,60,70],NO:[28,61],SE:[53],GB:[34,59],JP:[33],
+  EG:[79],NL:[86],SA:[72],
+  US:[14,11,1,18,19,24,25,30,31,32,35,36,37,38,49,52,68,71,75,83,98,10,21,64,65,66]
+}
+const port={
+  port1188:'CN',port1114:'NL',port664:'US',port1201:'SG',port815:'US',port446:'DE',
+  port67:'DK',port1065:'KR',port311:'ZA',port744:'AE',port1160:'BR',port729:'AU',
+  port776:'IN',port1350:'CA',port481:'US',port254:'LK',port908:'GR',port1305:'JP',
+  port184:'AR',port824:'CN'
+}
+const banks={fed:'US',boe:'GB',rba:'AU',boc:'CA'}
+const comparisons={DK:['DK1/DK2','Sammenlign elpriser i øst og vest'],US:['WTI/Brent','Sammenlign WTI og Brent'],NO:['28/27','Sammenlign USD/NOK og USD/DKK'],SE:['53/50','Sammenlign EUR/SEK og EUR/USD'],JP:['33/27','Sammenlign USD/JPY og USD/DKK']}
+const labels={open:'Åben',break:'Pause',closed:'Lukket'}
+const next={open:'åbner',close:'lukker',break:'pause'}
+const officialNames={US:['United States','United States of America'],GB:['Great Britain','United Kingdom'],CN:['China'],KR:['South Korea'],KP:['North Korea'],RU:['Russia'],TW:['Taiwan'],AE:['UAE'],HK:['Hong Kong']}
+const lists=(world,key)=>Array.isArray(world?.[key]?.items)?world[key].items:[]
+const safeLink=url=>typeof url==='string'&&/^https:\/\/[^/\s]+/i.test(url)
+const coords=(lat,lon)=>num(Math.abs(lat),2)+'° '+(lat<0?'S':'N')+' · '+num(Math.abs(lon),2)+'° '+(lon<0?'V':'Ø')
+const arrow='<span class="gc-arrow" aria-hidden="true">›</span>'
+const external=(url,content)=>'<a class="gc-item" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+content+'<span class="gc-arrow" aria-hidden="true">↗</span></a>'
+const message=text=>'<p class="gc-message">'+text+'</p>'
+
+// Headlines are literal mentions, not inferred locations or political events.
+// Do not match the English pronoun "us" or a name inside another word.
+function matcher(country,{code,english}){
+  const words=[...new Set([country,english,...officialNames[code]||[]])].filter(x=>x&&x.length>2)
+  const pattern=words.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')
+  const literal=pattern&&new RegExp('(?:^|[^\\p{L}\\p{N}])(?:'+pattern+')(?![\\p{L}\\p{N}])','iu')
+  return title=>literal?.test(title)||code==='US'&&/\bU\.?S\b/.test(title)||code==='GB'&&/\bU\.?K\b/.test(title)
+}
+
+export function countryProfile({country,lon,lat,world,status}){
+  const identity=codes.get(country)||{},code=identity.code
+  const local=exchanges.filter(a=>code&&market[a.id]===code)
+  const nearest=local.length?null:exchanges.map(a=>({...a,km:distance({lon,lat},a)})).sort((a,b)=>a.km-b.km)[0]
+  const news=matcher(country,identity)
+  const stories=lists(world,'news').filter(s=>s.title&&Number.isFinite(s.time)&&safeLink(s.url)&&news(s.title)).sort((a,b)=>b.time-a.time)
+  const ids=series[code]||[]
+  const feeds=new Map((Array.isArray(status?.feeds)?status.feeds:[]).filter(f=>ids.includes(f.id)).map(f=>[f.id,f]))
+  const scores=new Map(feeds.size?ranked(status).filter(s=>s.quality.ready).map(s=>[s.id,s]):[])
+  const measures=ids.flatMap(id=>{
+    const f=feeds.get(id)
+    if(!Array.isArray(f?.points)||!f.points.length)return []
+    const [time,value]=f.points.at(-1)
+    if(!Number.isFinite(time)||!Number.isFinite(value)||time>status.now)return []
+    const quality=qualityOf(f,status)
+    if(quality.state==='Ugyldige observationer')return []
+    return [{f,time,value,quality,score:scores.get(id)}]
+  })
+  // Strongest validated score first. Keep original order for unscored rows.
+  measures.sort((a,b)=>(b.score?.score??-1)-(a.score?.score??-1))
+  const markers=[
+    ...lists(world,'banks').filter(a=>code&&banks[a.id]===code),
+    ...lists(world,'euGas').filter(a=>code&&a.id==='gas-eu-'+code.toLowerCase()),
+    ...lists(world,'ports').filter(a=>code&&port[a.id]===code)
+  ]
+  return {code,local,nearest,measures,stories,markers}
+}
+
+function exchangeLabel(a){
+  const t=session(a)
+  const at=new Date(t.next).toLocaleString('da-DK',{timeZone:'Europe/Copenhagen',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
+  return `<span><b>${esc(a.name)}</b><small><em class="gc-${t.state}">${labels[t.state]}</em> · ${next[t.nextType]} ${at} DK${t.estimated?' · skøn':''}</small></span>${arrow}`
+}
+function exchangeRow(a){
+  return `<button type="button" class="gc-item gc-venue" data-gc-point="${a.id}">${exchangeLabel(a)}</button>`
+}
+function markerRow(a){
+  const harbor=a.id.startsWith('port')
+  const label=harbor?'Havneimport · '+a.name:a.name
+  const value=a.detail||num(a.value)+' '+a.unit+(harbor?' på 7 dage':'')
+  return `<button type="button" class="gc-item" data-gc-point="${esc(a.id)}"><span>
+    <b>${esc(label)}</b><small>${esc(value)} · ${date(a.date)}${a.cached?' · gemt tal':''}</small></span>${arrow}</button>`
+}
+function measureRow({f,time,value,quality,score},watch=false){
+  const title=esc(f.label),followed=watchlist().includes(f.id)
+  const note=score?'Afvigelse '+num(score.score,1)+'/100':quality.ready?'Se kilde':quality.state
+  const when=date(time,quality.period==='intraday')+(quality.period==='intraday'?' DK':'')
+  const href=score?'#radar/afvigelser/'+f.id:'#marked/kildestatus/'+f.id
+  return `<div class="gc-measure">
+    <a class="gc-item" href="${href}"><span><b>${title}</b><span class="gc-figure">${num(value,4)} ${esc(f.unit)} ${line(f.points)}</span>
+    <small>${when} · <em class="${score?.flag?'gc-flag':''}">${note}</em></small></span>${arrow}</a>
+    ${watch?`<button type="button" data-gc-watch="${f.id}" aria-pressed="${followed}" aria-label="Favorit · ${title}">${followed?'★':'☆'}</button>`:''}</div>`
+}
+function headline(s){
+  return external(s.url,`<span><b lang="${s.lang==='da'?'da':'en'}">${esc(s.title)}</b><small>${esc(s.source)} · ${date(s.time,true)} DK</small></span>`)
+}
+function overview({local,nearest,measures,stories,markers},loaded){
+  const nearby=nearest?message('Ingen lokal børs på kortet. Den nærmeste vises her, '+num(nearest.km,0)+' km fra dit punkt.')+exchangeRow(nearest):''
+  return local.map(exchangeRow).join('')+(measures.length?measureRow(measures[0]):'')+
+    markers.map(markerRow).join('')+(stories.length?headline(stories[0]):'')+
+    (!loaded?message('Henter landeoplysninger…'):'')+nearby
+}
+function seriesTab({measures,code},status){
+  if(!measures.length)return message(!status?'Målingerne er utilgængelige.':'Ingen måleserier for dette område i det aktuelle udtræk.')+'<a class="gc-more" href="#marked/kildestatus">Se alle kilder →</a>'
+  const compare=comparisons[code]
+  return (compare?`<a class="gc-more" href="#radar/sammenlign/${compare[0]}">${compare[1]} →</a>`:'')+
+    measures.map(row=>measureRow(row,true)).join('')+message('Afvigelsen måler, hvor usædvanlige de seneste fem ændringer er for den enkelte serie. Stjernen gemmer serien i dine favoritter.')
+}
+
+export function mountCountry(root,ctx){
+  const {lon,lat,close,zoom}=ctx
+  const country=places.get(ctx.code)||ctx.country||ctx.name||'Valgt sted'
+  const city=ctx.code&&ctx.name&&ctx.name!==country?esc(ctx.name)+' · ':''
+  let {world,status}=ctx
+  let disposed=false,tab='overblik',profile,loaded=!!(world&&status)
+  root.classList.add('gc-country')
+  root.classList.remove('gc-browse')
+  root.setAttribute('aria-labelledby','gcTitle')
+  root.innerHTML=`<div class="gc-head">
+    <div><h2 id="gcTitle" class="gc-title">${esc(country)}</h2><small>${city}${coords(lat,lon)}</small></div>
+    <button type="button" data-gc-fold aria-expanded="true" aria-controls="gcTabs gcBody" aria-label="Fold landepanel sammen" title="Fold landepanel sammen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button type="button" data-gc-zoom aria-label="Zoom ind på ${esc(country)}" title="Zoom ind"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6m-3 3V7"/></svg></button>
+    <button type="button" data-gc-close aria-label="Luk landepanel" title="Luk landepanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </div><div id="gcTabs" class="gc-tabs" role="group" aria-label="Landepanel">
+      <button type="button" data-gc-tab="overblik">Overblik</button>
+      <button type="button" data-gc-tab="maalinger">Målinger <span></span></button>
+      <button type="button" data-gc-tab="nyt">Nyt <span></span></button>
+    </div><div id="gcBody" class="gc-scroll" tabindex="0" role="region" aria-label="Oplysninger om ${esc(country)}"></div>`
+  const body=root.querySelector('.gc-scroll')
+  const tabs=[...root.querySelectorAll('[data-gc-tab]')]
+  function render(){
+    for(const button of tabs)button.setAttribute('aria-pressed',String(button.dataset.gcTab===tab))
+    if(tab==='overblik')body.innerHTML=overview(profile,loaded)
+    if(tab==='maalinger')body.innerHTML=loaded?seriesTab(profile,status):message('Henter målinger…')
+    if(tab==='nyt'){
+      const titles=profile.stories.map(headline).join('')
+      body.innerHTML=(titles?message('Overskrifter, som nævner området ved navn.')+titles:message(!loaded?'Henter nyheder…':!world?.news?'Nyhederne er utilgængelige.':'Ingen overskrifter med områdets navn i dette udtræk.'))+
+        '<a class="gc-more" href="#marked/nyheder">Alle verdensnyheder →</a>'
+    }
+    body.scrollTop=0
+  }
+  function update(){
+    profile=countryProfile({country,lon,lat,world,status})
+    tabs[1].querySelector('span').textContent=loaded?profile.measures.length:'…'
+    tabs[2].querySelector('span').textContent=loaded?profile.stories.length:'…'
+    render()
+  }
+  function click(e){
+    const button=e.target.closest('button,a')
+    if(!button)return
+    if(button.hasAttribute('data-gc-close'))return close()
+    if(button.hasAttribute('data-gc-zoom'))return zoom()
+    if(button.hasAttribute('data-gc-fold')){
+      body.hidden=root.querySelector('#gcTabs').hidden=!body.hidden
+      if(!body.hidden)root.classList.remove('gc-browse')
+      button.setAttribute('aria-expanded',String(!body.hidden))
+      button.title=body.hidden?'Vis landepanel':'Fold landepanel sammen'
+      button.setAttribute('aria-label',button.title)
+      return
+    }
+    const {gcPoint,gcWatch,gcTab}=button.dataset
+    if(gcTab){tab=gcTab;root.classList.add('gc-browse');render()}
+    if(gcPoint){close();window.focusMapPoint(gcPoint)}
+    if(gcWatch&&toggleWatch(Number(gcWatch))){
+      const on=watchlist().includes(Number(gcWatch))
+      button.setAttribute('aria-pressed',String(on))
+      button.textContent=on?'★':'☆'
+    }
+    if(button.hash&&!button.target)close()
+  }
+  root.addEventListener('click',click)
+  update()
+  if(!loaded){
+    Promise.allSettled([world||window.radarWorld?.(),status||window.loadMeasurements?.()]).then(([result])=>{
+      if(disposed)return
+      world=result.value
+      status=status||window.radarStatus
+      loaded=true
+      update()
+    })
+  }
+  const ticker=setInterval(()=>{
+    if(tab!=='overblik'||document.hidden)return
+    for(const row of body.querySelectorAll('.gc-venue')){
+      const venue=exchanges.find(a=>a.id===row.dataset.gcPoint)
+      if(!venue)continue
+      row.innerHTML=exchangeLabel(venue)
+    }
+  },30000)
+  return ()=>{disposed=true;clearInterval(ticker);root.removeEventListener('click',click)}
+}

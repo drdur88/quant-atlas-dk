@@ -2,7 +2,7 @@
 const rad = Math.PI / 180
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
 const wrap = a => ((a + 180) % 360 + 360) % 360 - 180
-const minZoom = 1, maxZoom = 12
+const minZoom = 1, maxZoom = 96
 
 export function locationAt(view, point, frame) {
   const scale = frame.radius * view.zoom
@@ -50,7 +50,7 @@ export function camera(canvas, hooks) {
   const speedButton=$('globeSpin'), value=$('zoomValue'), level=$('zoomLevel')
   let view={lon:-17,lat:29,zoom:1}, home={...view}
   let frame={cx:0,cy:0,radius:0}, animation=0, spinning=false, visible=true, destination=null
-  let gesture=null, tap=null, timer=0, pressing=null, wheelTarget=null
+  let gesture=null, tap=null, inspectTimer=0, timer=0, pressing=null, wheelTarget=null
   const local=e=>{
     const rect=canvas.getBoundingClientRect()
     return {x:e.clientX-rect.left,y:e.clientY-rect.top}
@@ -211,6 +211,7 @@ export function camera(canvas, hooks) {
   canvas.onpointerdown=e=>{
     if(e.button!==0 || !frame.radius || pressing || pointers.size>=2)return
     stop()
+    clearTimeout(inspectTimer)
     hooks.leave()
     canvas.setPointerCapture(e.pointerId)
     const p=local(e)
@@ -282,18 +283,22 @@ export function camera(canvas, hooks) {
     if(tap&&now-tap.time<350&&Math.hypot(tap.x-p.x,tap.y-p.y)<24){
       tap=null
       moveTo(point.lon,point.lat,e.shiftKey?view.zoom/2:Math.min(maxZoom,view.zoom*2))
-    }else tap={...p,time:now}
+    }else{
+      tap={...p,time:now}
+      inspectTimer=setTimeout(()=>{tap=null;hooks.inspect(point)},350)
+    }
   }
   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release
   canvas.onpointerleave=()=>{if(!pointers.size)hooks.leave()}
   canvas.onkeydown=e=>{
     if(e.ctrlKey||e.altKey||e.metaKey)return
     const key=e.key
-    if(!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','+','-','=','Home',' ','Enter','p','P'].includes(key))return
+    if(!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','+','-','=','Home',' ','Enter','p','P','l','L'].includes(key))return
     e.preventDefault()
     if(key===' '){if(!e.repeat)rotate();return}
     stop();hooks.leave()
     if(key==='Home')reset()
+    else if(key.toLowerCase()==='l'){if(!e.repeat)hooks.inspect(view)}
     else if(['p','P','Enter'].includes(key)){if(!e.repeat){hooks.pin(view);hooks.reveal()}}
     else if(['+','=','-'].includes(key))zoomBy(key==='-' ? .8 : 1.25)
     else {
@@ -306,6 +311,7 @@ export function camera(canvas, hooks) {
     stop();endPress();cancelHold()
     for(const id of pointers.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
     pointers.clear()
+    clearTimeout(inspectTimer)
     gesture=tap=null
     canvas.style.cursor='grab'
     hooks.leave()

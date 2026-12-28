@@ -20,7 +20,7 @@ export function pairView(a,b) {
   if(norm<1e-8)return {lon:a.lon+90,lat:0,zoom:1}
   const span=Math.sqrt(Math.max(0,1-(norm/2)**2))
   return {lon:Math.atan2(y,x)/rad,lat:Math.atan2(z,Math.hypot(x,y))/rad,
-    zoom:Math.max(1,Math.min(12,.6/Math.max(.05,span)))}
+    zoom:Math.max(1,Math.min(96,.6/Math.max(.05,span)))}
 }
 function metric(a){
   if(a.state)return ({open:'Åben',break:'Pause',closed:'Lukket'})[a.state]+' · '+regionalTime(a)+' lokalt'

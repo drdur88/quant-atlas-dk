@@ -5,7 +5,7 @@ const exceptions = new Map([
   ['Ashmore and Cartier Is.', 'Ashmore- og Cartierøerne'],
   ['Siachen Glacier', 'Siachengletsjeren']
 ])
-function displayName(feature, names) {
+export function displayName(feature, names) {
   const label = feature.properties?.name || ''
   if (exceptions.has(label)) return exceptions.get(label)
   if (names && /^\d{1,3}$/.test(feature.id)) {

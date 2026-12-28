@@ -1,8 +1,10 @@
-import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=2'
+import {mountPlaces} from './globe-places.mjs'
+import {mountCountry} from './globe-country.mjs'
+import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=31'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=24'
+import {earth} from './earth.mjs?v=31'
 import {showSourceStatus} from './source-status.mjs?v=3'
-import {layers,layerPoints,risks} from './layers.mjs?v=25'
+import {layers,layerPoints,risks} from './layers.mjs?v=31'
 const atlas=layers()
 const $=s=>document.querySelector(s)
 const dk='Europe/Copenhagen',minute=60000
@@ -22,23 +24,56 @@ const region=$('#venueRegion'),rows=$('#venueRows')
 for(const k of Object.keys(regionCenter))region.add(new Option(k,k))
 const globe=$('#globeBox')
 $('.earth-controls').insertAdjacentHTML('afterbegin','<button id="pointSearch" aria-label="Søg på globussen" title="Søg på globussen" aria-expanded="false" aria-controls="mapSearch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>')
-globe.insertAdjacentHTML('beforeend','<section hidden id="mapSearch" aria-label="Søg på globussen"><input id="pointQuery" type="search" autocomplete="off" placeholder="Søg på alle kortlag…" aria-label="Søg på alle kortlag"><div id="pointMatches"></div></section>')
-const finder=$('#mapSearch'),trigger=$('#pointSearch'),query=$('#pointQuery'),matches=$('#pointMatches')
 const normalize=s=>s.toLocaleLowerCase('da').normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ø','o').replaceAll('æ','ae')
+const list=$('#geoList'),listToggle=$('#togglePlaces')
+let disposeCountry,visit
+const countryPanel=$('#globeCountry')
+function closeCountry(){
+ disposeCountry?.()
+ disposeCountry=null
+ countryPanel.hidden=true
+ countryPanel.replaceChildren()
+ map?.outline('')
+}
+function showList(open){
+ if(open)closeCountry()
+ list.hidden=!open
+ listToggle.setAttribute('aria-expanded',String(open))
+ listToggle.querySelector('span').textContent=open?'Skjul liste':atlas.enabled()?'Vis liste':'Børsur'
+}
+function countryInfo(place){
+ closeCountry()
+ if(!place)return
+ showList(false)
+ map.outline(place.country)
+ countryPanel.hidden=false
+ disposeCountry=mountCountry(countryPanel,{
+   ...place,world:data,status:window.radarStatus,close:closeCountry,
+   zoom:()=>{map.fly({...place,zoom:Math.min(96,Math.max(map.view.zoom*2,4))})}
+ })
+}
+$('#pointSearch').removeAttribute('aria-expanded')
+$('#pointSearch').removeAttribute('aria-controls')
+$('#pointSearch').setAttribute('aria-haspopup','dialog')
+$('#pointSearch').onclick=()=>$('#openPlaces').click()
+listToggle.onclick=()=>showList(list.hidden)
+$('#geoDismiss').onclick=()=>{showList(false);listToggle.focus()}
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||e.defaultPrevented||!active||document.querySelector('dialog[open]'))return
+ if(!countryPanel.hidden){closeCountry();e.preventDefault();$('#earth').focus({preventScroll:true})}
+ else if(!list.hidden){showList(false);e.preventDefault();listToggle.focus()}
+})
+globe.addEventListener('pointerdown',e=>{if(e.target.id==='earth')showList(false)})
 window.mapPoints=()=>[
  ...exchanges.map(a=>({id:a.id,name:a.city+' · '+(marketNames[a.id]||a.id),layer:'Børser',tags:[a.id,a.name,a.region,a.zone].join(' '),hash:'#marked'})),
  ...layerPoints(data)
 ]
 window.radarWorld=async(force=false)=>{if(force||!data||Date.now()-lastRead>minute)await read();return data}
 window.loadMapIndex=async()=>{if(!data)await read().catch(()=>{});return window.mapPoints()}
-function closeSearch(focus=false){
- finder.hidden=true;trigger.setAttribute('aria-expanded','false')
- if(focus)trigger.focus({preventScroll:true})
-}
 window.focusMapPoint=async id=>{
  const hit=window.mapPoints().find(p=>p.id===id)||(!data&&(await window.loadMapIndex()).find(p=>p.id===id))
  if(!hit)return false
- closeSearch()
+ closeCountry()
  if(location.hash!==hit.hash){
   await new Promise(done=>{window.addEventListener('hashchange',done,{once:true});location.hash=hit.hash})
  }
@@ -52,31 +87,6 @@ window.focusMapPoint=async id=>{
  }else atlas.reveal(id,hit.choice)
  return true
 }
-function findPoints(){
- const terms=normalize(query.value.trim()).split(/\s+/)
- const current=location.hash||'#marked'
- const found=window.mapPoints().filter(a=>terms.every(t=>normalize([a.name,a.layer,a.tags].join(' ')).includes(t)))
-  .sort((a,b)=>Number(b.hash===current)-Number(a.hash===current)||Number(normalize(b.name).startsWith(terms[0]))-Number(normalize(a.name).startsWith(terms[0])))
- matches.innerHTML=found.map(a=>'<button data-map-id="'+esc(a.id)+'">'+esc(a.name)+'<small>'+esc(a.layer)+'</small></button>').join('')||'<p role="status">'+(data?'Ingen punkter fundet. Prøv en by, et stræde eller en bank.':'Henter de øvrige kortlag…')+'</p>'
- matches.scrollTop=0
-}
-trigger.onclick=()=>{
- if(!finder.hidden)return closeSearch(true)
- finder.hidden=false;trigger.setAttribute('aria-expanded','true');query.value='';findPoints();query.focus({preventScroll:true})
-}
-query.oninput=findPoints
-matches.onclick=e=>{const b=e.target.closest('[data-map-id]');if(b)window.focusMapPoint(b.dataset.mapId)}
-finder.onkeydown=e=>{
- if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeSearch(true)}
- if(e.key==='Enter'&&e.target===query){e.preventDefault();matches.firstElementChild?.click()}
- if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-  e.preventDefault()
-  const next=e.key==='ArrowDown'?(e.target===query?matches.firstElementChild:e.target.nextElementSibling):e.target.previousElementSibling
-  ;(next||query).focus()
- }
-}
-document.addEventListener('pointerdown',e=>{if(!finder.hidden&&!finder.contains(e.target)&&!trigger.contains(e.target))closeSearch()})
-finder.onfocusout=e=>{if(e.relatedTarget&&!finder.contains(e.relatedTarget)&&e.relatedTarget!==trigger)closeSearch()}
 $('#newsTools').insertAdjacentHTML('afterend','<div id="newsStatus" class="world-status" hidden><span role="status"></span><button hidden class="worldClear">Nulstil filtre</button></div>')
 $('#rawTools').firstElementChild.remove()
 $('#rawTools').insertAdjacentHTML('afterbegin','<input id="rawQuery" type="search" aria-label="Søg efter råvare, symbol eller børs" placeholder="Søg efter råvare, symbol eller børs…"><select aria-label="Sortér råvarer" id="rawSort"><option value="">Standardrækkefølge</option><option value="name">Navn A–Å</option><option value="volume">Flest kontrakter</option></select>')
@@ -238,7 +248,7 @@ function read(){
 async function loadWorld(){
  const resp=await fetch('./world.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
  if(!resp.ok)throw Error()
- data=await resp.json();lastRead=Date.now();paint();if(!finder.hidden&&document.activeElement===query)findPoints()
+ data=await resp.json();lastRead=Date.now();paint()
 }
 async function reload(manual=false){
  if(pending||!active||document.hidden||pageKey==='signaler'||pageKey==='kildestatus')return
@@ -253,7 +263,7 @@ async function reload(manual=false){
 }
 $('#worldRefresh').onclick=()=>{reload(true);window.refreshPulse?.()}
 window.switchWorld=(on,section)=>{
- closeSearch();active=on
+ closeCountry();showList(false);active=on
  atlas.stop();if(!active){map?.close();return}
  pageKey=['nyheder','raavarer','signaler','kildestatus'].includes(section)?section:'overblik'
  for(const b of document.querySelectorAll('[data-world]')){
@@ -270,13 +280,20 @@ window.switchWorld=(on,section)=>{
  $('#newsTools').hidden=$('#rawTools').hidden=home
  if(home){
    if(!map){
-    map=earth($('#earth'),(id,g)=>atlas.enabled()?atlas.open(id):showVenue(id,g))
+    map=earth($('#earth'),(id,g)=>{
+      closeCountry()
+      if(atlas.enabled())atlas.open(id)
+      else showVenue(id,g)
+    },countryInfo)
     setupModes(map,()=>{atlas.stop();atlas.render(data);clockBoard();highlights(data,risks);hint()})
    }
    map.resume()
    hint()
    atlas.activate(section,map,data)
+   showList(false)
    clockBoard()
+   if(!visit)visit=mountPlaces(map)
+   visit?.()
  }else map?.close()
  if(!signals&&!sources){
    paint()

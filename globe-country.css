@@ -1,0 +1,60 @@
+/* A compact, independently scrollable inspector on the globe, including fullscreen. */
+#globeBox .gc-country{
+  --gc-line:#92bbd331;--gc-mint:#88eed4;--gc-faint:#b5ccdc;
+  position:absolute;z-index:5;left:calc(54px + clamp(14px,2vw,38px));bottom:40px;width:min(320px,calc(100% - 152px));
+  display:flex;flex-direction:column;max-height:min(365px,56%);min-width:0;
+  background:#0b1f30f5;box-shadow:0 12px 40px #02091155;border:1px solid #52738a;
+  border-radius:16px;overflow:hidden;color:#f0f7ff;line-height:1.4;
+  font-size:.86rem;font-variant-numeric:tabular-nums;letter-spacing:-.01em;overflow-wrap:anywhere
+}
+#globeBox.enlarged .gc-country{left:84px;bottom:56px}
+.gc-head,.gc-tabs,.gc-item,.gc-figure,.gc-measure{display:flex;align-items:center}
+.gc-country .gc-head{justify-content:space-between;padding:11px 9px 5px 16px}
+.gc-head>div{flex:1;min-width:0}
+.gc-head h2.gc-title{font-size:1.12rem;font-weight:650;letter-spacing:-.035em;line-height:1.3}
+.gc-country small{font-size:.76rem;line-height:1.45;color:var(--gc-faint);font-weight:440;display:block;margin-top:3px}
+.gc-country .gc-head button,.gc-country [data-gc-watch]{height:40px;width:40px;flex-shrink:0;border-radius:10px;color:var(--gc-faint)}
+.gc-head svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.gc-country .gc-tabs{padding:0 12px;gap:4px;border-bottom:1px solid var(--gc-line)}
+.gc-country .gc-tabs button{font-size:.8rem;flex:1 1 auto;gap:4px;color:var(--gc-faint);font-weight:550;min-height:38px;border-bottom:2px solid transparent}
+.gc-country .gc-tabs button[aria-pressed=true]{color:var(--gc-mint);border-bottom-color:currentColor}
+.gc-country :is(button,a,.gc-scroll):focus-visible{outline-offset:-3px}
+.gc-country .gc-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#567890 transparent;scrollbar-width:thin;padding:0 9px 7px}
+.gc-country .gc-item,.gc-country .gc-more{padding:10px 7px;text-align:left;width:100%;border-radius:8px;white-space:normal;min-width:0;line-height:1.36;min-height:42px}
+.gc-country .gc-item{justify-content:space-between;gap:5px;color:inherit}
+.gc-item>span:first-child{min-width:0;flex:1}
+.gc-country .gc-item b{font-weight:570}
+.gc-country .gc-item em{font-style:normal}
+.gc-item .gc-open,.gc-country .gc-more,.gc-country .gc-arrow{color:var(--gc-mint)}
+.gc-country .gc-more{display:block;font-weight:550;font-size:.81rem}
+.gc-country .gc-arrow{font-size:1.12rem;line-height:1}
+.gc-country .gc-figure{font-weight:600;letter-spacing:-.02em;gap:6px;justify-content:space-between;font-size:1rem;margin-top:6px}
+.gc-figure .rd-line{flex:0 0 29%;width:29%;height:27px;color:var(--gc-mint)}
+.gc-country .gc-message{margin:0;padding:8px 7px;color:var(--gc-faint);font-size:.79rem;line-height:1.47}
+.gc-country [data-gc-watch]{font-size:1.26rem}
+.gc-country .gc-flag,.gc-country .gc-break,.gc-country [data-gc-watch][aria-pressed=true]{color:#ffcb88}
+.gc-country .gc-scroll>*+*{border-top:1px solid var(--gc-line)}
+.gc-country :is(button,a):hover{background:#1b3d51;color:var(--gc-mint)}
+@media(max-width:700px){
+  #globeBox .gc-country,#globeBox.enlarged .gc-country{
+    left:10px;bottom:max(60px,calc(53px + env(safe-area-inset-bottom)));width:calc(100% - 20px);
+    max-height:min(48%,315px);border-radius:13px
+  }
+  /* Keep the tapped country visible until a tab is deliberately opened. */
+  #globeBox:not(.enlarged) .gc-country:not(.gc-browse){max-height:clamp(150px,calc(50% - 96px),240px)}
+  #globeBox.enlarged .gc-country:not(.gc-browse){max-height:clamp(156px,calc(50% - 118px),315px)}
+  .gc-country .gc-head{padding:4px 7px 0 13px}
+  .gc-head h2.gc-title{font-size:1rem}
+  .gc-country .gc-head small{margin-top:0;font-size:.71rem}
+  .gc-country .gc-tabs button{font-size:.77rem;min-height:38px}
+  .gc-country .gc-scroll{padding:2px 6px}
+  .gc-country .gc-item{padding:8px 7px}
+}
+@media(min-width:551px) and (max-width:850px){
+  #globeBox .gc-country,#globeBox.enlarged .gc-country{left:70px;width:clamp(245px,calc(50% - 90px),300px);bottom:38px}
+}
+@media(max-height:510px){
+  #globeBox.enlarged .gc-country{bottom:42px;max-height:calc(100% - 118px);width:min(310px,calc(100% - 144px))}
+}
+.gc-country [data-gc-fold][aria-expanded=false] svg{transform:rotate(180deg)}
+.gc-country:has([data-gc-fold][aria-expanded=false]) .gc-head{padding-bottom:10px}

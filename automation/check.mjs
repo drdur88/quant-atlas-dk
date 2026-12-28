@@ -57,6 +57,10 @@ try {
       assert.equal(await page.locator('#count').innerText(),'2 profiler')
       assert.equal(await page.getByRole('heading',{name:'Howard Marks',exact:true}).isVisible(),true)
     } else if(file==='index.html'){
+      await page.locator('#earth').waitFor()
+      assert.equal(new URL(page.url()).hash,'#marked')
+      assert.equal(await page.locator('#viewModes [data-view=earth]').getAttribute('aria-pressed'),'true')
+      await page.locator('#worldSpace .world-tabs [href="#radar/overblik"]').click()
       const dashboard=page.locator('.ob-dashboard')
       await dashboard.locator('[data-ob-layout]').waitFor()
       assert.equal(new URL(page.url()).hash,'#radar/overblik')
@@ -97,7 +101,7 @@ try {
       await page.locator('#qaReset').click()
       await page.locator('#qaDone').click()
       assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
-      await page.goto(base+'#marked')
+      await page.locator('#goGlobe').click()
       await page.locator('#worldDate').filter({hasText:'Dataudtræk'}).waitFor()
       await page.locator('#market').getByRole('link',{name:'Kildestatus',exact:true}).click()
       const sourcePanel=page.locator('#sourceStatus')
@@ -193,6 +197,58 @@ try {
       await page.emulateMedia({reducedMotion:'reduce'})
       const globe=page.locator('#earth')
       await globe.waitFor()
+      await page.locator('#togglePlaces').click()
+      await page.locator('#exchangePanel').waitFor()
+      await page.locator('#geoDismiss').click()
+      // Keep tests independent of GIBS availability. A decoded local image is
+      // used to exercise both the success case and the exact-date rejection.
+      const sample=await page.evaluate(()=>{
+        const canvas=document.createElement('canvas')
+        canvas.width=canvas.height=512
+        const c=canvas.getContext('2d')
+        c.fillStyle='#336688';c.fillRect(0,0,512,512)
+        return canvas.toDataURL('image/jpeg').split(',')[1]
+      })
+      const tiles='https://gibs.earthdata.nasa.gov/**'
+      await page.route(tiles,route=>route.fulfill({
+        status:200,body:Buffer.from(sample,'base64'),contentType:'image/jpeg',
+        headers:{'Access-Control-Allow-Origin':'*','Access-Control-Expose-Headers':'layer-time-actual',
+          'layer-time-actual':route.request().url().includes('2023-08-03')?'2023-08-01':''}
+      }))
+      await page.locator('#openPlaces').click()
+      await page.locator('#placesSearch').fill('Danmark')
+      await page.locator('#placesSearch').press('Enter')
+      await page.locator('#globeCountry .gc-title').filter({hasText:'Danmark'}).waitFor()
+      await page.locator('[data-gc-tab=maalinger]').click()
+      await page.locator('[data-gc-close]').click()
+      await page.locator('#openArchive').click()
+      await page.locator('#satDateA').fill('2023-08-01')
+      await page.locator('#satCompare').check()
+      await page.locator('#satDateB').fill('2023-08-02')
+      await page.locator('#archiveDialog [type=submit]').click()
+      await page.locator('#satSplit').waitFor()
+      assert.match(await page.locator('#earthSource a').innerText(),/VIIRS/)
+      await page.locator('#satDivider').press('End')
+      assert.equal(await page.locator('#satDivider').inputValue(),'100')
+      await page.locator('#openPlaces').click()
+      await page.locator('#placeName').fill('Min private titel')
+      await page.locator('#placeSave').click()
+      await page.locator('#placeShare').click()
+      await page.locator('#placeLink').waitFor()
+      const shared=new URL(await page.locator('#placeLink').inputValue())
+      assert.equal(shared.searchParams.get('sat'),'2023-08-01,2023-08-02')
+      assert.ok(!shared.href.includes('private'))
+      await page.keyboard.press('Escape')
+      await page.goto(shared.href)
+      await page.locator('#satSplit').waitFor()
+      await page.locator('#openArchive').click()
+      await page.locator('#satCompare').uncheck()
+      await page.locator('#satDateA').fill('2023-08-03')
+      await page.locator('#archiveDialog [type=submit]').click()
+      await page.locator('#satStatus').filter({hasText:'Intet billede'}).waitFor()
+      assert.match(await page.locator('#earthSource a').innerText(),/2004/)
+      await page.locator('#satEnd').click()
+      await globe.press('Home')
       await page.locator('#foldTools').click()
       assert.equal(await page.locator('#globeActions').isVisible(),false)
       assert.equal(await page.locator('#expandEarth').isVisible(),true)
@@ -205,7 +261,7 @@ try {
         await page.waitForFunction(()=>Number(document.querySelector('#zoomLevel').value)>20)
       } finally {await page.mouse.up()}
       await page.locator('#zoomLevel').press('End')
-      assert.equal(await zoom.innerText(),'12×')
+      assert.equal(await zoom.innerText(),'96×')
       await globe.press('Home')
       assert.equal(await zoom.innerText(),'1×')
       const bounds=await globe.boundingBox()
@@ -234,6 +290,7 @@ try {
       await page.keyboard.press('Escape')
       await page.locator('#pinClear').click()
       await page.locator('#pinPanel').waitFor({state:'hidden'})
+      await page.unroute(tiles)
       await page.emulateMedia({reducedMotion:'no-preference'})
 
       // Switching reading levels keeps the experiment and the journal draft intact.
@@ -361,6 +418,7 @@ try {
         assert.ok(await radar.locator('[name=title]').inputValue())
       }
       await page.goto(base+'#marked/afvigelser')
+      await page.locator('#togglePlaces').click()
       await page.locator('#layerTitle').filter({hasText:'Afvigelser'}).waitFor()
       await page.locator('#layerNote a').click()
       await radar.locator('.rd-list').waitFor()

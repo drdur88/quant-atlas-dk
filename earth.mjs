@@ -1,20 +1,51 @@
-import {camera} from './globe-camera.mjs'
-import {globeTools} from './globe-tools.mjs'
+import {camera} from './globe-camera.mjs?v=31'
+import {globeTools} from './globe-tools.mjs?v=31'
 import {createMotion} from './globe-motion.mjs'
-import {countryLookup} from './globe-locations.mjs'
+import {countryLookup,displayName} from './globe-locations.mjs?v=31'
 import {mapSignal} from './insights.mjs'
 import {geoOrthographic,geoPath,geoGraticule10,feature,mesh} from './globe-geo.mjs'
 
 const rad=Math.PI/180
 const palette={open:'#60f6c9',break:'#ffbf64',closed:'#b2c6db'}
 const priority=['XCSE','XNYS','XLON','BVMF','XJSE','XBOM','XDFM','XTKS','XHKG','XASX','XSES','XMEX','XTSE','XSHG','XKRX','XNZE','XSAU']
-export function earth(canvas,select){
+import {createImagery} from './globe-imagery.mjs'
+export function earth(canvas,select,countryInfo){
  const ctx=canvas.getContext('2d'),box=canvas.parentElement
  const projection=geoOrthographic().precision(.5),path=geoPath(projection,ctx)
  const graticule=geoGraticule10()
  let w,h,r,cx,cy,lon=-17,lat=29,zoom=1,land,borders,rows=[],routes=[],targets=[],focusId='',frame=0
  let view='atlas',sphere,loading,visible=true,settle=0,moving=false,lookup=()=>''
  const motion=createMotion(canvas)
+ const imagery=createImagery(box,schedule)
+ const tip=box.querySelector('#earthTip')
+ let shapes=new Map(),selected='',pendingPlace
+ const codes=new Map()
+ const names=new Intl.DisplayNames('da',{type:'region',style:'short',fallback:'none'})
+ function inspect(place){
+   if(!visible)return
+   if(!shapes.size){pendingPlace=place;return}
+   const country=codes.get(place.code)||(/^[A-Z]{2}$/.test(place.code)?names.of(place.code):lookup(place.lon,place.lat))
+   tip.hidden=true
+   countryInfo(country?{...place,country}:null)
+ }
+ function stars(){
+   const sky=box.querySelector('#starField')
+   const W=box.clientWidth,H=box.clientHeight,dpr=Math.min(devicePixelRatio||1,2)
+   sky.width=W*dpr;sky.height=H*dpr
+   const c=sky.getContext('2d')
+   c.scale(dpr,dpr)
+   let state=42
+   const rand=()=>((state=(state*16807)%2147483647)/2147483647)
+   for(let i=0;i<W*H/1450;i++){
+     const x=rand()*W,y=rand()*H,bright=rand()**3
+     c.fillStyle='rgba(185,221,255,'+(.14+.55*bright)+')'
+     c.beginPath();c.arc(x,y,.26+bright*.68,0,Math.PI*2);c.fill()
+   }
+ }
+ canvas.addEventListener('pointerdown',()=>{tip.hidden=true})
+ canvas.addEventListener('keydown',()=>{tip.hidden=true})
+ box.querySelector('#globeSun').addEventListener('click',()=>imagery.archive(''))
+
  const tools=globeTools(canvas,{
    view:()=>nav.view,draw:schedule,country:(x,y)=>lookup(x,y),
    center:()=>nav.view,
@@ -28,14 +59,15 @@ export function earth(canvas,select){
      schedule()
    },
    hover:tools.peek,leave:tools.leave,measuring:()=>tools.measuring,pin:tools.place,reveal:tools.reveal,
-   select,hit,reset:()=>{focusId=''}
+   select,inspect,hit,reset:()=>{focusId='';countryInfo(null)}
  })
  function mode(value){
   view=value;tools.mode(value)
+  if(view!=='earth')imagery.archive('')
   if(view==='earth'&&!sphere&&!loading){
    const status=document.querySelector('#earthStatus')
    status.textContent='Henter satellitbillede…'
-   loading=import('./sphere.mjs?v=2').then(m=>m.createSphere()).then(draw=>{
+   loading=import('./sphere.mjs?v=31').then(m=>m.createSphere(schedule)).then(draw=>{
     sphere=draw;status.textContent='Hold for at sætte en nål · Dobbeltklik for zoom';schedule()
    }).catch(()=>{status.textContent='Satellitbilledet er utilgængeligt. Viser Atlas.'}).finally(()=>loading=null)
   }
@@ -46,6 +78,7 @@ export function earth(canvas,select){
    w=canvas.clientWidth;h=canvas.clientHeight
    if(!w||!h){motion.stop();return}
    const dpr=Math.min(2,devicePixelRatio||1)
+   stars()
    canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)
    schedule()
  }
@@ -57,7 +90,7 @@ export function earth(canvas,select){
  }
  function paint(){
    if(!visible||!w||!h)return
-   cx=w*.5;cy=h*.49;r=Math.min(h*.458,w*.433)*zoom
+   cx=w*.5;cy=h*.49;r=Math.min(h*.467,w*.47)*zoom
    nav.setFrame(cx,cy,r/zoom)
    projection.translate([cx,cy]).scale(r).rotate([-lon,-lat,0])
    ctx.clearRect(0,0,w,h)
@@ -67,6 +100,7 @@ export function earth(canvas,select){
    const intel=view==='intel',now=Date.now()
    if(view==='earth'&&sphere){
     sphere(ctx,w,h,cx,cy,r,lon,lat,tools.sunTime,moving)
+    imagery.paint(ctx,{w,h,cx,cy,r,lon,lat,zoom,moving,solar:tools.sunTime!=null})
     if(tools.borders&&borders){
       stroke(land,'#bcf0ff8c',.85)
       stroke(borders,'#102134ab',2.1)
@@ -89,6 +123,13 @@ export function earth(canvas,select){
    dot(cx,cy,r,shade)
    }
    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='#86d7fdaf';ctx.lineWidth=1.15;ctx.stroke()
+   if(selected&&shapes.has(selected)){
+     const feature=shapes.get(selected)
+     ctx.beginPath();path(feature)
+     ctx.fillStyle='#56e9c529';ctx.fill()
+     stroke(feature,'#052b3bb0',3.3)
+     stroke(feature,'#75ffe4',1.65)
+   }
    if(routes.length){
      ctx.save()
      const lines={type:'MultiLineString',coordinates:routes}
@@ -118,7 +159,7 @@ export function earth(canvas,select){
    targets=[]
    const used=[],compact=w<470,rails=window.innerWidth>550
    const full=box.classList.contains('enlarged')
-   const blocked=rails?(full?94:68):0
+   const blocked=rails&&!box.classList.contains('tools-folded')?(full?94:68):0
    ctx.font='550 '+(compact?12:13)+'px Inter, sans-serif';ctx.textBaseline='middle'
    for(const p of pts){
      if((p.order===99&&zoom<1.6&&!tools.pins.length)||used.length>=(compact?5:9)||used.some(u=>Math.hypot(p.x-u.x,p.y-u.y)<(compact?26:17)))continue
@@ -177,6 +218,7 @@ export function earth(canvas,select){
  function toggle(){
    nav.cancel()
    const expanded=box.classList.toggle('enlarged')
+   if(expanded&&!document.querySelector('#geoList').hidden)document.querySelector('#togglePlaces').click()
    tools.expand(expanded)
    document.body.classList.toggle('earth-expanded',expanded)
    expand.title=expanded?'Luk stort kort':'Forstør kort';expand.setAttribute('aria-label',expand.title)
@@ -189,7 +231,7 @@ export function earth(canvas,select){
  expand.onclick=toggle
  box.addEventListener('keydown',e=>{
    if(e.key!=='Tab'||!box.classList.contains('enlarged'))return
-   const els=[...box.querySelectorAll('#earth,button,input,select')].filter(a=>a.getClientRects().length&&!a.disabled)
+   const els=[...box.querySelectorAll('#earth,button,input,select,a[href]')].filter(a=>a.getClientRects().length&&!a.disabled)
    if(e.shiftKey&&document.activeElement===els[0]){e.preventDefault();els.at(-1).focus()}
    else if(!e.shiftKey&&document.activeElement===els.at(-1)){e.preventDefault();els[0].focus()}
  })
@@ -198,11 +240,23 @@ export function earth(canvas,select){
  size()
  fetch('./world-50m.json').then(r=>r.json()).then(map=>{
    land=feature(map,map.objects.land);borders=mesh(map,map.objects.countries,(a,b)=>a!==b)
-   lookup=countryLookup(feature(map,map.objects.countries))
+   const regions=feature(map,map.objects.countries)
+   lookup=countryLookup(regions)
+   for(const f of regions.features){
+     const label=displayName(f,names)
+     shapes.set(label,f)
+     if(/^\d{1,3}$/.test(f.id))codes.set(new Intl.Locale('und-'+String(f.id).padStart(3,'0')).region,label)
+   }
+   if(pendingPlace){inspect(pendingPlace);pendingPlace=null}
    schedule()
  }).catch(()=>{canvas.setAttribute('aria-label','Kortet kunne ikke hentes. Se punkterne i listen.')})
  return {
-   mode,
+   mode,inspect,
+   get view(){return nav.view},
+   fly({lon,lat,zoom}){focusId='';nav.moveTo(lon,lat,zoom)},
+   outline(name){selected=name;schedule()},
+   get satellite(){return imagery.dates},
+   archive:imagery.archive,
    update(items,lines=[]){rows=items;routes=lines;schedule()},
    focus(a){focusId=a.id;nav.moveTo(a.lon,a.lat,Math.max(zoom,1.55))},
    region(a,b,z=1,preservePinnedView=false){
@@ -211,7 +265,7 @@ export function earth(canvas,select){
    },
    resume(){visible=true;schedule()},
    close(){
-     visible=false
+     visible=false;pendingPlace=null;imagery.archive('');imagery.cancel()
      nav.cancel();motion.stop()
      if(box.classList.contains('enlarged'))toggle()
    }

@@ -2,13 +2,22 @@
 
 Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, læringsspor, investorprofiler og datakatalog. Den statiske side bruger publicerede dataudtræk. Der kræves ingen API-nøgler til at åbne den lokalt.
 
-## QuantAtlas 2.0
+## Start på jordkloden
+
+Åbn [QuantAtlas](https://drdur88.github.io/quant-atlas-dk/#marked) og tryk på et land for at se tilknyttede børser, målinger og nyheder. Hvis landet ikke er dækket, angiver panelet, hvilke oplysninger der mangler. Du kan vende tilbage til jordkloden fra alle sektioner med logoet eller globusikonet.
+
+- **Find sted** søger lokalt blandt 237 lande og områder, 1.533 byer, koordinater og punkter på kortlagene. Gem et navngivet udsnit i browseren, eller kopiér et link til position, zoom, visning, kortlag og eventuelle billeddatoer. Det private navn følger ikke med.
+- **Satellitarkiv** viser ét døgn eller sammenligner to døgn med en skyder. Prøv [Øresund 14. og 15. juli 2025](https://drdur88.github.io/quant-atlas-dk/?globe=55.675,12.569,65,earth&sat=2025-07-14,2025-07-15#marked). Datoerne gælder kun satellitbillederne. Hvert marked og hver måling har sin egen tidsangivelse.
+- NASA GIBS leverer daglige VIIRS-billeder fra NOAA-20 fra 24. februar 2018 med forbehold for skyer, mørke og huller i dækningen. I Earth hentes også et statisk terræn- og havdybdekort ved mindst 5× zoom med sollys slået fra. Disse lag kræver internet. Mislykkes billedhentningen, vises en besked og det lokale Blue Marble-grundkort fra august 2004. Zoom er en forstørrelse af kortet og giver ingen gadefotos.
+- **Sollys** beregner dagslys og skygge. Bylys kommer fra NASA Black Marble 2016 og kan derfor ikke bruges til at vurdere aktuelle strømafbrydelser. [Billedkilder og rettigheder](globe-licenses.txt).
+
+## Dashboard og analyser
 
 - Åbn [Mit dashboard](https://drdur88.github.io/quant-atlas-dk/#radar/overblik). Brug **Tilpas** til at vælge hovedserie og paneler, eller opret flere navngivne dashboards i rullemenuen. Stjernerne deler favoritliste med Morgenblik og Afvigelser.
 - Indstillinger i toppen gemmer tema, startside og niveau i den aktuelle browser. Explorer forklarer observationerne i almindeligt sprog, Analyst fremhæver statistikken, og Quant viser beregninger og parametre. Niveauet ændrer præsentationen, mens beregningerne er de samme. Nulstil visning lader favoritter, dashboards og journal stå.
 - [Sammenlign](https://drdur88.github.io/quant-atlas-dk/#radar/sammenlign/15/92) har fælles markør, zoom og delbare udsnit. To serier skal have samme målefrekvens og mindst tre sammenfaldende tidspunkter. Udsnit med nul eller negative værdier vises i egne enheder. Analyst og Quant kan hente udsnittet som CSV og se korrelationen mellem ændringer ved mindst ti par med variation.
 - [Agentcenter](https://drdur88.github.io/quant-atlas-dk/#radar/agenter) viser den seneste udgivne driftsrapport og analyserapport. Vælg Drift eller Analyse for at se, hvad den enkelte agent har fundet. Under [Agentanalyser](https://drdur88.github.io/quant-atlas-dk/#radar/analyser) kan du skifte mellem Kort fortalt, Statistik og Metode.
-- Logoet åbner dashboardet. Direkte links har forrang for din valgte startside. På globussen kan du skjule værktøjerne, mens du beholder kortlag, zoom og nåle.
+- Jordkloden er den nye standardstartside. Vælg eventuelt Mit dashboard igen under Indstillinger. Direkte links har forrang for din valgte startside. På globussen kan du skjule værktøjerne, mens du beholder kortlag, zoom og nåle.
 
 ## Automatisk vedligeholdelse
 
@@ -84,10 +93,10 @@ Den eksisterende `SEC_CONTACT` bruges til automatiske opslag i SEC. Uden den ell
 
 Prøv **Skibsruter** i stor visning. Søg efter Øresund, vælg **Fastgør på globussen** og derefter **Mål afstand**. Søg efter Gibraltarstrædet og vælg **Brug som slutpunkt**. **Vis begge** tilpasser udsnittet til de to steder. Afstanden er storcirkelafstanden på en kugle. Lysene på linjerne illustrerer udvalgte ruter og angiver hverken skibenes positioner eller deres sejlretning.
 
-- Træk for at dreje. Brug hjul, to fingre, dobbeltklik på kortet eller zoomskyderen. Hold **+** eller **−** nede for trinløs zoom fra 1× til 12×.
+- Træk for at dreje. Brug hjul, to fingre, dobbeltklik på kortet eller zoomskyderen. Hold **+** eller **−** nede for trinløs zoom fra 1× til 96×.
 - Hold på kortet i et halvt sekund for at sætte en nål. Nåle og udsnit bevares ved kortlagsskift. Et eksplicit regionsvalg flytter udsnittet. Nålene nulstilles ved genindlæsning.
 - **Sollys** simulerer dag og nat op til 12 timer før eller efter nu. Tidspunktet vises i dansk tid. Børsuret og markedsdataene ændres ikke. **Grænser** viser landegrænser. Kystlinjer og landenavne er omtrentlige.
-- Med fokus på globussen drejer piletasterne kortet. Shift giver mindre trin. P fastgør midtpunktet, mellemrum styrer rotation, og Home gendanner kortlagets udsnit. Escape afbryder en måling eller lukker den store visning.
+- Med fokus på globussen drejer piletasterne kortet. Shift giver mindre trin. L åbner landet i midten, P fastgør midtpunktet, mellemrum styrer rotation, og Home gendanner kortlagets udsnit. Escape afbryder en måling eller lukker den store visning.
 
 ## Forhåndsvisning uden installation af pakker
 

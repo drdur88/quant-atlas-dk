@@ -1,3 +1,32 @@
+NASA Earth Observatory
+
+earth-texture.jpg
+Blue Marble, August 2004. Daytime imagery.
+https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/
+
+earth-night.jpg
+NASA Earth Observatory, Black Marble 2016, Suomi NPP VIIRS.
+Global grayscale composite at 0.1 degrees, 3600 by 1800 pixels.
+https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/
+https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_01deg_gray.jpg
+Unmodified JPEG. QuantAtlas colorizes the observations at render time and
+calculates the day/night boundary for the selected time. The composite
+does not show current lighting or estimate electricity consumption.
+
+NASA Global Imagery Browse Services (GIBS) / EOSDIS
+https://www.earthdata.nasa.gov/data/tools/gibs
+https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/1.0.0/WMTSCapabilities.xml
+Online layers, reprojected in the browser:
+VIIRS_NOAA20_CorrectedReflectance_TrueColor (daily, UTC)
+BlueMarble_ShadedRelief_Bathymetry (static)
+
+Local place index in globe-gazetteer.mjs
+Made with Natural Earth, public domain.
+https://www.naturalearthdata.com/about/terms-of-use/
+
+NASA media usage guidelines
+https://www.nasa.gov/nasa-brand-center/images-and-media/
+
 d3-array
 Copyright 2010-2026 Mike Bostock
 

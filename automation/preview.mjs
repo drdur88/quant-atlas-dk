@@ -50,6 +50,7 @@ for(const name of readdirSync(root).filter(n=>/^[\w.-]+\.mjs$/.test(n))){
     .replace(/(['"])\.\/([\w.-]+\.mjs)(?:\?[^'"]*)?\1/g,'$1qa/$2$1')
     .replace(/(import\(\s*['"])\.\/radar-/g,'$1qa/radar-')
     .replaceAll('./earth-texture.jpg',texture)
+    .replaceAll('./earth-night.jpg',asset('image/jpeg','earth-night.jpg'))
     .replace('id="show3d">Google Maps 3D','id="show3d" disabled>Google Maps 3D kræver netadgang')
     .replaceAll('href="./globe-licenses.txt"','download="globe-licenses.txt" href="'+licenses+'"')
   imports['qa/'+name]=uri('text/javascript',js)
