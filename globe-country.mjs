@@ -28,6 +28,26 @@ const series={
   EG:[79],NL:[86],SA:[72],
   US:[14,11,1,18,19,24,25,30,31,32,35,36,37,38,49,52,68,71,75,83,98,10,21,64,65,66]
 }
+// Source-specific scope from the existing feed definitions, not the location
+// of the publisher; a local example or modeled value is not a country total.
+const scope={
+  23:'Vestdanmark (DK1) · offentliggjort leveringspris, DKK',70:'Vestdanmark (DK1) · samme prisområde i EUR; ikke en ekstra geografisk måling',
+  27:'Valutakurs · DKK pr. USD',28:'Valutakurs · NOK pr. USD',33:'Valutakurs · JPY pr. USD, Tokyo kl. 17 lokal tid',53:'Valutakurs · SEK pr. EUR',
+  84:'København · modelprognose, gyldighedstid; ikke observeret vind',
+  85:'København · reanalyse af UTC-døgnet, ikke direkte stationsmåling',
+  88:'København · arkiveret 24-timers prognose, gyldighedstid; ikke observeret temperatur',
+  86:'Rotterdam · skydække for satellitscener; ikke nationalt vejr',
+  83:'New York · lokalt døgnmaksimum; ikke nationalt vejr',
+  55:'Registrerede LEI-koder, ikke alle virksomheder',59:'Aktive PLC-selskaber, ikke alle virksomheder',
+  60:'Rækker i referenceudtræk, ikke alle virksomheder',61:'AS-selskaber med konkursstatus, ikke alle konkurser',
+  11:'Spotpris i Cushing, ikke national oliepris',14:'S&P 500-forventet volatilitet, ikke nationalt afkast',
+  19:'SPX-optioner på Cboe, ikke alle optioner',21:'Største søgetrend · nedre skøn, ikke samlet søgeaktivitet',
+  10:'Amerikansk aktiefaktor · merafkast',64:'Amerikansk aktiefaktor · månedsafkast',
+  65:'Amerikansk aktiefaktor · månedsafkast',66:'Amerikansk aktiefaktor · book-to-market',
+  36:'Modelskøn for USA, ikke offentliggjort BNP',68:'Estimeret amerikansk risikopræmie, ikke realiseret afkast',
+  79:'Suezkanalen · passager, ikke hele Egyptens skibstrafik'
+}
+export const countryMeasureScope=id=>scope[id]||null
 const port={
   port1188:'CN',port1114:'NL',port664:'US',port1201:'SG',port815:'US',port446:'DE',
   port67:'DK',port1065:'KR',port311:'ZA',port744:'AE',port1160:'BR',port729:'AU',
@@ -71,7 +91,7 @@ export function countryProfile({country,lon,lat,world,status}){
     if(!Number.isFinite(time)||!Number.isFinite(value)||time>status.now)return []
     const quality=qualityOf(f,status)
     if(quality.state==='Ugyldige observationer')return []
-    return [{f,time,value,quality,score:scores.get(id)}]
+    return [{f,time,value,quality,scope:countryMeasureScope(id),score:scores.get(id)}]
   })
   // Strongest validated score first. Keep original order for unscored rows.
   measures.sort((a,b)=>(b.score?.score??-1)-(a.score?.score??-1))
@@ -93,19 +113,19 @@ function exchangeRow(a){
 }
 function markerRow(a){
   const harbor=a.id.startsWith('port')
-  const label=harbor?'Havneimport · '+a.name:a.name
+  const label=harbor?'Estimeret havneimport · '+a.name:a.name
   const value=a.detail||num(a.value)+' '+a.unit+(harbor?' på 7 dage':'')
   return `<button type="button" class="gc-item" data-gc-point="${esc(a.id)}"><span>
     <b>${esc(label)}</b><small>${esc(value)} · ${date(a.date)}${a.cached?' · gemt tal':''}</small></span>${arrow}</button>`
 }
-function measureRow({f,time,value,quality,score},watch=false){
+function measureRow({f,time,value,quality,scope,score},watch=false){
   const title=esc(f.label),followed=watchlist().includes(f.id)
-  const note=score?'Afvigelse '+num(score.score,1)+'/100':quality.ready?'Se kilde':quality.state
+  const note=score?'Serieafvigelse '+num(score.score,1)+'/100':quality.ready?'Se kilde':quality.state
   const when=date(time,quality.period==='intraday')+(quality.period==='intraday'?' DK':'')
   const href=score?'#radar/afvigelser/'+f.id:'#marked/kildestatus/'+f.id
   return `<div class="gc-measure">
     <a class="gc-item" href="${href}"><span><b>${title}</b><span class="gc-figure">${num(value,4)} ${esc(f.unit)} ${line(f.points)}</span>
-    <small>${when} · <em class="${score?.flag?'gc-flag':''}">${note}</em></small></span>${arrow}</a>
+    <small>${scope?esc(scope)+' · ':''}${when} · <em class="${score?.flag?'gc-flag':''}">${note}</em></small></span>${arrow}</a>
     ${watch?`<button type="button" data-gc-watch="${f.id}" aria-pressed="${followed}" aria-label="Favorit · ${title}">${followed?'★':'☆'}</button>`:''}</div>`
 }
 function headline(s){
@@ -121,7 +141,7 @@ function seriesTab({measures,code},status){
   if(!measures.length)return message(!status?'Målingerne er utilgængelige.':'Ingen måleserier for dette område i det aktuelle udtræk.')+'<a class="gc-more" href="#marked/kildestatus">Se alle kilder →</a>'
   const compare=comparisons[code]
   return (compare?`<a class="gc-more" href="#radar/sammenlign/${compare[0]}">${compare[1]} →</a>`:'')+
-    measures.map(row=>measureRow(row,true)).join('')+message('Afvigelsen måler, hvor usædvanlige de seneste fem ændringer er for den enkelte serie. Stjernen gemmer serien i dine favoritter.')
+    measures.map(row=>measureRow(row,true)).join('')+message('Dette er udvalgte landerelaterede serier, ikke en samlet national måling. Prognoser, markedspriser og delområder er adskilt i titlerne. Afvigelsen måler de seneste fem ændringers usædvanlighed for den enkelte serie, ikke for landet. Stjernen gemmer serien i dine favoritter.')
 }
 
 export function mountCountry(root,ctx){

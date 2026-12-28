@@ -39,7 +39,7 @@ test('Missing country data stays empty. Nearby exchanges are separated by great-
   assert.equal(empty.nearest.km,0)
   assert.equal(inspect('Danmark').nearest,null)
 })
-test('No forecast or stale feed becomes a validated anomaly',()=>{
+test('Future-dated points and stale feeds do not become validated anomalies',()=>{
   const stale={...series(13),status:'stale'}
   const future=series(27)
   future.points.push([now+1000,7])
@@ -52,4 +52,19 @@ test('All mapped venues have a country and can be found from local names',()=>{
   const covered=['Danmark','Sverige','Finland','Norge','Storbritannien','Tyskland','Frankrig','Schweiz','USA','Canada','Mexico','Brasilien','Sydafrika','Saudi-Arabien','De Forenede Arabiske Emirater','Indien','Singapore','Kina','Hongkong','Japan','Sydkorea','Australien','New Zealand']
   const result=covered.flatMap(country=>inspect(country).local.map(v=>v.id))
   assert.deepEqual(result.sort(),exchanges.map(v=>v.id).sort())
+})
+
+test('country scope keeps local forecasts, price areas, registered subsets and returns distinct',()=>{
+ const dk=inspect('Danmark',{status:{now,feeds:[23,70,84,85,88,27,55,60].map(id=>series(id))}})
+ const scope=id=>dk.measures.find(m=>m.f.id===id).scope
+ assert.match(scope(84),/København.*prognose.*ikke observeret/)
+ assert.match(scope(85),/reanalyse.*ikke direkte stationsmåling/)
+ assert.match(scope(88),/24-timers prognose.*ikke observeret/)
+ assert.match(scope(23),/Vestdanmark.*leveringspris, DKK/)
+ assert.match(scope(70),/samme prisområde i EUR; ikke en ekstra geografisk måling/)
+ assert.match(scope(55),/ikke alle virksomheder/)
+ assert.match(scope(60),/referenceudtræk/)
+ assert.equal(scope(27),'Valutakurs · DKK pr. USD')
+ assert.match(inspect('USA',{status:{now,feeds:[series(64)]}}).measures[0].scope,/månedsafkast/)
+ assert.match(inspect('Nederlandene',{status:{now,feeds:[series(86)]}}).measures[0].scope,/satellitscener.*ikke nationalt vejr/)
 })

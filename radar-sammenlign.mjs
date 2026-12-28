@@ -19,9 +19,10 @@ const nearestIndex=(rows,t)=>rows.reduce((best,row,i)=>Math.abs(row[0]-t)<Math.a
 const relative=(v,start)=>100*(v/start-1)
 const safe=(t,v,now)=>Number.isSafeInteger(t)&&t>0&&t<=now&&t<=8.64e15&&Number.isFinite(v)
 
-// Match only equal timestamps at the same frequency. Exclude future delivery
-// periods in day-ahead prices and previously cached energy groups with errors.
-function seriesFor(status,energy){
+// Match equal stored time keys, not necessarily equal fixing or release times.
+// Daily/monthly data frequently store dates rather than exact observation times.
+// Exclude future delivery and previously cached energy groups with errors.
+export function seriesFor(status,energy){
   const sources=new Map()
   for(const feed of status?.feeds||[]){
     if(!qualityOf(feed,status).ready)continue
@@ -43,6 +44,13 @@ function seriesFor(status,energy){
       if(!Array.isArray(f?.points))continue
       const points=new Map(f.points.filter(p=>Array.isArray(p)&&safe(p[0],p[1],f.now)))
       if(points.size<3)continue
+      // Do not market a changed cadence as quarter-hourly/hourly just because its
+      // source ID is listed in a group. Three keys only establish two gaps.
+      const times=[...points.keys()].sort((a,b)=>a-b),gaps=times.slice(1).map((t,i)=>t-times[i]).sort((a,b)=>a-b)
+      const median=gaps[Math.floor(gaps.length/2)]
+      if(period==='hour'&&median!==3600000||period==='quarter'&&median!==900000||
+        period==='day'&&(median<86400000||median>2*86400000)||
+        period==='month'&&(median<26*86400000||median>35*86400000))continue
       all.push({id,group,period,points,unit:f.unit,href:f.href,label:f.label,name:labels[id]||f.label.split(' · ')[0]})
     }
   }
@@ -163,7 +171,7 @@ export function mount(root,{status,energy,parts=[],level='explorer'}){
   const detail=level!=='explorer'
   root.innerHTML=`<section class="sc-view">
     <div class="rd-intro"><div><h2>Sammenlign markeder</h2>
-      <p>Vælg en serie. Liste B viser kun serier med samme frekvens og fælles målepunkter.</p></div>
+      <p>Vælg en serie. Liste B viser serier med samme typiske frekvens og fælles registrerede tidsnøgler.</p></div>
       ${detail?'<button class="rd-btn" data-csv>Hent udsnit som CSV</button>':''}</div>
     <div class="rd-block sc-card">
       <div class="sc-pair">${['A','B'].map((key,i)=>`<div class="sc-pick">
@@ -219,12 +227,12 @@ export function mount(root,{status,energy,parts=[],level='explorer'}){
     zoomIn.disabled=visible.length<=3
     chart.setAttribute('aria-valuemax',visible.length)
     draw()
-    const help=percent?'Begge linjer starter ved 0 %. Nederst ser du, hvor meget A har ændret sig i forhold til B.':'Graferne har hver sin skala. De små tal viser ændringen fra udsnittets start.'
+    const help=percent?'Begge linjer starter ved 0 %. Nederst vises forskellen i relative ændringer, ikke et investeringsafkast eller en prisforskel i fælles valuta.':'Graferne har hver sin skala. De små tal viser ændringen fra udsnittets start.'
     const r=correlation(visible,percent),changes=percent?'procentvise ændringer':'ændringer i egne enheder'
     const stats=r==null?'Kræver mindst 10 ændringer og variation i begge serier.':num(r,3)+' for '+(visible.length-1)+' par af '+changes+'.'
-    $('.sc-notes').innerHTML=`<p><b>${visible.length} fælles tidspunkter af ${rows.length}</b> · ${help}</p>
-      ${detail?`<p><b>Korrelation</b> · ${stats} Samvariation forklarer ikke årsagen.</p>`:''}
-      ${level==='quant'?`<p><b>Metode</b> · Kun identiske tidsstempler indgår. Afstanden mellem dem kan variere.
+    $('.sc-notes').innerHTML=`<p><b>${visible.length} fælles tidsnøgler af ${rows.length}</b> · ${help}</p><p><b>Tid:</b> ${pair[0].period==='day'||pair[0].period==='month'?'Samme registrerede dato/periode er ikke nødvendigvis samme klokkeslæt. Fixing, markedslukning og offentliggørelse kan ligge på forskellige tidspunkter.':'Tidsnøgler kan betegne intervalstart eller afsluttet interval; de dokumenterer ikke samtidig offentliggørelse.'} Afstanden mellem fælles nøgler kan variere.</p>
+      ${detail?`<p><b>Korrelation</b> · ${stats} Samvariation forklarer ikke årsagen eller viser samtidige handelsmuligheder.</p>`:''}
+      ${level==='quant'?`<p><b>Metode</b> · Kun identiske registrerede tidsnøgler indgår, uden udfyldning af huller.
         Pearson r beregnes på ${percent?'100 × (xₜ / xₜ₋₁ − 1)':'xₜ − xₜ₋₁'} i begge serier.
         ${percent?'Kurverne viser 100 × (xₜ / x₀ − 1) med ny startværdi ved zoom.':''}</p>`:''}
       <div class="sc-sources">${pair.map((s,i)=>`<a href="${s.href}">${i?'B':'A'} · ${esc(s.label)} ↗</a>`).join('')}</div>`
@@ -278,8 +286,8 @@ export function mount(root,{status,energy,parts=[],level='explorer'}){
   }
   if(detail)$('[data-csv]').onclick=()=>{
     const columns=pair.map(s=>s.name+' ('+s.unit+')')
-    const csv=['UTC,'+columns.map(s=>'"'+s.replaceAll('"','""')+'"').join(','),
-      ...visible.map(([t,a,b])=>[new Date(t).toISOString(),a,b].join(','))].join('\r\n')
+    const csv=['UTC,'+columns.map(s=>'"'+s.replaceAll('"','""')+'"').join(',')+',tidsnoegle_type',
+      ...visible.map(([t,a,b])=>[new Date(t).toISOString(),a,b,pair[0].period==='day'||pair[0].period==='month'?'registreret_dato_ikke_samtidig_kurs':'registreret_interval_ikke_udgivelsestid'].join(','))].join('\r\n')
     download('QuantAtlas-'+pair[0].id+'-'+pair[1].id+'.csv',csv,'text/csv')
   }
   select(true)
