@@ -1,4 +1,6 @@
 import {publishResearch} from './agents/publication.mjs'
+import {publishGlobe} from './globe-history.mjs'
+import {refreshTrade} from '../geo-flows-data.mjs'
 import {appendHistory} from './history.mjs'
 import {appendArena} from './arena.mjs'
 import {refreshMonitor} from './monitor.mjs'
@@ -75,6 +77,8 @@ await appendHistory(results)
 await archiveSnapshot(results)
 await appendArena(results.status)
 await refreshMonitor(results)
+await publishGlobe(results)
+results.world.trade=await refreshTrade(read('world').trade)
 for(const [name,value] of Object.entries(results)) writeFileSync(name+'.json',JSON.stringify(value)+'\n')
 console.log('Market series:',results.status.feeds.length,'with observations:',results.status.feeds.filter(f=>f.points.length).length)
 

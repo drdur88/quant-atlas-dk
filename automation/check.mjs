@@ -215,6 +215,53 @@ try {
         headers:{'Access-Control-Allow-Origin':'*','Access-Control-Expose-Headers':'layer-time-actual',
           'layer-time-actual':route.request().url().includes('2023-08-03')?'2023-08-01':''}
       }))
+      // Exercise the same globe and all seven tools without relying on third-party uptime.
+      const tool=name=>page.locator('#geoTools [data-tool="'+name+'"]').click()
+      await tool('time')
+      await page.locator('#gsReading').waitFor()
+      const currentDay=await page.locator('#gsDate').innerText()
+      await page.locator('#gsBack').click()
+      assert.notEqual(await page.locator('#gsDate').innerText(),currentDay)
+      await page.locator('#gsLayer').selectOption('news')
+      await page.locator('[data-radar]').click()
+      await page.locator('#gsEvidence').waitFor()
+      assert.equal(await page.locator('#gsNewsList button').count(),6)
+      await page.locator('[data-region="1"]').click()
+      await tool('xai')
+      await page.locator('#gsExplanation .gs-number').waitFor()
+      assert.equal(await page.locator('#gsExplanation .gs-feature').count(),3)
+      await tool('flows')
+      await page.locator('[data-gf="group"]').selectOption('33')
+      await page.locator('[data-gf-tab="passages"]').click()
+      await page.locator('[data-gf-sim]').first().click()
+      await page.locator('[data-gf-param="closed"]').press('Home')
+      assert.equal(await page.locator('[data-gf-val="closed"]').innerText(),'0 %')
+      await page.locator('[data-gf="passage"]').selectOption('chokepoint10')
+      await page.locator('[data-gf-reset]').click()
+      assert.equal(await page.locator('[data-gf-val="closed"]').innerText(),'100 %')
+      const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Digitraffic-User'}
+      await page.route('https://meri.digitraffic.fi/api/ais/**',route=>{
+        const json=route.request().url().endsWith('vessels')?[]:{
+          dataUpdatedTime:new Date().toISOString(),
+          features:[{geometry:{type:'Point',coordinates:[24.9,60.1]},properties:{timestampExternal:Date.now(),mmsi:123456789,sog:14,cog:26}}]
+        }
+        return route.fulfill({headers,json})
+      })
+      await page.route('https://avioadsb.org/v1/point/**',route=>route.fulfill({headers,
+        json:{now:Date.now(),ac:[{lat:55.6,lon:12.4,flight:'TEST123',hex:'a12b34',gs:272,track:18,seen_pos:2}]}}))
+      await tool('traffic')
+      await page.locator('[data-track="s123456789"]').click()
+      await page.locator('.gt-mode [data-kind=plane]').click()
+      await page.locator('[data-tr-start]').click()
+      await page.locator('[data-track="pa12b34"]').click()
+      await page.locator('#geoMin').click()
+      assert.equal(await page.locator('#geoContent').isVisible(),false)
+      await page.locator('#geoExit').click()
+      await page.route('https://cdn.jsdelivr.net/npm/maplibre-gl@*/dist/**',route=>route.abort())
+      await tool('terrain')
+      await page.locator('#terrainDialog [data-gt-close]').click()
+      await page.locator('#terrainDialog').waitFor({state:'hidden'})
+      await globe.press('Home')
       await page.locator('#openPlaces').click()
       await page.locator('#placesSearch').fill('Danmark')
       await page.locator('#placesSearch').press('Enter')

@@ -14,6 +14,7 @@ export function earth(canvas,select,countryInfo){
  const projection=geoOrthographic().precision(.5),path=geoPath(projection,ctx)
  const graticule=geoGraticule10()
  let w,h,r,cx,cy,lon=-17,lat=29,zoom=1,land,borders,rows=[],routes=[],targets=[],focusId='',frame=0
+ let overlay=null
  let view='atlas',sphere,loading,visible=true,settle=0,moving=false,lookup=()=>''
  const motion=createMotion(canvas)
  const imagery=createImagery(box,schedule)
@@ -59,7 +60,11 @@ export function earth(canvas,select,countryInfo){
      schedule()
    },
    hover:tools.peek,leave:tools.leave,measuring:()=>tools.measuring,pin:tools.place,reveal:tools.reveal,
-   select,inspect,hit,reset:()=>{focusId='';countryInfo(null)}
+   select(id,clicked){
+     if(!overlay)return select(id,clicked)
+     const point=overlay.points?.find(p=>p.id===id)
+     if(point)overlay.onPick?.(point)
+   },inspect,hit,reset:()=>{focusId='';countryInfo(null)}
  })
  function mode(value){
   view=value;tools.mode(value)
@@ -130,7 +135,18 @@ export function earth(canvas,select,countryInfo){
      stroke(feature,'#052b3bb0',3.3)
      stroke(feature,'#75ffe4',1.65)
    }
-   if(routes.length){
+   if(overlay){
+     for(const line of overlay.routes||[]){
+       if(!Array.isArray(line.path)||line.path.length<2)continue
+       const route={type:'LineString',coordinates:line.path}
+       const width=Math.max(1,Math.min(14,line.width||2))
+       ctx.save();ctx.lineJoin='round';ctx.lineCap='round'
+       if(line.dashed)ctx.setLineDash([6,7])
+       stroke(route,'#031526bd',width+2.5)
+       stroke(route,line.color||'#60f6c9',width)
+       ctx.restore()
+     }
+   }else if(routes.length){
      ctx.save()
      const lines={type:'MultiLineString',coordinates:routes}
      stroke(lines,'#032b47aa',4)
@@ -146,14 +162,16 @@ export function earth(canvas,select,countryInfo){
      ctx.restore()
    }
    const pts=[]
-   for(const a of rows){
+   for(const point of (overlay?overlay.points||[]:rows)){
+    const a=overlay?{...point,name:point.label||point.name,city:point.label||point.name,color:point.color||'#76f2d1'}:point
+    if(!Number.isFinite(a.lon)||!Number.isFinite(a.lat))continue
     const d=Math.sin(a.lat*rad)*Math.sin(lat*rad)+Math.cos(a.lat*rad)*Math.cos(lat*rad)*Math.cos((a.lon-lon)*rad)
     if(d<.015)continue
     const [x,y]=projection([a.lon,a.lat])
     if(x<0||y<0||x>w||y>h)continue
-    const signal=a.rows?{label:a.city+' · '+Math.round(a.value),level:a.value/100}:intel?mapSignal(a,now):{label:a.city,level:0}
-    const order=intel?10-9*signal.level:a.color?10:priority.indexOf(a.id)
-    pts.push({a,x,y,...signal,order:a.id===focusId?-100:order<0?99:order,color:a.color||palette[a.state]})
+    const signal=overlay?{label:a.label||a.name||'',level:0}:a.rows?{label:a.city+' · '+Math.round(a.value),level:a.value/100}:intel?mapSignal(a,now):{label:a.city,level:0}
+    const order=overlay?(a.selected||a.id===tools.hovered?-120:1):intel?10-9*signal.level:a.color?10:priority.indexOf(a.id)
+    pts.push({a,x,y,...signal,order:overlay?order:a.id===focusId?-100:order<0?99:order,color:a.color||palette[a.state]})
    }
    pts.sort((a,b)=>a.order-b.order)
    targets=[]
@@ -162,6 +180,7 @@ export function earth(canvas,select,countryInfo){
    const blocked=rails&&!box.classList.contains('tools-folded')?(full?94:68):0
    ctx.font='550 '+(compact?12:13)+'px Inter, sans-serif';ctx.textBaseline='middle'
    for(const p of pts){
+     if(!p.label||((p.a.kind==='plane'||p.a.kind==='ship')&&!p.a.selected&&p.a.id!==tools.hovered))continue
      if((p.order===99&&zoom<1.6&&!tools.pins.length)||used.length>=(compact?5:9)||used.some(u=>Math.hypot(p.x-u.x,p.y-u.y)<(compact?26:17)))continue
      const tw=ctx.measureText(p.label).width+16,th=24
      const side=p.x<cx?-1:1
@@ -179,6 +198,28 @@ export function earth(canvas,select,countryInfo){
    }
    for(const p of [...pts].reverse()){
      const {x,y,a,color}=p
+     if(overlay){
+       const size=Math.max(2,Math.min(16,a.size||5))
+       ctx.save()
+       if(a.selected||a.id===tools.hovered){
+         dot(x,y,size+8,'#122535ac')
+         ctx.beginPath();ctx.arc(x,y,size+7,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.stroke()
+       }
+       if((a.kind==='plane'||a.kind==='ship')&&Number.isFinite(a.heading)){
+         ctx.translate(x,y)
+         if(Number.isFinite(a.heading))ctx.rotate(a.heading*rad)
+         ctx.scale(size/10,size/10)
+         ctx.beginPath()
+         const icon=a.kind==='plane'?[[0,-12],[2,-9],[2,-3],[11,3],[11,5],[2,3],[1.5,8],[5,11],[5,12],[0,11],[-5,12],[-5,11],[-1.5,8],[-2,3],[-11,5],[-11,3],[-2,-3],[-2,-9]]:[[0,-11],[5,-4],[5,9],[-5,9],[-5,-4]]
+         for(const pt of icon)ctx.lineTo(...pt)
+         ctx.closePath();ctx.lineJoin='round';ctx.lineWidth=2;ctx.strokeStyle='#032033';ctx.stroke();ctx.fillStyle=color;ctx.fill()
+       }else{
+         dot(x,y,size+4,color+'35')
+         dot(x,y,size+1.5,'#06182c');dot(x,y,size,color)
+       }
+       ctx.restore()
+       continue
+     }
      if(intel){
       const size=7+13*p.level
       dot(x,y,size,color+'22')
@@ -202,6 +243,7 @@ export function earth(canvas,select,countryInfo){
      ctx.restore()
    }
    targets=[...used,...pts]
+   if(overlay){motion.stop();return}
    motion.update({points:pts,labels:used,routes,projection,lon,lat,r,cx,cy,w,h,focusId:tools.hovered||focusId,enabled:visible})
  }
  function hit({x,y},touch=false){
@@ -252,6 +294,7 @@ export function earth(canvas,select,countryInfo){
  }).catch(()=>{canvas.setAttribute('aria-label','Kortet kunne ikke hentes. Se punkterne i listen.')})
  return {
    mode,inspect,
+   plot(value){overlay=value;targets=[];schedule()},
    get view(){return nav.view},
    fly({lon,lat,zoom}){focusId='';nav.moveTo(lon,lat,zoom)},
    outline(name){selected=name;schedule()},

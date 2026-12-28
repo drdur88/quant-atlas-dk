@@ -3,12 +3,12 @@
 <head>
 <meta name="atlas-snapshot" content="1796992837043">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jordkloden · QuantAtlas</title>
-<meta name="description" content="Følg markeder og energi på verdenskortet, undersøg målinger, test strategier og find datakilder, forskning og investorprofiler.">
+<title>Jordkloden · QuantAtlas 3.0</title>
+<meta name="description" content="Undersøg global handel, skibe, fly og nyhedsmønstre på jordkloden. Afspil historiske målinger, simulér omveje og se, hvordan modellerne forklarer udsving.">
 <link rel="icon" href="brand.svg"><link rel="preload" href="Inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=30"><script defer src="data.js"></script><script defer src="app.js?v=31"></script><script defer src="market.js?v=28"></script><link rel="stylesheet" href="market.css?v=30">
+<link rel="stylesheet" href="style.css?v=30"><script defer src="data.js"></script><script defer src="app.js?v=300"></script><script defer src="market.js?v=28"></script><link rel="stylesheet" href="market.css?v=30">
 <link rel="stylesheet" href="lab.css?v=30"><link rel="stylesheet" href="research.css?v=30"><script type="module" src="lab.mjs?v=30"></script>
-<link rel="stylesheet" href="world.css?v=30"><script type="module" src="world.mjs?v=31"></script>
+<link rel="stylesheet" href="world.css?v=30"><script type="module" src="world.mjs?v=300"></script>
 <link rel="stylesheet" href="workspace.css?v=30"><script defer src="workspace.js?v=30"></script>
 <script type="module" src="learning.mjs?v=2"></script>
 <link rel="stylesheet" href="knowledge.css?v=30">
@@ -40,6 +40,10 @@
 <link rel="stylesheet" href="globe-country.css">
 <link rel="stylesheet" href="globe-places.css">
 <link rel="stylesheet" href="earth-view.css?v=31">
+<link rel="stylesheet" href="geo-studio.css?v=300">
+<link rel="stylesheet" href="geo-flows.css?v=300">
+<link rel="stylesheet" href="geo-terrain.css?v=300">
+<link rel="stylesheet" href="geo-traffic.css?v=300">
 </head>
 <body>
 <a class="skip-main" href="#content">Gå til indhold</a>
@@ -98,7 +102,10 @@
 </div><div class="geo-options">
 <button type="button" id="togglePlaces" aria-expanded="false" aria-controls="geoList"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg><span>Vis liste</span></button>
 <button id="modeHelp" aria-label="Om globusvisningerne">?</button></div></div>
+<nav id="geoTools" aria-label="Værktøjer på jordkloden"></nav>
+<div id="geoField">
 <div class="globe-view" id="globeBox">
+<div id="geoBadge" hidden></div>
 <canvas id="starField" aria-hidden="true"></canvas>
 <canvas id="earth" tabindex="0" aria-label="Vælg et land med et tryk eller med L i midten. Drej med piletasterne eller ved at trække. Zoom med plus og minus, hjul eller to fingre. Hold på kortet for at sætte en nål, eller brug P for midten. Mellemrum starter og stopper rotation. Home nulstiller. Punkterne findes også i listen."></canvas>
 <button id="openArchiveFull" type="button" aria-haspopup="dialog">Satellitarkiv</button>
@@ -123,6 +130,10 @@
 <div id="globeCoords" aria-hidden="true"></div>
 <div id="earthTip">Tryk på et land for at udforske det</div>
 <div class="earth-key"><span class="opened">Åben</span><span class="paused">Pause</span><span>Lukket</span></div>
+</div>
+<aside id="geoStation" aria-labelledby="geoToolTitle" hidden>
+<div class="gs-head"><h2 id="geoToolTitle"></h2><button id="geoMin" title="Fold panel sammen" aria-label="Fold panel sammen" aria-expanded="true" aria-controls="geoContent">−</button><button id="geoExit" title="Luk værktøj" aria-label="Luk værktøj">×</button></div>
+<div id="geoContent"></div></aside>
 </div>
 <div id="globeDock">
 <button hidden id="dockToggle" aria-expanded="true" aria-controls="pinPanel sunPanel">Skjul panel</button>

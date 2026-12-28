@@ -23,7 +23,7 @@ for(const name of ['archive','energy','filings','monitor','papers','status','wor
 }
 for(const dir of ['history','arena']){
   for(const name of readdirSync(join(root,dir))){
-    if(/^(?:index|research|maintenance|\d{4}-\d\d)\.json$/.test(name))snapshots[dir+'/'+name]=read(dir+'/'+name)
+    if(/^(?:index|research|maintenance|globe|\d{4}-\d\d)\.json$/.test(name))snapshots[dir+'/'+name]=read(dir+'/'+name)
   }
 }
 

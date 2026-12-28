@@ -186,6 +186,9 @@ export function layers(){
   }
   if(['passages','ports','oil','gas','euGas'].includes(k))
     html+='<div class="detailbuttons"><a class="primary" href="#radar/netvaerk/'+encodeURIComponent(id)+'">Simulér et scenarie →</a></div>'
+  if(a.rows)html+='<button class="outlined" data-open-tool="xai" data-series="'+a.rows[0].id+'">Forklar den højeste score på globussen</button>'
+  if(a.stories)html+='<button class="outlined" data-open-tool="radar" data-series="'+esc(a.id)+'">Undersøg afvigelser i omtalen</button>'
+  if(k==='passages'&&['chokepoint1','chokepoint2','chokepoint4','chokepoint10'].includes(id))html+='<button class="outlined" data-open-tool="scenario" data-series="'+esc(id)+'">Vis omvejen på globussen</button>'
   show(html)
   placeTools(a,({passages:"passage",ports:"port",banks:"bank",news:"region"})[k]||"area")
  }

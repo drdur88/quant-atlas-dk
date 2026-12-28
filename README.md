@@ -2,6 +2,28 @@
 
 Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, læringsspor, investorprofiler og datakatalog. Den statiske side bruger publicerede dataudtræk. Der kræves ingen API-nøgler til at åbne den lokalt.
 
+## QuantAtlas 3.0
+
+De syv værktøjer over jordkloden åbner i samme udsnit som kortet eller flytter kameraet til deres område. Tryk på et punkt for at vælge det, og brug **×** for at vende tilbage til de almindelige kortlag.
+
+| Værktøj | Hvad kan du undersøge? | Datagrundlag og grænser |
+| --- | --- | --- |
+| [Tidsmaskine](https://drdur88.github.io/quant-atlas-dk/?tool=time#marked) | Afspil børstider, skibspassager, havneimport, tre energigrupper, centralbanker, afvigelser og omtale. | Ét udtræk pr. UTC-dag. Den viste dato på selve målingen kan være ældre. Børsuret beregnes ud fra den planlagte handelstid. Satellitbilleder har deres eget datovalg. |
+| [Trafik](https://drdur88.github.io/quant-atlas-dk/?tool=traffic#marked) | Vælg et skib eller start flytrafik omkring et punkt. Slå skøn fra for at se de seneste målte positioner. | [Fintraffic AIS](https://www.digitraffic.fi/en/marine-traffic/) i det nordlige Østersøområde. [AvioADSB](https://avioadsb.org/docs/api) i en radius på 100 sømil, underlagt modtagerdækning. |
+| [Georadar](https://drdur88.github.io/quant-atlas-dk/?tool=radar#marked) | Se om en af seks regioner har usædvanlig omtale af konflikter og sanktioner. | Andelen af overskrifter og antal medier sammenlignes med historiske udtræk. Nyhedsmængde siger i sig selv intet om alvor eller sandsynlighed. |
+| [Handel](https://drdur88.github.io/quant-atlas-dk/?tool=flows#marked) | Sammenlign dansk import og eksport efter land, måned og varegruppe. Se også havne og skibspassager. | [Danmarks Statistik SITC2R4](https://www.statistikbanken.dk/SITC2R4) efter grænsepassageprincippet i løbende kroner. De geografiske buer angiver handelspartnere. Havne og passager kommer fra IMF PortWatch. |
+| [Scenarier](https://drdur88.github.io/quant-atlas-dk/?tool=scenario#marked) | Vælg Suez, Bab el-Mandeb, Panama eller Øresund. Justér blokering, varighed, omdirigering og fart. | Skematiske ruter og de seneste syv dages observerede passagetal i udtrækket. Resultater er følsomhedsberegninger under de valgte antagelser. |
+| [Forklar AI](https://drdur88.github.io/quant-atlas-dk/?tool=xai#marked) | Se Shapley-bidragene til seriens score, et alternativt sidste datapunkt hvor muligt, modelvægte og datakilde. | Modellen kører lokalt. Forklaringen vedrører den beregnede score. Flere serier kan være knyttet til samme udgiver eller sted. |
+| [3D-terræn](https://drdur88.github.io/quant-atlas-dk/?tool=terrain#marked) | Flyv fra Mont Blanc til København. Drej, vip, zoom og vend tilbage til jordkloden på det valgte sted. | MapLibre GL med [EOxCloudless 2016](https://cloudless.eox.at/), [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) og [OpenFreeMap](https://openfreemap.org/). Bygninger er forenklede OSM-modeller med varierende dækning og delvist anslåede højder. Kræver internet og WebGL 2. |
+
+**Drift og datakilder**
+
+- Ingen nye API-nøgler eller abonnementer. Den eksisterende GitHub Actions-kørsel vedligeholder kortarkivet og kontrollerer Statistikbanken dagligt. Et senest godkendt handelsudtræk følger med ved kildefejl. Kort og trafik hentes kun ved brug og kan blive begrænset af udbyderne.
+- Skibe opdateres cirka én gang i minuttet. Fly startes særskilt og stopper automatisk efter ti kald i en session. Bevægelse fremskrives højst 180 sekunder for skibe og 45 sekunder for fly ved senest målte kurs og fart. Der gemmes ingen trafiklog i GitHub.
+- Skibsdata fra Fintraffic / Digitraffic, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Data: [AvioADSB](https://avioadsb.org/) ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)). Begge datasæt filtreres og kan fremskrives på kortet. Den gratis flytjeneste er til personlige projekter, undervisning og forskning, højst 100 anonyme kald pr. netværk pr. UTC-døgn. [Vilkår for flydata](https://avioadsb.org/terms).
+- `history/globe.json` bevarer de seneste 180 udtræksdage. De første data er rekonstrueret fra offentlige Git-versioner af `world.json` fra 11. december 2026 og de tilsvarende arkiverede måleserier. Dagens sidste udtræk erstatter det tidligere udtræk fra samme UTC-dag. Historiske afvigelser beregnes med 3.0-modellen på de dengang registrerede tal.
+- Georadar bruger et 24-timers udsnit af højst 130 overskrifter. Et nøgleordsfilter finder konfliktomtale. 80 % af den robuste afvigelsesscore stammer fra andelen af alle overskrifter, 20 % fra antallet af medier. En markering kræver mindst syv tidligere brugbare dage, tre omtaler, to medier og en score på mindst 2,5. Kildernes udvalg og overlappende tidsvinduer påvirker indikatoren. Grænser og minimumsskala står i værktøjet.
+
 ## Start på jordkloden
 
 Åbn [QuantAtlas](https://drdur88.github.io/quant-atlas-dk/#marked) og tryk på et land for at se tilknyttede børser, målinger og nyheder. Hvis landet ikke er dækket, angiver panelet, hvilke oplysninger der mangler. Du kan vende tilbage til jordkloden fra alle sektioner med logoet eller globusikonet.
@@ -100,7 +122,7 @@ Prøv **Skibsruter** i stor visning. Søg efter Øresund, vælg **Fastgør på g
 
 ## Forhåndsvisning uden installation af pakker
 
-Kør `node automation/preview.mjs` fra projektmappen, og åbn `automation/preview/index.html` i en moderne browser. Behold `investorer.html` i samme mappe. Filerne indeholder projektets gemte udtræk og interaktive visninger. Livekurser og Google Maps 3D er slået fra. Personlige data i en lokal forhåndsvisning deles ikke automatisk med den udgivne side.
+Kør `node automation/preview.mjs` fra projektmappen, og åbn `automation/preview/index.html` i en moderne browser. Behold `investorer.html` i samme mappe. Filerne indeholder projektets gemte udtræk og interaktive visninger. Livekurser og Google Maps 3D er slået fra. Trafik, 3D-terræn og satellitarkiv kræver onlineudgaven. Personlige data i en lokal forhåndsvisning deles ikke automatisk med den udgivne side.
 
 ## Lokal kørsel
 

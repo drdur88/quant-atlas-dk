@@ -1,0 +1,75 @@
+#terrainDialog{
+ --gt-line:#567084a3;--gt-chip:#0a1e2ff0;--gt-mint:#79f1d0;
+ width:100vw;height:100dvh;max-height:100dvh;max-width:none;margin:0;
+ background:#122f47;color:#f5fbff;border:0;border-radius:0;padding:0;overflow:hidden;
+ font:500 .9rem/1.35 Inter,Arial,sans-serif;color-scheme:dark;
+}
+#terrainDialog #gtMap{position:absolute;inset:0}
+#terrainDialog :is(.gt-head,.gt-bottom,.gt-tools,.gt-status){position:absolute;z-index:2}
+#terrainDialog :is(.gt-head,.gt-settings,.gt-tools,.gt-status,.gt-credit details>div){
+ background:var(--gt-chip);border:1px solid var(--gt-line);border-radius:14px;box-shadow:0 6px 24px #020e1a3b;backdrop-filter:blur(14px)
+}
+#terrainDialog .gt-head{inset:max(12px,env(safe-area-inset-top)) 14px auto;display:flex;align-items:center;gap:14px;padding:6px 8px 6px 16px;width:max-content;max-width:calc(100% - 28px);margin:auto}
+#terrainDialog .gt-head strong{font-size:.98rem;white-space:nowrap;letter-spacing:-.03em}
+#terrainDialog select,#terrainDialog button,#terrainDialog summary{min-height:42px;border-radius:9px;font:inherit;color:inherit;cursor:pointer}
+#terrainDialog select{background:#163448;border:1px solid var(--gt-line);padding:0 8px;min-width:0}
+#terrainDialog button{min-width:42px;font-size:1.55rem;font-weight:400}
+#terrainDialog button:hover,#terrainDialog summary:hover{color:var(--gt-mint);background:#ffffff12}
+#terrainDialog .gt-tools{top:43%;transform:translateY(-50%);right:max(12px,env(safe-area-inset-right));display:grid;padding:3px}
+#terrainDialog .gt-status{left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 68px);transform:translateX(-50%);width:max-content;max-width:85%;color:#e7f2fe;font-size:.81rem;padding:8px 12px;text-align:center;z-index:3}
+#terrainDialog .gt-status button{font-size:inherit;color:var(--gt-mint);text-decoration:underline}
+#terrainDialog .gt-bottom{inset:auto 0 0;pointer-events:none}
+#terrainDialog .gt-bottom>*{pointer-events:auto}
+#terrainDialog .gt-settings{display:flex;gap:16px;align-items:center;margin:0 auto 12px;width:max-content;max-width:calc(100% - 24px);padding:10px 14px}
+#terrainDialog .gt-settings,#terrainDialog .gt-credit{font-size:.78rem}
+#terrainDialog .gt-settings button{font-size:inherit;padding:0 12px;border:1px solid var(--gt-line)}
+#terrainDialog .gt-settings button[aria-pressed=true]{background:#123e40;color:var(--gt-mint);border-color:#268978}
+#terrainDialog .gt-dials{display:flex;gap:18px}
+#terrainDialog .gt-stats{color:#d2e7f8;font-variant-numeric:tabular-nums;min-width:235px;text-align:center}
+#terrainDialog .gt-dials label{display:grid;grid-template-columns:1fr auto;gap:0 8px;width:144px}
+#terrainDialog output{color:var(--gt-mint);font-variant-numeric:tabular-nums}
+#terrainDialog input{grid-column:span 2;width:100%;margin:0;height:26px;accent-color:var(--gt-mint);cursor:pointer}
+#terrainDialog .gt-credit{display:flex;justify-content:center;align-items:center;gap:20px;background:#071a2be8;color:#dcecf9;padding:0 16px env(safe-area-inset-bottom);font-size:.69rem}
+#terrainDialog summary{display:flex;align-items:center;color:var(--gt-mint);white-space:nowrap;padding:0 6px;font-size:.76rem}
+#terrainDialog .gt-credit details>div{position:absolute;bottom:calc(48px + env(safe-area-inset-bottom));right:8px;max-height:calc(100dvh - 154px);width:min(96vw,420px);overflow:auto;font-size:.85rem;line-height:1.55;padding:18px;overscroll-behavior:contain}
+#terrainDialog .gt-credit p{margin:12px 0}
+#terrainDialog .gt-credit small{display:block;color:#a6bfd3}
+#terrainDialog .gt-credit a{text-decoration:underline;color:var(--gt-mint)}
+@media(max-width:780px){
+ #terrainDialog .gt-head{gap:7px;inset-inline:8px;padding:4px 5px 4px 10px;max-width:calc(100% - 16px)}
+ #terrainDialog .gt-head strong{font-size:.84rem}
+ #terrainDialog select{font-size:.82rem;padding:0 3px}
+ #terrainDialog .gt-settings{display:grid;grid-template-columns:1fr auto;padding:7px 10px;gap:4px 6px;margin-bottom:8px}
+ #terrainDialog .gt-stats{font-size:.72rem;min-width:0;grid-column:span 2}
+ #terrainDialog .gt-dials{gap:10px}
+ #terrainDialog .gt-dials label{width:clamp(74px,26vw,135px);font-size:.72rem;gap:0 3px}
+ #terrainDialog .gt-settings button{padding:0 8px;font-size:.74rem}
+ #terrainDialog .gt-credit{font-size:.62rem;gap:5px;padding-inline:8px}
+}
+@media(max-width:355px){
+ #terrainDialog .gt-head strong{display:none}
+ #terrainDialog .gt-dials label{font-size:.65rem}
+}
+@media(max-height:500px){
+ #terrainDialog .gt-head{top:5px;left:8px;right:auto}
+ #terrainDialog .gt-head strong,#terrainDialog .gt-stats{display:none}
+ #terrainDialog .gt-status{top:62px}
+ #terrainDialog .gt-settings{padding-block:3px;margin-bottom:4px}
+ #terrainDialog .gt-credit{position:absolute;bottom:0;left:8px;width:132px;border-radius:12px 12px 0 0}
+ #terrainDialog .gt-credit span{display:none}
+ #terrainDialog .gt-credit details>div{right:auto;left:0;max-height:calc(100dvh - 100px)}
+ #terrainDialog .gt-tools{top:38%}
+}
+#terrainDialog .gt-stats small{color:var(--gt-mint);font-size:inherit}
+@media(min-width:781px){#terrainDialog .gt-stats{max-width:245px}}
+@media(min-width:1080px){#terrainDialog .gt-stats{max-width:none;min-width:315px}}
+@media(max-height:500px) and (max-width:656px){
+ #terrainDialog .gt-credit{width:85px}
+ #terrainDialog .gt-credit summary{white-space:normal;text-align:center}
+ #terrainDialog .gt-settings{margin-inline:auto 8px}
+}
+#terrainDialog [data-gt-locate]{font-size:.82rem;padding:0 10px;background:#123e40;color:var(--gt-mint);white-space:nowrap}
+@media(max-width:480px){
+ #terrainDialog .gt-head strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);display:block}
+ #terrainDialog [data-gt-locate]{font-size:.74rem;padding:0 6px}
+}

@@ -1,0 +1,97 @@
+/* Each tool uses the same camera. Keep the centre of the globe unobstructed. */
+#geoTools{display:flex;align-items:center;justify-content:safe center;gap:clamp(2px,1vw,18px);overflow-x:auto;max-width:100%;margin:5px 0 0;padding:0 12px;scrollbar-width:thin;scrollbar-color:#34546a transparent;overscroll-behavior-x:contain;border-bottom:1px solid #27425794}
+#geoTools button{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:7px;min-height:44px;padding:0 9px;border-radius:0;color:#bed3e5;font-size:.84rem;font-weight:550;white-space:nowrap;position:relative}
+#geoTools button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#geoTools button:is(:hover,[aria-pressed=true]){color:#7df6d6;background:#17404a65;border-radius:7px 7px 0 0}
+#geoTools button[aria-pressed=true]::after{content:'';position:absolute;inset:auto 0 0;height:2px;background:#67f0cd}
+#geoTools button[data-tool=terrain]{color:#8edbff}
+#geoField{position:relative;min-width:0;scroll-margin-top:calc(var(--bar) + 3px)}
+#geoField.gs-active :is(.earth-key,#earthTip,#mapLayers){display:none}
+#geoBadge{position:absolute;left:var(--gutter);bottom:9px;max-width:calc(100% - var(--gutter)*2);font-size:.77rem;line-height:1.45;pointer-events:none;color:#b9ffef;background:#051727ea;border:1px solid #315065;padding:6px 11px;border-radius:8px;z-index:2}
+#geoStation{--gs-edge:#2a465d;--gs-mint:#73f4d0;color-scheme:dark;display:flex;flex-direction:column;min-width:0;max-width:100%;background:#0b1c2cf7;border:1px solid var(--gs-edge);border-radius:16px;box-shadow:0 14px 40px #010a1840;color:#e8f4ff;font-size:.885rem;line-height:1.5;overflow:hidden;overflow-wrap:anywhere;align-self:start}
+.gs-head{display:flex;align-items:center;gap:4px;padding:7px 9px 7px 15px;border-bottom:1px solid var(--gs-edge)}
+.gs-head h2{flex:1;font-size:1.05rem;font-weight:620;letter-spacing:-.02em;color:#e6f4ff;margin:0}
+.gs-head button{width:38px;min-height:38px;font-size:1.3rem;color:#c0d7e8;border-radius:9px}
+.gs-head button:hover{background:#193851}
+#geoContent{padding:14px;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#395976 transparent;overscroll-behavior:contain}
+#geoStation.gs-folded #geoContent{display:none}
+#geoStation.gs-folded .gs-head{border:none}
+#geoStation :focus-visible,#geoTools :focus-visible{outline:2px solid #7efddd;outline-offset:-2px}
+#geoStation select{max-width:100%;min-width:0}
+#geoStation :is(.gs-action,.gs-control){width:100%;background:#132f43;border:1px solid #31536a;min-height:42px;padding:8px 10px;color:#edfbff;border-radius:9px;font-size:.86rem}
+#geoStation .gs-action{color:var(--gs-mint);font-weight:550}
+#geoStation .gs-action:hover{background:#1b4450}
+#geoStation .gs-stack{display:grid;grid-template-columns:100%;gap:12px}
+#geoStation .gs-stack :is(h3,p){margin:0}
+#geoStation .gs-stack h3{font-size:1rem;font-weight:570;letter-spacing:-.01em;color:#e9f8ff}
+#geoStation .gs-stack small,.gs-note{font-size:.79rem;line-height:1.52;color:#a6c1d5}
+#geoStation .gs-stack small{display:block}
+#geoStation .gs-stack a{color:#88e8ff;text-decoration:underline;text-underline-offset:3px}
+#geoStation .gs-stack label{display:grid;gap:6px;color:#c8dfef;font-size:.8rem}
+.gs-buttons{display:flex;gap:7px;align-items:center;justify-content:space-between}
+.gs-buttons button:disabled{opacity:.45}
+.gs-buttons .gs-action:not(:nth-child(2)){max-width:52px}
+.gs-stack input[type=range]{width:100%;max-width:100%;margin:0;accent-color:#79f8d7;min-height:30px}
+#geoStation .gs-panel{background:#112a3e;border:1px solid #264861;padding:12px;border-radius:11px;display:grid;gap:8px;grid-template-columns:100%}
+.gs-title{font-size:1.15rem;letter-spacing:-.025em;font-weight:550;font-variant-numeric:tabular-nums;color:#f6fbff}
+.gs-number{font-size:1.45rem;font-weight:550;line-height:1.25;color:var(--gs-mint);letter-spacing:-.02em}
+.gs-list{display:grid;gap:4px;grid-template-columns:100%}
+#geoStation .gs-list button,.gs-row{display:flex;gap:7px;justify-content:space-between;align-items:center;text-align:left;min-height:42px;color:#cfe4f1;font-size:.84rem;padding:5px 8px;line-height:1.4;border-radius:7px}
+.gs-list b,.gs-row b{font-weight:550;white-space:nowrap;font-variant-numeric:tabular-nums}
+#geoStation .gs-list button:is(:hover,[aria-pressed=true]){background:#19394a;color:#a7ffeb}
+.gs-stack summary{cursor:pointer;min-height:36px;color:#b5efff}
+.gs-stack details p{font-size:.8rem;line-height:1.6;color:#bed1e3}
+.gs-warn{color:#ffb48e}
+.gs-bars{display:flex;align-items:end;gap:3px;min-height:48px;height:53px;padding:3px 0;border-bottom:1px solid #47627b}
+.gs-bars i{display:block;flex:1;background:#5a9bb5;border-radius:2px 2px 0 0}
+.gs-bars i:last-child{background:#7df8d3}
+.gs-feature{font-size:.82rem;display:grid;grid-template-columns:1fr auto;align-items:center;color:#dbedfa}
+.gs-feature>i{background:linear-gradient(to right,#203e54 49.5%,#8caec6 49.5%,#8caec6 50.5%,#203e54 50.5%);height:7px;position:relative;display:block;grid-column:span 2;margin-top:5px;border-radius:3px}
+.gs-feature>i>em{position:absolute;height:7px;border-radius:3px;background:#7af4d3}
+.gs-feature>i>em.down{background:#ffb48e}
+@media(min-width:900px){
+ #geoField.gs-active:not(:has(.gs-folded)){display:grid;grid-template-columns:minmax(0,1fr) 360px;padding-right:14px}
+ #geoStation{position:absolute;right:14px;top:10px;bottom:6px;width:360px}
+ #geoStation:not(.gs-folded){height:calc(100% - 16px);margin-block:0;align-self:stretch}
+ #geoStation.gs-folded{top:auto;bottom:9px;right:6px;width:235px}
+}
+@media(min-width:551px){
+ .globe-home #worldBoard #geoField #globeBox:not(.enlarged){height:clamp(430px,calc(100svh - var(--bar) - var(--dock) - 203px),1200px)}
+}
+@media(max-width:899px){
+ #geoStation{margin:6px auto;width:calc(100% - 24px);max-width:575px}
+ #geoContent{max-height:min(65svh,620px);overscroll-behavior:auto}
+ #geoTools{gap:4px}
+ #geoTools button{font-size:.81rem;padding:0 9px}
+}
+@media(max-width:550px){
+ #geoBadge{left:12px;bottom:59px;font-size:.71rem}
+ .tools-folded #geoBadge{bottom:2px}
+ #geoTools{justify-content:flex-start;padding-right:28px;mask-image:linear-gradient(90deg,black 94%,transparent);scrollbar-width:none}
+ #geoTools button{font-size:.79rem;padding:0 7px;gap:5px}
+ #geoTools button svg{width:16px}
+}
+@media(max-width:899px) and (min-height:640px){
+ #geoField.gs-active:not(:has(.gs-folded)){--plot-height:clamp(265px,40svh,440px);scroll-margin-top:36px}
+ .globe-home #worldBoard #geoField.gs-active:not(:has(.gs-folded)) #globeBox:not(.enlarged){height:var(--plot-height)}
+ #geoField.gs-active:not(:has(.gs-folded)) #geoContent{max-height:calc(100svh - var(--bar) - var(--dock) - var(--plot-height) - 125px)}
+ #geoField.gs-active:not(:has(.gs-folded)) #globeBox:not(.enlarged) #globeActions{display:none}
+}
+@media(min-width:551px) and (max-width:899px) and (min-height:640px){
+ #geoField.gs-active:not(:has(.gs-folded)) #globeBox:not(.enlarged) .globeZoom{display:none}
+}
+@media(max-width:550px) and (min-height:640px){
+ .globe-home #geoField.gs-active:not(:has(.gs-folded)) #globeBox:not(.enlarged) #earth{height:calc(100% - 48px)}
+ #geoField.gs-active:not(:has(.gs-folded)) #globeBox:not(.enlarged) #geoBadge{bottom:1px;padding:3px 7px;font-size:.67rem}
+}
+#geoField.gs-active:has(.gs-folded) #globeCoords{display:none}
+#geoField.gs-active~#earthSource #earthStatus{visibility:hidden}
+.globe-home #worldTop #worldSpace:has(.gs-active) #layers a[aria-current]{background:#10263a;color:#c5d6e5;border:1px solid #335065}
+#geoTools .gs-short{display:none}
+@media(max-width:735px){
+ #geoTools{width:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;mask-image:none;padding:0 4px;overflow:visible}
+ #geoTools button{display:flex;flex-direction:column;gap:3px;padding:4px 0 5px;font-size:clamp(.6rem,2.77vw,.76rem);letter-spacing:-.02em;min-height:47px;min-width:0}
+ #geoTools button svg{height:19px;width:19px}
+ #geoTools button span{display:none}
+ #geoTools button .gs-short{display:inline}
+}

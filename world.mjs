@@ -1,10 +1,11 @@
+import {setupStudio} from './geo-studio.mjs?v=300'
 import {mountPlaces} from './globe-places.mjs'
 import {mountCountry} from './globe-country.mjs'
 import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=31'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=31'
+import {earth} from './earth.mjs?v=300'
 import {showSourceStatus} from './source-status.mjs?v=3'
-import {layers,layerPoints,risks} from './layers.mjs?v=31'
+import {layers,layerPoints,risks} from './layers.mjs?v=300'
 const atlas=layers()
 const $=s=>document.querySelector(s)
 const dk='Europe/Copenhagen',minute=60000
@@ -26,7 +27,7 @@ const globe=$('#globeBox')
 $('.earth-controls').insertAdjacentHTML('afterbegin','<button id="pointSearch" aria-label="Søg på globussen" title="Søg på globussen" aria-expanded="false" aria-controls="mapSearch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>')
 const normalize=s=>s.toLocaleLowerCase('da').normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ø','o').replaceAll('æ','ae')
 const list=$('#geoList'),listToggle=$('#togglePlaces')
-let disposeCountry,visit
+let disposeCountry,visit,studio
 const countryPanel=$('#globeCountry')
 function closeCountry(){
  disposeCountry?.()
@@ -36,7 +37,7 @@ function closeCountry(){
  map?.outline('')
 }
 function showList(open){
- if(open)closeCountry()
+ if(open){studio?.close();closeCountry()}
  list.hidden=!open
  listToggle.setAttribute('aria-expanded',String(open))
  listToggle.querySelector('span').textContent=open?'Skjul liste':atlas.enabled()?'Vis liste':'Børsur'
@@ -44,6 +45,7 @@ function showList(open){
 function countryInfo(place){
  closeCountry()
  if(!place)return
+ studio?.close()
  showList(false)
  map.outline(place.country)
  countryPanel.hidden=false
@@ -73,7 +75,7 @@ window.loadMapIndex=async()=>{if(!data)await read().catch(()=>{});return window.
 window.focusMapPoint=async id=>{
  const hit=window.mapPoints().find(p=>p.id===id)||(!data&&(await window.loadMapIndex()).find(p=>p.id===id))
  if(!hit)return false
- closeCountry()
+ studio?.close();closeCountry()
  if(location.hash!==hit.hash){
   await new Promise(done=>{window.addEventListener('hashchange',done,{once:true});location.hash=hit.hash})
  }
@@ -263,7 +265,7 @@ async function reload(manual=false){
 }
 $('#worldRefresh').onclick=()=>{reload(true);window.refreshPulse?.()}
 window.switchWorld=(on,section)=>{
- closeCountry();showList(false);active=on
+ studio?.close();closeCountry();showList(false);active=on
  atlas.stop();if(!active){map?.close();return}
  pageKey=['nyheder','raavarer','signaler','kildestatus'].includes(section)?section:'overblik'
  for(const b of document.querySelectorAll('[data-world]')){
@@ -285,6 +287,7 @@ window.switchWorld=(on,section)=>{
       if(atlas.enabled())atlas.open(id)
       else showVenue(id,g)
     },countryInfo)
+    studio=setupStudio(map,{load:async()=>{if(!data)await read();return data},prepare:()=>{closeCountry();showList(false);atlas.stop()}})
     setupModes(map,()=>{atlas.stop();atlas.render(data);clockBoard();highlights(data,risks);hint()})
    }
    map.resume()
@@ -294,6 +297,7 @@ window.switchWorld=(on,section)=>{
    clockBoard()
    if(!visit)visit=mountPlaces(map)
    visit?.()
+   studio.start()
  }else map?.close()
  if(!signals&&!sources){
    paint()

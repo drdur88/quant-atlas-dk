@@ -243,7 +243,7 @@ function route(){
  if(page==='energi'){document.title='QuantAtlas · Energimarkeder';window.scrollTo(0,0);return}
  if(page==='viden'){window.showKnowledge?.(c);return}
  if(page==='lab'){document.title='QuantAtlas · Quant Lab';window.scrollTo(0,0);return}
- if(active){document.title=c==='kildestatus'?'Kildestatus · QuantAtlas':document.body.classList.contains('globe-home')?'Jordkloden · QuantAtlas':'QuantAtlas · Markedsblik';window.scrollTo(0,0);return}
+ if(active){document.title=c==='kildestatus'?'Kildestatus · QuantAtlas':document.body.classList.contains('globe-home')?'Jordkloden · QuantAtlas 3.0':'QuantAtlas · Markedsblik';window.scrollTo(0,0);return}
  let stack=page==='samlinger'&&collection===null;
  let [t,s]=page==='gemte'?['Gemte','Dine læringsspor, kilder, opslag, artikler, strategier og profiler i denne browser.']:stack?['Samlinger','Datakilder samlet efter analysen, du vil udføre.']:collection!==null?['Samlinger',collections[collection][2]]:['Datakatalog','Globale datakilder til kvantitativ analyse og handel.'];
  $('.banner h1').textContent=t;$('#intro').textContent=s;
