@@ -1,8 +1,8 @@
-import {sites,archive} from './coverage-model.mjs?v=2'
+import {sites,archive,coverageReading,coverageFreshness} from './coverage-model.mjs?v=2'
 import {shippingMap} from './globe-vessels.mjs'
 import {coverageRows,coverageSummary,saveCsv} from './free-data-export.mjs?v=4'
 
-const stamp=at=>new Date(at).toLocaleString('da-DK',{timeZone:'Europe/Copenhagen',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
+const stamp=at=>new Date(at).toLocaleString('da-DK',{timeZone:'Europe/Copenhagen',month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})
 const number=n=>n.toLocaleString('da-DK')
 const mint='#64f7d0',gold='#ffd080',grey='#b4c6d6'
 const credits=`<small><a target="_blank" rel="noopener" href="https://openwaters.io/ais/">Open Waters AIS</a> · Data: <a href="https://www.aishub.net/" target="_blank" rel="noopener">AISHub contributors</a></small>
@@ -10,10 +10,11 @@ const credits=`<small><a target="_blank" rel="noopener" href="https://openwaters
   <p>Indeholder data fra <a href="https://openwaters.io/ais/faq/license/">Open Waters AIS volunteer database</a> og <a href="https://www.adsb.lol/">adsb.lol</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. <a href="./history/coverage.json">Hent optællingerne</a>.</p>
   <p>Mulige bidrag til skibskortet fra <a href="https://www.digitraffic.fi/">Fintraffic / digitraffic.fi</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), <a href="https://www.barentswatch.no/en/articles/api-terms-and-conditions/">BarentsWatch</a> og <a href="https://www.kystverket.no/">Kystverket</a> (<a href="https://data.norge.no/nlod/en/2.0">NLOD 2.0</a>).</p></details>`
 function reading(sample,previous,name){
-  if(!sample?.[0])return '<div><span>'+name+'</span><b>Ukendt</b><small>'+(sample?'Intet friskt signal':'Kilden svarede ikke')+'</small></div>'
-  const delta=previous?.[0]?sample[0]-previous[0]:null
-  return '<div><span>'+name+'</span><strong>'+number(sample[0])+'</strong><small>Medianalder '+sample[1]+' sek.</small>'+
-    (delta===null?'':'<small>'+(delta>0?'+':'')+number(delta)+' siden sidst</small>')+'</div>'
+  const r=coverageReading(sample,previous)
+  if(r.state==='unavailable')return '<div><span>'+name+'</span><b>Ingen måling</b><small>Ingen valideret stikprøve; trafikniveau ukendt.</small></div>'
+  const explanation=r.count===0?'0 friske positioner modtaget · trafikniveau ukendt.':'Medianalder '+r.age+' sek. ved stikprøven'
+  return '<div><span>'+name+'</span><strong>'+number(r.count)+'</strong><small>'+explanation+'</small>'+
+    (r.delta===null?'':'<small>'+(r.delta>0?'+':'')+number(r.delta)+' modtagne positioner siden sidst</small>')+'</div>'
 }
 export function mountCoverage(root,api){
   const saved=archive(api.history),frames=saved.frames
@@ -40,6 +41,8 @@ export function mountCoverage(root,api){
   function update(){
     const frame=frames[index],prev=frames[index-1],row=frame.rows[site.id],last=prev?.rows[site.id]
     el('when').textContent=stamp(frame.at)+' · dansk tid'
+    const freshness=coverageFreshness(saved)
+    el('freshness').textContent=freshness.latest?'Seneste gemte stikprøve: '+stamp(freshness.latest)+' · '+freshness.ageMinutes+' min. gammel. '+(freshness.overdue?'Ingen nyere gemt stikprøve i over 6 timer; aktuel trafikdækning ukendt.':'Normalt ca. 3 timer mellem udgivelser.'): 'Tidspunkt for seneste stikprøve ukendt.'
     el('replacement').textContent=replacement;el('replacement').hidden=!replacement
     el('area').value=site.id
     el('time').value=index
@@ -51,7 +54,7 @@ export function mountCoverage(root,api){
     const cooldowns=Object.entries(saved.retryUntil||{}).filter(([,at])=>at>Date.now())
     if(cooldowns.length)el('check').textContent+=' Kildebegrænsning: '+cooldowns.map(([kind,at])=>(kind==='ship'?'Skibe':'Fly')+' tidligst nyt forsøg '+stamp(at)).join(' · ')+'.'
     const totals=coverageSummary(api.history,site.id)
-    el('archiveSummary').textContent=totals.map(t=>(t.kind==='ship'?'Skibe':'Fly')+': '+t.positions+' med positioner, '+t.zero+' uden friske positioner, '+t.unavailable+' uden svar').join(' · ')
+    el('archiveSummary').textContent=totals.map(t=>(t.kind==='ship'?'Skibe':'Fly')+': '+t.positions+' med positioner, '+t.zero+' uden friske positioner, '+t.unavailable+' uden valideret måling').join(' · ')
     el('archiveCount').textContent=frames.length+' stikprøver for '+site.name+'.'
     const points=sites.map(p=>{
       const ok=frame.rows[p.id].filter(r=>r?.[0]).length
@@ -67,12 +70,12 @@ export function mountCoverage(root,api){
       <p data-cov="archiveCount"></p><p data-cov="archiveSummary"></p>
       <button class="gs-action" type="button" data-cov="exportArea">Hent valgt område (CSV)</button>
       <button class="gs-action" type="button" data-cov="exportAll">Hent alle områder (CSV)</button>
-      <small>Optællinger, UTC-tider, positionernes alder, aldersgrænse, kilde og licens. Referencetiden er lokal hentetid for skibe og udbyderens svartid for fly, ikke et individuelt fartøjs positionstid. Nul friske positioner er ikke dokumentation for ingen trafik; intet svar er tomt i CSV.</small></details>
-      <div class="gs-panel"><small data-cov="when"></small><div data-cov="measures" class="cov-counts" aria-live="polite"></div><small data-cov="check"></small></div>
+      <small>Optællinger, UTC-tider, positionernes alder, aldersgrænse, kilde og licens. Referencetiden er lokal hentetid for skibe og udbyderens svartid for fly, ikke et individuelt fartøjs positionstid. Nul friske positioner er ikke dokumentation for ingen trafik; manglende valideret måling er tom i CSV.</small></details>
+      <div class="gs-panel"><small data-cov="when"></small><small data-cov="freshness" role="status"></small><div data-cov="measures" class="cov-counts" aria-live="polite"></div><small data-cov="check"></small></div>
       <div class="cov-replay" ${frames.length<2?'hidden':''}><input data-cov="time" type="range" min="0" max="${frames.length-1}" aria-label="Gemte stikprøver"><button data-cov="play">Afspil</button></div>
       <button class="gs-action" data-cov="go">Åbn skibe og fly her →</button>
       <button class="gs-action" data-cov="impact">Undersøg skibspassager →</button>
-      <div class="cov-legend"><span>Begge kilder</span><span>Én kilde</span><span>Ingen signaler</span></div>
+      <div class="cov-legend"><span>2 kilder med positioner</span><span>1 kilde med positioner</span><span>0 kilder med positioner</span></div>
       <details><summary>Hvad tæller med?</summary>
       <p>Hver stikprøve tæller forskellige skibe med positioner fra de seneste fem minutter og fly med højdemåling og position fra det seneste minut. Alderen gælder ved målingen. En tom måling kan betyde manglende modtagere. Farven viser, om kilderne har positioner, ikke hvor stor en del af al trafik vi ser.</p>
       <p>Data hentes ved udgivelse cirka hver tredje time. Kun optællinger, medianalder og tid gemmes. Den lokale trafikvisning bruger en anden flykilde og egne filtre.</p></details>`
@@ -105,7 +108,7 @@ export function mountCoverage(root,api){
     api.plot({points,onPick:({lon,lat})=>api.open('traffic',{lat,lon,kind:'ship',hub:'centre'})})
     const time=new Date().toLocaleTimeString('da-DK',{timeZone:'Europe/Copenhagen'})
     api.badge(available?'AIS · udpluk kl. '+time:'AIS · ingen forbindelse')
-    el('quantity').textContent=points.length?number(points.length)+' markører':'Ingen positioner'
+    el('quantity').textContent=!available?'Ingen validerede kortfelter':number(points.length)+' viste positioner'
     el('info').textContent=available?available+' af 4 kortfelter · hentet kl. '+time+' dansk tid.':'Kortet kunne ikke hentes. Prøv igen, eller brug de gemte stikprøver.'
     if(available&&--remaining>0){
       el('refresh').textContent='Sæt på pause'

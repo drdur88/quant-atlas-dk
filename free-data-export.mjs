@@ -74,7 +74,7 @@ export function coverageRows(doc,siteId='all'){
  return [coverageColumns,...frames.flatMap(frame=>selected.flatMap(site=>channels.map((kind,i)=>{
   const row=frame.rows[site.id][i],provider=providers[kind]
   const status=row===null?'no_response':row[0]===0?'no_fresh_positions':'positions_received'
-  return [site.id,site.name,site.lat,site.lon,100,utc(frame.at),kind,utc(row?.[2]),status,row?.[0]??'',row?.[1]??'',provider.seconds,provider.name,provider.url,license,'Modtagne positioner er ikke total trafik. Ved nul eller manglende svar er trafikniveauet ukendt.',row===null?'':kind==='ship'?'lokal_hentetid':'udbyderens_svartid']
+  return [site.id,site.name,site.lat,site.lon,100,utc(frame.at),kind,utc(row?.[2]),status,row?.[0]??'',row?.[1]??'',provider.seconds,provider.name,provider.url,license,'Modtagne positioner er ikke total trafik. Ved nul er der modtaget 0 friske positioner. Den historiske status no_response betyder ingen valideret måling (fx fejl, afvist/for gammel data eller kildepause), ikke nødvendigvis manglende HTTP-svar. Trafikniveauet er ukendt.',row===null?'':kind==='ship'?'lokal_hentetid':'udbyderens_svartid']
  }))) ]
 }
 export function coverageSummary(doc,siteId){
