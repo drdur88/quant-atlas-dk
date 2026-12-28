@@ -1,13 +1,14 @@
 import {appendHistory} from './history.mjs'
 import {appendArena} from './arena.mjs'
 import {refreshMonitor} from './monitor.mjs'
-import {updateReliability} from '../radar-quality.mjs'
+import {maintain} from './agents/chief-maintainer.mjs'
+import {readMemory,record} from './agents/report.mjs'
 import {archiveSnapshot} from './archive.mjs'
 import {refreshFilings} from './filings.mjs'
 import {makeBrief} from './brief.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync, writeFileSync} from 'node:fs'
-import {overview, refresh, all} from './feeds/engine.mjs'
+import {overview, refresh, all, recoverPublicFeed} from './feeds/engine.mjs'
 import {worldRefresh, worldStatus} from './feeds/world.mjs'
 import {energyRefresh, energyStatus} from './feeds/energy.mjs'
 import {refreshPapers, paperStatus} from './feeds/papers.mjs'
@@ -54,8 +55,17 @@ async function market() {
 }
 await Promise.all([...tasks,market()])
 const results={status:await overview(env),world:await worldStatus(db),energy:await energyStatus(db),papers:await paperStatus(db)}
-results.energy.now=results.status.now
-results.status.reliability=updateReliability(previousStatus,results.status)
+// Only the checked snapshot may enter the archive, signals and public site.
+const {snapshot,report}=await maintain({snapshot:results.status,previous:previousStatus,
+  energy:results.energy,memory:readMemory(),recover:recoverPublicFeed})
+record(report)
+console.log('Chief Maintainer:',report.ok,'of',report.total,'OK,',report.active.length,'open findings')
+results.status=snapshot
+results.energy.now=snapshot.now
+for(const f of snapshot.feeds){
+  if(results.energy.fallback[f.id])results.energy.fallback[f.id]={id:f.id,points:f.points,
+    success:f.success,error:f.status==='error'?f.reason:null}
+}
 results.status.radar=makeBrief(results)
 await appendHistory(results)
 await archiveSnapshot(results)

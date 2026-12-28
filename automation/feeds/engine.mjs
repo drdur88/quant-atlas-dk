@@ -96,7 +96,8 @@ function view(s,r,env,now){
  s=selectSource(s,env)
  let points=JSON.parse(r?.points||'[]'),mode=blocked(s,env);
  let status=mode||(r?.error?'error':!r?.success?'pending':'ok');
- let insight=analyze(points,now,s,r?.error);
+ // Cached observations survive missing access, but must not emit a signal.
+ let insight=status==='ok'?analyze(points,now,s,null):{state:status};
  if(status==='ok'&&insight.state==='stale')status='stale';
  if(status==='ok'&&r.due+Math.max(freshDelay(s)*1.5,3600000)<now){status='stale';insight={state:'stale'}}
  return {id:s.id,label:s.label,unit:s.unit,kind:s.kind,ttl:s.ttl,maxAge:s.maxAge,status,reason:mode==='key'?(s.id===52?'FINRA kræver godkendt adgang til TRACE og har særlige vilkår for deling. Åbn kilden for at se mulighederne.':'Denne kilde kræver en adgangsnøgle hos udbyderen.'):mode==='manual'?s.reason:r?.error||null,secret:s.secret||null,points,attempted:r?.attempted,success:r?.success,due:mode?null:needsRepair(s.id,r)?0:r?.due||0,insight,
@@ -138,4 +139,28 @@ export async function refresh(env){
  const available=all.map(s=>selectSource(s,env)).filter(s=>!blocked(s,env)&&((rows.get(s.id)?.due||0)<=now||needsRepair(s.id,rows.get(s.id)))).sort((a,b)=>(rows.get(a.id)?.due||0)-(rows.get(b.id)?.due||0)||Number(b.kind==='close')-Number(a.kind==='close'));
  const batch=available.slice(0,4),updates=await Promise.all(batch.map(s=>update(s,rows.get(s.id),env,now)));
  return {attempted:now,updates,remaining:available.length-batch.length}
+}
+
+// A maintenance retry has no credentials, no nested retries and at most
+// one public GET. The caller also checks the allowlist and the incident age.
+export async function recoverPublicFeed(feed,read=request){
+ const spec=all.find(s=>s.id===feed.id)
+ if(!spec?.run||spec.secret||feed.secret||feed.status!=='error'||spec.unit!==feed.unit||
+    !['Tidsgrænse nået','Forbindelsen mislykkedes'].includes(feed.reason))return null
+ const attempted=Date.now()
+ if(!(attempted>feed.attempted&&attempted-feed.attempted<=900000))return null
+ let called=false
+ const once=async (url,options={})=>{
+  if(called||(options.method??'GET')!=='GET'||options.body||options.headers)throw Error('read')
+  called=true
+  return read(url,{...options,timeoutMs:Math.min(options.timeoutMs||timeout,timeout)})
+ }
+ const raw=await spec.run({get:once,csv,excel,unzip})
+ const success=Date.now()
+ const rows=clean(raw,success)
+ if(!called||!rows.length||rows.at(-1)[0]<feed.points.at(-1)?.[0])return null
+ const points=mergePoints(spec.id,feed.points,rows,success)
+ const insight=analyze(points,success,spec,null)
+ if(['empty','gap','stale'].includes(insight.state))return null
+ return {...feed,points,attempted,success,due:success+freshDelay(spec),status:'ok',reason:null,insight}
 }

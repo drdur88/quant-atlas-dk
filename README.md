@@ -2,6 +2,12 @@
 
 Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, læringsspor, investorprofiler og datakatalog. Den statiske side bruger publicerede dataudtræk. Der kræves ingen API-nøgler til at åbne den lokalt.
 
+## Automatisk vedligeholdelse
+
+[Driftsrapport](history/maintenance.md) · [De fire agenter](automation/agents/) · [GitHub Actions](https://github.com/drdur88/quant-atlas-dk/actions/workflows/pages.yml)
+
+Hver tredje time kontrollerer Data Guardian observationerne, Source Engineer forsøger at genoprette afbrudte hentninger, og Quant Auditor efterprøver statistik og strategier. Chief Maintainer samler fundene og standser udgivelsen ved kritiske fejl. Agenterne kører i GitHub Actions med lokale modeller. Rapporten opdateres sammen med de testede data.
+
 ## Prøv et forløb
 
 - **Markedsblik** · Klik på en af de fem målinger for at se historik, observationsdato og kilde. Vælg **Tilpas** for at ændre rækkefølge og udvalg. Den viste ændring gælder siden den foregående observation i den enkelte serie. Observationerne kan have forskellige datoer og frekvenser.
