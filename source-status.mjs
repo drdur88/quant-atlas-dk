@@ -1,3 +1,4 @@
+import {applyMarketSourceHold} from './market-source-holds.mjs'
 import {qualityOf,elapsed,snapshotWarning} from './radar-quality.mjs'
 import {sourceStatusRows,sourceSummary,saveCsv,utc} from './free-data-export.mjs?v=3'
 const panel = document.querySelector('#sourceStatus')
@@ -44,7 +45,7 @@ function render() {
   const rows = []
   const entries = []
   for (const {record,id} of catalogue) {
-    const feed = measured.get(id)
+    const feed = applyMarketSourceHold(measured.get(id))
     const state = feed?.status ?? 'missing'
     const reference = feed?.seriesType === 'reference'
     if (filter.value === 'reference' ? !reference : filter.value && filter.value !== state) continue
@@ -61,7 +62,7 @@ function render() {
     const details = feed?.label || record[2]
     const value = point ? esc(valueFormat.format(point[1])+' '+feed.unit) : '–'
     const date = point ? '<small>'+esc(observation(feed,point[0]))+'</small>' : ''
-    const note = (feed?.reason ? '<small>'+esc(feed.reason)+'</small>' : '') + (feed?.checkedMonth ? '<small>'+esc(feed.checkedMonth)+'</small>' : '')
+    const note = (feed?.reason ? '<small>'+esc(feed.reason)+'</small>' : '') + (feed?.checkedMonth ? '<small>'+esc(feed.checkedMonth)+'</small>' : '') + (feed?.sourceLimitation ? '<small>'+esc(feed.sourceLimitation)+'</small>' : '')
     const source = /^https:\/\//i.test(feed?.sourceUrl) ? feed.sourceUrl : record[7]
     const credit = feed?.attribution ? '<small>'+esc(feed.attribution)+'</small>' : ''
     const licence = /^https:\/\//i.test(feed?.licenseUrl)

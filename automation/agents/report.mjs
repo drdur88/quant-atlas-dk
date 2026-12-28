@@ -23,6 +23,7 @@ export function renderReport(report){
     '',
     '**'+ok+' af '+total+' kilder har status OK.** Se [kildestatus]('+website+'#marked/kildestatus) og [seneste kørsler]('+root+'/actions/workflows/pages.yml).',
     '',
+    ...(Number.isSafeInteger(report.held)&&report.held>0?[report.held+' kilder er sat på pause efter gennemgang af adgang og genbrug; de tælles fortsat som ikke-OK.','']:[]),
     '## Prioriterede opgaver','',
     ...(active.length?active.map(detail):['Ingen åbne fund.']),
     '',

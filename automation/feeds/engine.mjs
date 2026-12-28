@@ -1,3 +1,4 @@
+import {marketSourceHold,applyMarketSourceHold} from '../../market-source-holds.mjs'
 import {unzipSync} from 'fflate'
 import {addCheckedMonth} from './checked-months.mjs'
 import {selectSource} from './public-sources.mjs'
@@ -78,7 +79,7 @@ async function request(url,opts={}){
  return binary?bytes:new TextDecoder().decode(bytes)
  }finally{clearTimeout(timer)}
 }
-const blocked=(s,env)=>!s.run?'manual':s.secret&&!env[s.secret]?'key':null;
+const blocked=(s,env)=>marketSourceHold(s.id)?.status||(!s.run?'manual':s.secret&&!env[s.secret]?'key':null);
 const repairBefore=Date.parse('2026-12-28T13:34:00Z');
 function needsRepair(id,row){return [13,24].includes(id)&&row?.error&&row.attempted<repairBefore}
 const freshDelay=spec=>Math.max(5,spec.ttl||720)*60000
@@ -100,8 +101,8 @@ function view(s,r,env,now){
  let insight=status==='ok'?analyze(points,now,s,null):{state:status};
  if(status==='ok'&&insight.state==='stale')status='stale';
  if(status==='ok'&&r.due+Math.max(freshDelay(s)*1.5,3600000)<now){status='stale';insight={state:'stale'}}
- return {id:s.id,label:s.label,unit:s.unit,kind:s.kind,ttl:s.ttl,maxAge:s.maxAge,status,reason:mode==='key'?(s.id===52?'FINRA kræver godkendt adgang til TRACE og har særlige vilkår for deling. Åbn kilden for at se mulighederne.':'Denne kilde kræver en adgangsnøgle hos udbyderen.'):mode==='manual'?s.reason:r?.error||null,secret:s.secret||null,points,attempted:r?.attempted,success:r?.success,due:mode?null:needsRepair(s.id,r)?0:r?.due||0,insight,
-  publicAlternative:s.publicAlternative,attribution:s.attribution,sourceUrl:s.sourceUrl,licenseUrl:s.licenseUrl,seriesType:s.seriesType}
+ return applyMarketSourceHold({id:s.id,label:s.label,unit:s.unit,kind:s.kind,ttl:s.ttl,maxAge:s.maxAge,status,reason:mode==='key'?(s.id===52?'FINRA kræver godkendt adgang til TRACE og har særlige vilkår for deling. Åbn kilden for at se mulighederne.':'Denne kilde kræver en adgangsnøgle hos udbyderen.'):mode==='manual'?s.reason:r?.error||null,secret:s.secret||null,points,attempted:r?.attempted,success:r?.success,due:mode?null:needsRepair(s.id,r)?0:r?.due||0,insight,
+  publicAlternative:s.publicAlternative,attribution:s.attribution,sourceUrl:s.sourceUrl,licenseUrl:s.licenseUrl,seriesType:s.seriesType})
 }
 export async function overview(env){
  const rows=await load(env.DB),now=Date.now();return {now,feeds:all.map(s=>addCheckedMonth(view(s,rows.get(s.id),env,now)))}
@@ -145,7 +146,7 @@ export async function refresh(env){
 // one public GET. The caller also checks the allowlist and the incident age.
 export async function recoverPublicFeed(feed,read=request){
  const spec=all.find(s=>s.id===feed.id)
- if(!spec?.run||spec.secret||feed.secret||feed.status!=='error'||spec.unit!==feed.unit||
+ if(!spec?.run||marketSourceHold(spec.id)||spec.secret||feed.secret||feed.status!=='error'||spec.unit!==feed.unit||
     !['Tidsgrænse nået','Forbindelsen mislykkedes'].includes(feed.reason))return null
  const attempted=Date.now()
  if(!(attempted>feed.attempted&&attempted-feed.attempted<=900000))return null

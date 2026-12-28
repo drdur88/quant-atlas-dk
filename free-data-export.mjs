@@ -1,3 +1,4 @@
+import {applyMarketSourceHold,marketSourceHold,heldSourceReason} from './market-source-holds.mjs'
 // Download already-published data without extra endpoints or dependencies.
 // Machine-readable timestamps are UTC; unknown values are empty rather than
 // silently converted to zero. Spreadsheet-formula-like text is escaped.
@@ -37,16 +38,17 @@ function safeUrl(value){
  }catch{return ''}
 }
 
-export const sourceColumns=['kilde_id','kilde','udgiver','serie','enhed','kildestatus','serie_type','kvalitetsstatus','seneste_observation_utc','seneste_vaerdi','seneste_hentningsforsoeg_utc','seneste_vellykket_hentning_utc','snapshot_utc','observation_alder_ms_ved_snapshot','estimeret_observationsfrekvens','gyldige_hentninger','registrerede_hentningsforsoeg','huller_i_timeserie','kilde_url','tilskrivning','brugsbetingelser_url','visning']
+export const sourceColumns=['kilde_id','kilde','udgiver','serie','enhed','kildestatus','serie_type','kvalitetsstatus','seneste_observation_utc','seneste_vaerdi','seneste_hentningsforsoeg_utc','seneste_vellykket_hentning_utc','snapshot_utc','observation_alder_ms_ved_snapshot','estimeret_observationsfrekvens','gyldige_hentninger','registrerede_hentningsforsoeg','huller_i_timeserie','kilde_url','tilskrivning','brugsbetingelser_url','visning','aarsag_offentlig_ved_pause','kildebegraensning','automatisk_hentning_paa_pause']
 export function sourceStatusRows(entries,snapshot,{cached=false}={}){
  const at=snapshot?.now
- return [sourceColumns,...entries.map(({id,record,feed})=>{
+ return [sourceColumns,...entries.map(({id,record,feed:original})=>{
+  const feed=applyMarketSourceHold(original)
   if(!Array.isArray(record))throw Error('Ugyldig katalogrække')
   const q=feed?qualityOf(feed,snapshot):null,last=feed?.points?.at(-1)
   const point=Array.isArray(last)&&Number.isSafeInteger(last[0])&&Number.isFinite(last[1])?last:null
   // Preserve the published value and label its status; do not imply that an
   // old observation is a current price or validate its provider accuracy.
-  return [id,record[0],record[1],feed?.label||'',feed?.unit||'',feed?.status||'missing',feed?.seriesType||'',q?.state||'Uden serie',utc(point?.[0]),point?.[1]??'',utc(feed?.attempted),utc(feed?.success),utc(at),Number.isFinite(q?.age)&&q.age>=0?q.age:'',q?.frequency||'',q?.successes??'',q?.attempts??'',q?.gaps??'',safeUrl(feed?.sourceUrl)||safeUrl(record[7]),feed?.attribution||'',safeUrl(feed?.licenseUrl),cached?'senest_indlaeste_snapshot':'indlaest_snapshot']
+  return [id,record[0],record[1],feed?.label||'',feed?.unit||'',feed?.status||'missing',feed?.seriesType||'',q?.state||'Uden serie',utc(point?.[0]),point?.[1]??'',utc(feed?.attempted),utc(feed?.success),utc(at),Number.isFinite(q?.age)&&q.age>=0?q.age:'',q?.frequency||'',q?.successes??'',q?.attempts??'',q?.gaps??'',safeUrl(feed?.sourceUrl)||safeUrl(record[7]),feed?.attribution||'',safeUrl(feed?.licenseUrl),cached?'senest_indlaeste_snapshot':'indlaest_snapshot',heldSourceReason(feed),marketSourceHold(feed?.id)?.limitation||'',marketSourceHold(feed?.id)?'ja':'']
  })]
 }
 export function sourceSummary(entries,snapshot){

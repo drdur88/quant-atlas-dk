@@ -12,6 +12,9 @@ export function addCheckedMonth(feed){
   const row=records.get(feed.id)
   if(!row)return feed
   const last=feed.points.at(-1)
+  // The held rig-count source preserves an existing November observation,
+  // never supplements missing history after the rights review.
+  if(feed.id===73&&!(last?.[0]===month&&last[1]===row.value))return feed
   if(last&&(last[0]>month||(last[0]===month&&last[1]!==row.value)))return feed
   const points=last?.[0]===month?feed.points:[...feed.points,[month,row.value]].slice(-150)
   // Do not change attempted, success, reason or status. On the next refresh

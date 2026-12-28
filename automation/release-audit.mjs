@@ -20,6 +20,7 @@ export function summarizeRelease({maintenance,security,research,discovery,produc
  if(!validMaintenance)add('maintenance','incomplete',{})
  else add('maintenance',maintenance.approved?'pass':'block',{
   sourceTotal:maintenance.total,sourceOK:maintenance.ok,sourceNotOK:maintenance.total-maintenance.ok,
+  sourceHeld:finiteCount(maintenance.held)&&maintenance.held<=maintenance.total-maintenance.ok?maintenance.held:null,
   snapshot:typeof maintenance.at==='number'&&Number.isFinite(maintenance.at)?new Date(maintenance.at).toISOString():null,
   observations:numberOrNull(maintenance.guard?.points),stale:numberOrNull(maintenance.guard?.stale),hourlyGaps:numberOrNull(maintenance.guard?.gaps)})
  if(!security||!Array.isArray(security.findings)||!['no-blocking-findings','review-required','incomplete'].includes(security.status))
