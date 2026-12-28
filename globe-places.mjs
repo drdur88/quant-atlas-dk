@@ -1,4 +1,5 @@
 import {countries,cities} from './globe-gazetteer.mjs'
+import {encodeDetail,decodeDetail,identifyMasterLevel,masterLevels,identifyPreset} from './globe-detail-model.mjs?v=731'
 
 const key='qa-globe-places-v1'
 const modes={atlas:'Atlas',earth:'Earth',intel:'Intelligence'}
@@ -82,7 +83,7 @@ export function placeLink(href,view){
   const source=new URL(href)
   const base=source.protocol==='file:'?'https://drdur88.github.io/quant-atlas-dk/':source.origin+source.pathname
   const point=[view.lat,view.lon,view.zoom].map(v=>Number(v.toFixed(6))).join(',')
-  return base+'?globe='+point+','+(view.satellite?'earth':view.mode)+(view.satellite?'&sat='+view.satellite:'')+view.layer
+  return base+'?globe='+point+','+(view.satellite?'earth':view.mode)+(view.satellite?'&sat='+view.satellite:'')+(decodeDetail(view.detail)?'&detail='+view.detail:'')+view.layer
 }
 export function sharedPlace(href){
   const {searchParams,hash}=new URL(href)
@@ -90,13 +91,19 @@ export function sharedPlace(href){
   if(fields.length!==4||!fields.slice(0,3).every(n=>/^-?\d{1,3}(?:\.\d{1,10})?$/.test(n)))return null
   const [lat,lon,zoom]=fields.slice(0,3).map(Number)
   const satellite=searchParams.get('sat')||''
-  const view={lat,lon,zoom,mode:fields[3],layer:hash,satellite}
+  const detail=searchParams.get('detail')
+  const view={lat,lon,zoom,mode:fields[3],layer:hash,satellite,...(decodeDetail(detail)?{detail}:{})}
   return valid(view)?{...view,mode:satellite?'earth':view.mode}:null
 }
 function favorites(){
   try{
     const rows=JSON.parse(localStorage.getItem(key))
-    return Array.isArray(rows)?rows.filter(p=>valid(p)&&typeof p.name==='string'&&p.name.trim()&&p.name.length<=60):[]
+    return Array.isArray(rows)?rows.filter(p=>valid(p)&&typeof p.name==='string'&&p.name.trim()&&p.name.length<=60).map(p=>{
+      // Legacy saved places remain valid. Ignore a malformed presentation field
+      // rather than discarding the location, and accept only public view keys.
+      const {lat,lon,zoom,mode,layer,satellite,name,detail}=p
+      return {lat,lon,zoom,mode,layer,satellite,name,...(decodeDetail(detail)?{detail}:{})}
+    }):[]
   }catch{return []}
 }
 const symbol=d=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'
@@ -105,7 +112,14 @@ const star=symbol('m12 2.8 2.8 5.8 6.5 1-4.7 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4L2.7
 const link=symbol('M10 13.5a4 4 0 0 0 6 0l4-4a4 4 0 0 0-5.5-5.7l-2.2 2.1M14 10.5a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 5.5 5.7l2.2-2.1')
 const cross=symbol('M6 6l12 12M6 18 18 6')
 const arrow=symbol('M9 5l7 7-7 7')
-const desc=v=>layers[v.layer]+' · '+modes[v.mode]+' · '+format(v.zoom,2)+'×'+(v.satellite?' · '+v.satellite.replace(',',' / '):'')
+const detailNames={auto:'Auto',clean:'Ren klode',research:'Analyse',light:'Let',custom:'Tilpasset'}
+const detailName=value=>{
+  const settings=decodeDetail(value)
+  if(!settings)return ''
+  const master=identifyMasterLevel(settings)
+  return master===null?detailNames[identifyPreset(settings)]:masterLevels[master].name
+}
+const desc=v=>layers[v.layer]+' · '+modes[v.mode]+' · '+format(v.zoom,2)+'×'+(v.satellite?' · '+v.satellite.replace(',',' / '):'')+(detailName(v.detail)?' · '+detailName(v.detail):'')
 
 export function mountPlaces(map){
   const open=document.getElementById('openPlaces')
@@ -129,7 +143,7 @@ export function mountPlaces(map){
       <section class="gp-list"><h3>Mine steder</h3><div id="placeSaved"></div></section>
     </div>
     <div id="placeFeedback" role="status"></div>
-    <small class="gp-credit">Stednavne fra Natural Earth. Dine gemte udsnit ligger i denne browser.</small>`
+    <small class="gp-credit">Stednavne fra Natural Earth. Dine gemte udsnit og detaljevalg ligger i denne browser. Links indeholder ikke dine gemte navne.</small>`
   document.body.append(box)
   open.setAttribute('aria-haspopup','dialog')
   open.setAttribute('aria-controls',box.id)
@@ -137,11 +151,12 @@ export function mountPlaces(map){
   const query=$('#placesSearch'),results=$('#placesResults'),saved=$('#placeSaved'),name=$('#placeName'),shared=$('#placeLink')
   const report=t=>{$('#placeFeedback').textContent=t}
   let snapshot,visited=false,loadedHash
-  function move(view){
+  function move(view,restoreDetails=false){
     document.querySelector('#globeCountry [data-gc-close]')?.click()
     const button=document.querySelector('#viewModes [data-view="'+view.mode+'"]')
     if(button?.getAttribute('aria-pressed')!=='true')button?.click()
     if((view.satellite||'')!==(map.satellite||''))map.archive?.(view.satellite||'')
+    if(restoreDetails&&decodeDetail(view.detail))map.setDetail?.(decodeDetail(view.detail))
     map.fly(view)
     document.getElementById('earth')?.focus({preventScroll:true})
   }
@@ -168,9 +183,9 @@ export function mountPlaces(map){
   })
   function restore(view){
     box.close()
-    if(location.hash===view.layer)return move(view)
+    if(location.hash===view.layer)return move(view,true)
     // Wait until switchWorld has moved to the new layer's default camera.
-    window.addEventListener('hashchange',()=>{if(location.hash===view.layer)move(view)},{once:true})
+    window.addEventListener('hashchange',()=>{if(location.hash===view.layer)move(view,true)},{once:true})
     location.hash=view.layer
   }
   function persist(list){
@@ -241,7 +256,7 @@ export function mountPlaces(map){
   function show(){
     if(box.open)return
     const mode=document.querySelector('#viewModes [aria-pressed=true]')?.dataset.view||'earth'
-    snapshot={...map.view,layer:location.hash,mode,satellite:map.satellite||''}
+    snapshot={...map.view,layer:location.hash,mode,satellite:map.satellite||'',...(map.detail?{detail:encodeDetail(map.detail)}:{})}
     $('#placeCoords').textContent=coord(snapshot)
     $('#placeDetails').textContent=desc(snapshot)
     query.value=name.value=shared.value=''

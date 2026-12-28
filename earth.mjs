@@ -1,5 +1,5 @@
-import {setupGlobeDetail} from './globe-detail.mjs?v=730'
-import {thinPoints,gridLines} from './globe-detail-model.mjs?v=730'
+import {setupGlobeDetail} from './globe-detail.mjs?v=731'
+import {thinPoints,gridLines} from './globe-detail-model.mjs?v=731'
 import {camera} from './globe-camera.mjs?v=31'
 import {globeTools} from './globe-tools.mjs?v=31'
 import {createMotion} from './globe-motion.mjs?v=730'
@@ -312,6 +312,7 @@ export function earth(canvas,select,countryInfo){
    outline(name){selected=name;schedule()},
    get satellite(){return imagery.dates},
    get detail(){return detail.settings()},
+   setDetail:detail.set,
    archive:imagery.archive,
    update(items,lines=[]){rows=items;routes=lines;schedule()},
    focus(a){focusId=a.id;nav.moveTo(a.lon,a.lat,Math.max(zoom,1.55))},

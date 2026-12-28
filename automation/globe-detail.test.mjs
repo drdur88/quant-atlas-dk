@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {normalizeDetail,identifyPreset,presets,fields,encodeDetail,decodeDetail,resolveDetail,thinPoints,centreScale,gridLines} from '../globe-detail-model.mjs'
+import {normalizeDetail,identifyPreset,presets,fields,encodeDetail,decodeDetail,resolveDetail,thinPoints,centreScale,gridLines,masterLevels,masterSettings,identifyMasterLevel,markerVisibility} from '../globe-detail-model.mjs'
 test('Every preset has a canonical, reversible, shareable setting',()=>{
  for(const [name,value] of Object.entries(presets)){
    assert.equal(identifyPreset(value),name)
@@ -52,4 +52,31 @@ test('Scale bar is finite, physically meaningful at globe centre, and responds t
 
 test('Graticule levels change geographic density, not only opacity',()=>{
  const levels=[30,10,5].map(gridLines);assert.ok(levels[0].coordinates.length<levels[1].coordinates.length);assert.ok(levels[1].coordinates.length<levels[2].coordinates.length);assert.deepEqual(gridLines(0).coordinates,[])
+})
+
+test('Master detail stops are explicit, complete and reversible without affecting zoom',()=>{
+ assert.equal(masterLevels.length,4)
+ for(let i=0;i<masterLevels.length;i++){
+   const settings=masterSettings(i)
+   assert.equal(identifyMasterLevel(settings),i)
+   assert.equal(Object.keys(settings).length,fields.length)
+   assert.deepEqual(decodeDetail(encodeDetail(settings)),settings)
+   const far=resolveDetail(settings,{zoom:1,width:800,height:450})
+   const near=resolveDetail(settings,{zoom:12,width:800,height:450})
+   assert.equal(far.pointLevel,near.pointLevel)
+   assert.equal(far.labelLevel,near.labelLevel)
+ }
+ assert.equal(identifyMasterLevel(presets.auto),null)
+ assert.equal(identifyMasterLevel({...presets.clean,points:'high'}),null)
+ for(const x of [undefined,null,'2',-1,4,1.5,NaN])assert.equal(masterSettings(x),null)
+ const copy=masterSettings(0)
+ copy.points='high'
+ assert.equal(masterSettings(0).points,'low')
+})
+test('Marker status distinguishes an empty projected viewport from a display filter',()=>{
+ assert.deepEqual(markerVisibility(0,0),{shown:0,total:0,hidden:0,status:'empty'})
+ assert.deepEqual(markerVisibility(0,25),{shown:0,total:25,hidden:25,status:'hidden'})
+ assert.deepEqual(markerVisibility(12,25),{shown:12,total:25,hidden:13,status:'hidden'})
+ assert.deepEqual(markerVisibility(25,25),{shown:25,total:25,hidden:0,status:'all'})
+ for(const bad of [[6,5],[-1,5],[1,-1],[undefined,5],[Infinity,0],[1.5,2],['0',0]])assert.equal(markerVisibility(...bad),null)
 })

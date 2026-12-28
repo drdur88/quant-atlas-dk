@@ -351,7 +351,7 @@ try {
       assert.notEqual(fitted,'1×')
       await page.locator('#expandEarth').click()
       await page.locator('#mapLayers').selectOption('skibsruter')
-      await page.waitForURL('**/#marked/skibsruter')
+      await page.waitForURL(url=>url.hash==='#marked/skibsruter')
       assert.equal(await page.locator('#globeBox.enlarged #pinList button').count(),2)
       assert.equal(await zoom.innerText(),fitted)
       await page.locator('#globeSun').click()
