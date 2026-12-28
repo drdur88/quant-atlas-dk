@@ -8,7 +8,7 @@
 <link rel="icon" href="brand.svg"><link rel="preload" href="Inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=30"><script defer src="data.js"></script><script defer src="app.js?v=400"></script><script defer src="market.js?v=28"></script><link rel="stylesheet" href="market.css?v=731">
 <link rel="stylesheet" href="lab.css?v=30"><link rel="stylesheet" href="research.css?v=30"><script type="module" src="lab.mjs?v=736"></script>
-<link rel="stylesheet" href="global-news.css?v=1"><link rel="stylesheet" href="world.css?v=30"><script type="module" src="world.mjs?v=736"></script>
+<link rel="stylesheet" href="global-news.css?v=1"><link rel="stylesheet" href="world.css?v=30"><script type="module" src="world.mjs?v=737"></script>
 <link rel="stylesheet" href="workspace.css?v=30"><script defer src="workspace.js?v=30"></script>
 <script type="module" src="learning.mjs?v=2"></script>
 <link rel="stylesheet" href="knowledge.css?v=30">
@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="energy.css?v=30"><script type="module" src="energy.mjs?v=733"></script>
 <link rel="stylesheet" href="navigation.css?v=30">
 <link rel="stylesheet" href="atlas.css?v=30">
-<link rel="stylesheet" href="globe.css?v=30">
+<link rel="stylesheet" href="globe.css?v=731">
 <script defer src="atlas.js?v=31"></script>
 <link rel="stylesheet" href="radar.css?v=30">
 <link rel="stylesheet" href="radar-journal.css?v=30">
@@ -149,8 +149,10 @@
 </div>
 <div id="pinPanel" hidden>
 <div id="pinList"></div>
+<small id="pathListHint" hidden>Stryg punkter sidelæns.</small>
 <div id="pinInfo" role="status"></div>
-<div class="pinTools"><button id="pinFit" hidden>Vis begge</button><button id="pinMeasure">Mål afstand</button><button id="pinClear">Fjern nål</button></div>
+<div class="pinTools" id="pinPairTools"><button id="pinFit" hidden>Vis begge</button><button id="pinMeasure">Mål afstand</button><button id="pinPath">Mål strækning</button><button id="pinClear">Fjern nål</button></div>
+<div class="pinTools" id="pinPathTools" hidden><button id="pathAdd" aria-pressed="false">Tilføj punkt</button><button id="pathUndo">Fortryd punkt</button><button id="pathReset">Ny strækning</button><button id="pathBack">Tilbage til afstand</button></div>
 </div>
 </div>
 <div id="earthSource" hidden><span role="status" id="earthStatus">Vælg et punkt for at se stedet i 3D</span><a target="_blank" rel="noopener noreferrer" href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/">NASA Earth Observatory · 2004</a></div>
