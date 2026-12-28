@@ -221,7 +221,7 @@ export function createImagery(box,redraw){
   }
   function paint(ctx,view){
     const daily=dates.length>0
-    if(!daily&&(view.zoom<5||view.solar||location.protocol==='file:')){
+    if(!daily&&(view.showTiles===false||view.zoom<(view.tileMinZoom??5)||view.solar||location.protocol==='file:')){
       if(previous)cancel()
       bar.hidden=true
       return
