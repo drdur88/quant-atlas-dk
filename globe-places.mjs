@@ -145,7 +145,7 @@ export function mountPlaces(map){
       <section class="gp-list"><h3>Mine steder</h3><div id="placeSaved"></div></section>
     </div>
     <div id="placeFeedback" role="status"></div>
-    <small class="gp-credit">Stednavne fra Natural Earth. Dine gemte udsnit og detaljevalg ligger i denne browser. Links indeholder ikke dine gemte navne.</small>`
+    <small class="gp-credit">Stednavne fra Natural Earth. Dine gemte udsnit og detaljevalg ligger i denne browser. Links viser kortets koordinater og valgte indstillinger til modtageren, men ikke dine gemte navne. Del ikke et privat sted.</small>`
   document.body.append(box)
   open.setAttribute('aria-haspopup','dialog')
   open.setAttribute('aria-controls',box.id)
