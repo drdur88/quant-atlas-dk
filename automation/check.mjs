@@ -591,3 +591,6 @@ try {
 
 // Regression for user-configurable globe detail, at desktop and mobile widths.
 await import('./globe-detail.browser.mjs')
+
+// Verify the exact data downloads using the same public preview.
+await import('./free-data-tools.browser.mjs')

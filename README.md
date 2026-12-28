@@ -14,6 +14,8 @@ Agenternes arbejdsdeling:
 - **2 forskningsagenter:** [kildeopdagelse og videnskabelig gennemgang](automation/agents/RESEARCH_QUALITY.md), ugentlige, versionerede rapporter.
 - **1 releasekoordinator:** [samlet evidens- og offentliggørelseskontrol](automation/RELEASE_AUDIT.md) forbinder agenternes resultater og markerer også kontroller, der ikke er kørt.
 
+[Gratis dataværktøjer](FREE_DATA_TOOLS.md) gør kildeoversigt, geografisk dækning og de valgte trafikberegninger reproducerbare i CSV.
+
 Ingen nye abonnementer, LLM-kald eller API-nøgler er nødvendige. Automatiske kontroller kan ikke bevise sikkerhed, faktisk brugeroplevelse eller fremtidige resultater. Agenterne publicerer ingen nye kilder eller ændrer modeller uden gennemgang.
 
 ## QuantAtlas 4.0
