@@ -1,6 +1,6 @@
 # Multilingual news: provenance, scope and maintenance
 
-Reviewed 2026-12-28. This is a separate, bounded view of original publisher headlines, links, source/edition, credited author (where provided), publication or publisher update timestamp, and publisher region tags. It is not a comprehensive global news feed, an event geolocation system or independent verification of reporting. Government sources are labelled official statements/analysis, not independent journalism; Global Voices language editions may translate or repeat the same story and are counted as one publisher. The established `world.news` market feed and historical/analytical inputs are unchanged.
+Reviewed 2026-12-28. This is a separate, bounded view of original publisher headlines, links, source/edition, credited author (where provided), publication or publisher update timestamp, and publisher region tags. It is not a comprehensive global news feed, an event geolocation system or independent verification of reporting. Government sources are labelled official statements/analysis, not independent journalism; Global Voices language editions may translate or repeat the same story and are counted as one publisher. The multilingual view remains separate from the legacy market feed and baseline. The forward-only legacy transition is now documented in [LEGACY-NEWS-RIGHTS.md](LEGACY-NEWS-RIGHTS.md).
 
 ## Reviewed new feed allowlist
 
@@ -30,7 +30,7 @@ The old news collection predates this review and is **not** authorized by this n
 - DW offers [Global News Service](https://amp.dw.com/en/about-gns/a-65945240) under its own arrangement; no clearance is asserted.
 - DR, Al Jazeera and WTO are not approved under this review.
 
-Recommended follow-up: audit legacy terms and permission scope source by source; remove restricted/unverified publishers from future redistributable headline snapshots, retaining only permitted data and clearly documenting any source-count/coverage break in downstream research. Don't silently rewrite frozen historical results, and don't assume public RSS means public-domain content.
+The forward-only transition described in [LEGACY-NEWS-RIGHTS.md](LEGACY-NEWS-RIGHTS.md) has paused unverified/restricted/conditional sources and derives the current legacy view from the reviewed EIA cache. Historical aggregates are preserved; the geopolitical assessment is paused rather than compared across incompatible source scopes.
 
 ## Reproduction
 

@@ -225,6 +225,8 @@ try {
       await page.locator('#gsLayer').selectOption('news')
       await page.locator('[data-radar]').click()
       await page.locator('#gsEvidence').waitFor()
+      const historicalNewsFrame=JSON.parse(readFileSync(root+'/history/globe.json','utf8')).frames.findLast(f=>f.news.geoComparable!==false)
+      if(historicalNewsFrame)await page.locator('#gsNewsDate').selectOption(String(historicalNewsFrame.at))
       assert.equal(await page.locator('#gsNewsList button').count(),6)
       await page.locator('[data-region="1"]').click()
       await tool('xai')
@@ -596,3 +598,6 @@ await import('./globe-detail.browser.mjs')
 await import('./free-data-tools.browser.mjs')
 // Regression for multilingual headlines, per-source coverage and user-initiated translation.
 await import('./global-news-browser.mjs')
+
+// Rights-transition regression: historical aggregates remain distinct from paused current coverage.
+await import('./legacy-news-rights-browser.mjs')

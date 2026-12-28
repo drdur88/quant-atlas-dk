@@ -1,3 +1,4 @@
+import {reviewedLegacyNews,legacyNewsNotice} from './legacy-news-rights.mjs'
 import {paintGlobalNews} from './global-news-ui.mjs?v=1'
 import {setupStudio} from './geo-studio.mjs?v=731'
 import {mountPlaces} from './globe-places.mjs?v=731'
@@ -175,6 +176,7 @@ const stale=s=>!s.success||s.attempted>s.success||s.due+3600000<Date.now()
 function paintNews(){
  if(!data)return
  const {news}=data,full=pageKey==='nyheder',q=full?normalize($('#newsQuery').value.trim()):''
+ $('#worldNews .w-heading h2').textContent=full?'Verdensnyheder':'Energinyt · EIA'
  const items=news.items.filter(a=>(topic==='Alle'||a.topic===topic)&&(!full||((!$('#newsRegion').value||a.region===$('#newsRegion').value)&&(!$('#newsSource').value||a.source===$('#newsSource').value)&&normalize(a.title+' '+a.source).includes(q))))
  summary('#newsStatus',full,topic!=='Alle'||q||$('#newsRegion').value||$('#newsSource').value,items.length,news.items.length,news)
  const count=full?limit:7
@@ -184,7 +186,7 @@ function paintNews(){
    <div class="story-title"><span lang="${a.lang==='da'?'da':'en'}">${esc(a.title)}</span><span aria-hidden="true">↗</span></div></a>`).join('')||
    '<div class="w-empty">'+(news.items.length?'Ingen nyheder matcher dit valg.':'Ingen tilgængelige overskrifter lige nu.')+'</div>'
  $('#newsMore').hidden=!full||items.length<=count
- $('#newsNote').textContent=(news.success?(stale(news)?'Senest gemt ':'Hentet ')+stamp(news.success)+' · ':'')+'Overskrifter på originalsproget. Emner og regioner vælges automatisk ud fra nøgleord og kilde.'
+ $('#newsNote').textContent=(news.success?(stale(news)?'Senest gemt ':'Hentet ')+stamp(news.success)+' · ':'')+legacyNewsNotice+' Overskrifter på originalsproget.'
 }
 function bars(points){
  const p=points.slice(-22),max=Math.max(...p.map(x=>x[1]),1)
@@ -251,7 +253,7 @@ function read(){
 async function loadWorld(){
  const resp=await fetch('./world.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
  if(!resp.ok)throw Error()
- data=await resp.json();lastRead=Date.now();paint()
+ data=await resp.json();data.news=reviewedLegacyNews(data.news);lastRead=Date.now();paint()
 }
 async function reload(manual=false){
  if(pending||!active||document.hidden||pageKey==='signaler'||pageKey==='kildestatus')return

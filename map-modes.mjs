@@ -29,12 +29,12 @@ export function setupModes(map,refresh){
 export function highlights(data,risks){
  const panel=$('#intelReadout')
  if(mode!=='intel'||!data){panel.replaceChildren();return}
- const news=risks(data.news?.items||[])[0]
+ const news=null // Geopolitisk dækning sat på pause efter ændring af kildegrundlag.
  const cases=[['Skibspassager',strongest(data.passages?.items)],['Havneimport',strongest(data.ports?.items)],['Gaslagre i Europa',strongest(data.euGas?.items)],['Geopolitik · 72 t',news]]
  const selected=cases.filter(([,a])=>a)
  panel.hidden=!selected.length
  const last=panel.querySelector(':focus')?.dataset.highlight
- panel.innerHTML='<div class="intelHeader"><b>På tværs af kortlag</b><span>Største ugeændringer og mest omtalte region</span></div><div class="intelCases">'+selected.map(([title,a])=>{
+ panel.innerHTML='<div class="intelHeader"><b>På tværs af kortlag</b><span>Største ugeændringer · geopolitisk omtale sat på pause</span></div><div class="intelCases">'+selected.map(([title,a])=>{
   const label=a.stories?a.value+(a.value===1?' artikel':' artikler'):deltaText(a)
   const date=new Date(a.date).toLocaleDateString('da-DK',{day:'numeric',month:'short'})
   const color=a.stories?'#ffab99':change(a)<0?'#ffd07e':'#72ffda'

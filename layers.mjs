@@ -1,3 +1,4 @@
+import {legacyNewsNotice} from './legacy-news-rights.mjs'
 import {mapScores} from './radar-data.mjs'
 import {modeNow,placeTools} from './map-modes.mjs?v=31'
 import {change,onDate} from './insights.mjs'
@@ -41,7 +42,7 @@ export function layerPoints(data){
  const groups={afvigelser:'afvigelser',passages:'skibsruter',ports:'forsyning',oil:'energi',gas:'energi',euGas:'energi',banks:'centralbanker',news:'geopolitik'}
  return Object.entries(groups).flatMap(([k,layer])=>{
   const rows=k==='afvigelser'?mapScores(window.radarStatus):data?.[k]?.items||[]
-  return (k==='news'?risks(rows):rows).map(a=>({
+  return (k==='news'?[]:rows).map(a=>({
    id:a.id,name:a.name,layer:specs[layer][0],tags:[a.id,a.country,bankNames[a.id],source(k),a.detail].filter(Boolean).join(' '),
    hash:'#marked/'+layer,choice:k==='euGas'?2:k==='gas'?1:0
   }))
@@ -131,7 +132,7 @@ export function layers(){
     $('#layerSummary').textContent=(k==='ports'?'Import i ton':'Antal passager')+' den '+when(date)+' sammenlignet med samme ugedag ugen før.'
    }
   }
-  if(geo)all=risks(all)
+  if(geo){all=[];$('#layerSummary').textContent=legacyNewsNotice}
   if(sea)all=all.filter(a=>!choice||(choice===1?a.value<a.previous:a.value>a.previous)).sort((a,b)=>b.value-a.value)
   if(bank)all=[...all].sort((a,b)=>b.date.localeCompare(a.date))
   if(intel&&!bank&&!geo)all=[...all].sort((a,b)=>(Math.abs(change(b)??0)-Math.abs(change(a)??0)))
@@ -139,13 +140,13 @@ export function layers(){
   map.update(items,k==='passages'?corridors:[])
   const dots=geo?[[coral,'Regional omtale']]:bank?[[blue,'Rentebeslutning']]:[[mint,'Stigning'],[gold,'Fald'],['#c4d2e0','Uændret']]
   legend.innerHTML=dots.map(([c,t])=>'<span class="atlasDot" style="--tone:'+c+'">'+t+'</span>').join('')+(k==='passages'?'<b class="routeKey">Ruteforløb</b>':'')
-  $('#layerCount').textContent=items.length+' '+(geo?'regioner':bank?'banker':k==='ports'?'havne':k==='passages'?'punkter':'områder')
+  $('#layerCount').textContent=items.length+' '+(geo?'regioner med vurdering (pause)':bank?'banker':k==='ports'?'havne':k==='passages'?'punkter':'områder')
   const old=list.scrollTop,focus=document.activeElement?.dataset.point
   list.innerHTML=items.map((a,i)=>{
    const label=bank?a.detail:geo?a.stories[0].title:when(a.date)
    const metric=bank?when(a.date):geo?a.value+(a.value===1?' artikel':' artikler'):fmt(a.value,sea?0:2)+' '+esc(k==='passages'&&a.value===1?'passage':a.unit)
    return '<button data-point="'+i+'" data-globe-id="'+esc(a.id)+'" aria-pressed="'+(selected===a.id)+'"><span>'+esc(bank?a.city:a.name)+'<small class="bankTitle">'+esc(label)+(a.cached?' · Tidligere gemt':'')+'</small></span><strong style="color:'+a.color+'">'+metric+(geo||bank?'':'<small style="color:inherit">'+diff(a)+'</small>')+'</strong></button>'
-  }).join('')||'<p class="venue-none">'+(!data&&!error?'Henter observationer…':!d?.success?'Ingen gemte observationer endnu. Prøv Opdatér igen senere.':geo?'Ingen regionale omtaler matcher de seneste 72 timer.':'Ingen observationer i dette udvalg.')+'</p>'
+  }).join('')||'<p class="venue-none">'+(geo?'Geopolitisk omtale er sat på pause: tidligere kildesæt kan ikke sammenlignes med EIA alene.':!data&&!error?'Henter observationer…':!d?.success?'Ingen gemte observationer endnu. Prøv Opdatér igen senere.':geo?'Ingen regionale omtaler matcher de seneste 72 timer.':'Ingen observationer i dette udvalg.')+'</p>'
   if(!items.length&&data&&d?.success){
    if(geo)list.insertAdjacentHTML('beforeend','<a class="mapReset" href="#marked/nyheder">Åbn verdensnyheder</a>')
    else if(sea&&choice)list.insertAdjacentHTML('beforeend','<button class="mapReset" data-all>Vis alle</button>')

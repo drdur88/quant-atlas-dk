@@ -1,3 +1,4 @@
+import {reviewedLegacyNews} from './legacy-news-rights.mjs'
 import {plot} from './energy-plot.mjs?v=2'
 import {day,buildModel,score,asOf,alignSeries} from './energy-model.mjs?v=3'
 const $=s=>document.querySelector(s),root=$('#energy'),desk=$('#enDesk'),lower=$('#enLower')
@@ -133,8 +134,8 @@ function storeRow(a){
  return row(a.country||a.name.split(' · ').slice(1).join(' · '),stamp(a.date)+(a.cached?' · Tidligere gemt':''),fmt(a.value,eu?1:2)+' '+a.unit,signed(diff,eu?1:2)+(eu?' pp.':' '+a.unit),tint(diff),'data-en-map="'+esc(a.id)+'"')
 }
 function articles(full){
- const items=snapshot.world.news.items.filter(n=>webURL(n.url))
- return block('Energinyt',items.slice(0,full?40:4).map(n=>'<a class="enArticle" href="'+webURL(n.url)+'" target="_blank" rel="noopener noreferrer"><small>'+esc(n.source)+' · '+stamp(n.time,true)+'</small>'+esc(n.title)+'</a>').join('')||'<p class="enNote">Ingen energihistorier i det aktuelle nyhedsudvalg.</p>',full?'<a href="#marked/nyheder">Verdensnyheder</a>':'<a href="#energi/nyt">Se alle</a>')
+ const items=reviewedLegacyNews(snapshot.world.news).items.filter(n=>webURL(n.url))
+ return block('Energinyt · EIA','<p class="enNote">Kun EIA-overskrifter med gennemgåede genbrugsvilkår; øvrige tidligere kilder er sat på pause.</p>'+(items.slice(0,full?40:4).map(n=>'<a class="enArticle" href="'+webURL(n.url)+'" target="_blank" rel="noopener noreferrer"><small>'+esc(n.source)+' · '+stamp(n.time,true)+'</small>'+esc(n.title)+'</a>').join('')||'<p class="enNote">Ingen validerede EIA-overskrifter i udtrækket.</p>'),full?'<a href="#marked/nyheder">Verdensnyheder</a>':'<a href="#energi/nyt">Se alle</a>')
 }
 function overview(){
  const w=snapshot.world
