@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "at": 1798473164641,
+  "approved": true,
+  "ok": 72,
+  "total": 74,
+  "guard": {
+    "feeds": 74,
+    "points": 6037,
+    "stale": 0,
+    "gaps": 0,
+    "revised": 0,
+    "missing": 0,
+    "models": 41
+  },
+  "source": {
+    "checked": 74,
+    "errors": 1,
+    "gated": 1,
+    "retried": 0,
+    "repaired": 0,
+    "recovered": 0,
+    "alternatives": 6
+  },
+  "quant": {
+    "signals": 53,
+    "energyScores": 18,
+    "comparisons": 2,
+    "backtests": 18,
+    "ridgeForecasts": 441,
+    "ridgeMaeBps": 35.554,
+    "zeroMaeBps": 30.568
+  },
+  "chief": {
+    "examples": 1188,
+    "estimates": 62,
+    "cleared": 0
+  },
+  "active": [
+    {
+      "agent": "Source Engineer",
+      "severity": "warning",
+      "code": "access_denied",
+      "feedId": 73,
+      "message": "Borerigge uden for USA og Canada. Udbyderen afviser adgang (HTTP 403). Fejl ved endnu en hentning.",
+      "action": "Afklar tilladelsen til automatisk hentning. Kontrollér månedsrækken International hos Baker Hughes. Bevar det daterede tal, indtil automatisk adgang virker. Se automation/feeds/alt.mjs.",
+      "key": "Source Engineer/access_denied/73/",
+      "since": 1798473164641,
+      "runs": 1,
+      "priority": 2
+    },
+    {
+      "agent": "Source Engineer",
+      "severity": "warning",
+      "code": "access_required",
+      "feedId": 52,
+      "message": "Amerikanske virksomhedsobligationer · stigende minus faldende. Automatisk adgang mangler.",
+      "action": "Afklar FINRA TRACE-adgang og ret til deling før aktivering. Bevar adgangsmarkeringen indtil da.",
+      "key": "Source Engineer/access_required/52/",
+      "since": 1798473164641,
+      "runs": 1,
+      "priority": 3
+    }
+  ],
+  "events": []
+}
