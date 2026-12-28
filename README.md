@@ -12,6 +12,7 @@ Agenternes arbejdsdeling:
 - **5 defensive sikkerhedsagenter:** [sikkerhedsteam](automation/security/README.md), daglige read-only kontroller og PR-kontrol.
 - **2 produktagenter:** [syntetisk brugertest og backlog-prioritering](automation/product/README.md), ugentlig read-only kørsel.
 - **2 forskningsagenter:** [kildeopdagelse og videnskabelig gennemgang](automation/agents/RESEARCH_QUALITY.md), ugentlige, versionerede rapporter.
+- **1 releasekoordinator:** [samlet evidens- og offentliggørelseskontrol](automation/RELEASE_AUDIT.md) forbinder agenternes resultater og markerer også kontroller, der ikke er kørt.
 
 Ingen nye abonnementer, LLM-kald eller API-nøgler er nødvendige. Automatiske kontroller kan ikke bevise sikkerhed, faktisk brugeroplevelse eller fremtidige resultater. Agenterne publicerer ingen nye kilder eller ændrer modeller uden gennemgang.
 

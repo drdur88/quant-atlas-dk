@@ -18,8 +18,8 @@ jobs:
           node-version: '24'
       - run: npm ci --prefix automation --ignore-scripts
       - run: node --test automation/*.test.mjs
-      - name: Kontrollér sikkerhedsagenternes offline-gate
-        run: node automation/security/check.mjs --summary
+      - name: Samlet evidens- og sikkerhedskontrol
+        run: node automation/release-audit.mjs
       - name: Test det gemte udtræk i Chrome
         run: |
           mkdir -p site/quant-atlas-dk
