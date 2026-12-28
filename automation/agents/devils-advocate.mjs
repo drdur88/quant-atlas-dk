@@ -1,9 +1,11 @@
+import {knowledge} from './knowledge.mjs'
+const policy=knowledge.devilsAdvocate
 // Challenge preselected hypotheses on chronological, paired holdout forecasts.
 // A positive difference means lower MAE for the model, in percentage points.
 // The reference forecast is supplied by the experiment, never fit on this set.
 const sum=xs=>xs.reduce((a,b)=>a+b,0)
 const mean=xs=>sum(xs)/xs.length
-const alpha=0.05
+const {alpha}=policy
 
 // Under the null, exchanging the model and reference losses within whole
 // blocks leaves the joint distribution unchanged (independent symmetric
@@ -59,11 +61,11 @@ function evaluate({id,test}){
   result.withoutLargest=mean(rest)
   // At least eight contiguous blocks, at least four observations per block.
   // Short or unusable tests count in the family with a conservative p of 1.
-  if(deltas.length<32){
+  if(deltas.length<policy.minTestRows){
     result.concerns.push('Der kræves mindst 32 testobservationer til bloktesten.')
     return result
   }
-  result.blocks=Math.min(14,Math.floor(deltas.length/4))
+  result.blocks=Math.min(policy.maxBlocks,Math.max(policy.minBlocks,Math.floor(deltas.length/policy.minRowsPerBlock)))
   result.p=blockTest(deltas,result.blocks)
   if(mean(deltas)<=0){
     result.verdict='Ingen forbedring'

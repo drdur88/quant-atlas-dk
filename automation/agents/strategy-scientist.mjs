@@ -1,3 +1,5 @@
+import {knowledge} from './knowledge.mjs'
+const policy=knowledge.strategyScientist
 // Fixed, nonnegative combination of the historical median and three features.
 // Fit by projected gradient on mean squared error, with a small L2 penalty.
 // The convex constraint makes SHAP exact without clipping negative outputs.
@@ -17,7 +19,7 @@ function project(v){
 }
 
 export function fitStrategy(data,features){
-  if(data.length<24)throw Error('For kort træningsperiode')
+  if(data.length<policy.minTrainingRows)throw Error('For kort træningsperiode')
   const baseline=median(data.map(r=>r.actual))
   const center=features.map((_,j)=>{
     const col=data.map(r=>r.x[j]).filter(Number.isFinite)
@@ -36,9 +38,9 @@ export function fitStrategy(data,features){
     }
   }
   const trace=gram[0][0]+gram[1][1]+gram[2][2]
-  const penalty=0.01*trace
+  const penalty=policy.penaltyFraction*trace
   let weights=[0,0,0]
-  for(let step=0;step<160&&trace>0;step++){
+  for(let step=0;step<policy.gradientSteps&&trace>0;step++){
     weights=project(weights.map((w,j)=>w+(rhs[j]-dot(gram[j],weights)-penalty*w)/(trace+penalty)))
   }
   const predict=row=>baseline+dot(weights,row.map(v=>v-baseline))

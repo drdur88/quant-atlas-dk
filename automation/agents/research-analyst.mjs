@@ -1,3 +1,5 @@
+import {knowledge} from './knowledge.mjs'
+const policy=knowledge.researchAnalyst
 // Abstracts are processed at ingestion. Only identifiers from this vocabulary
 // can reach the stored dataset. A cue records a mention, never an effect.
 const themes = [
@@ -43,8 +45,8 @@ const scan = text => concepts.filter(([,,re])=>re.test(text)).map(([id])=>id)
 
 export function abstractCues(text) {
   if(typeof text!=='string')return null
-  const body=text.slice(0,12000).replace(/<[^>]{1,400}>/g,' ').replace(/\s+/g,' ').trim()
-  if(body.length<45||/^(?:withdrawn|removed|no abstract available)\b/i.test(body))return null
+  const body=text.slice(0,policy.maxAbstractChars).replace(/<[^>]{1,400}>/g,' ').replace(/\s+/g,' ').trim()
+  if(body.length<policy.minAbstractChars||/^(?:withdrawn|removed|no abstract available)\b/i.test(body))return null
   return scan(body)
 }
 
@@ -54,7 +56,7 @@ function screen(row,now){
   const title=row.title.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()
   if(!title||title.length>420||/[<>]/.test(title)||/^(?:withdrawn|correction|errata?|erratum|retraction|editorial|corrigendum)\b/i.test(title))return null
   const date=row.date,at=Date.parse(date)
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(at)||new Date(at).toISOString().slice(0,10)!==date||at>now||now-at>365*day)return null
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(at)||new Date(at).toISOString().slice(0,10)!==date||at>now||now-at>policy.maxPaperAgeDays*day)return null
   const preprint=/^https:\/\/arxiv\.org\/abs\/\d{4}\.\d{4,5}(?:v[1-9]\d*)?$/.test(row.url)
   if(!preprint&&!/^https:\/\/doi\.org\/10\.\d{4,9}\/[-a-zA-Z0-9._;()/:]+$/.test(row.url))return null
   if(row.url.length>512||/\s|\/\.{1,2}(?:\/|$)/.test(row.url))return null
@@ -111,7 +113,7 @@ export function reviewPapers(papers,now=Date.now()){
     const weight=relevant.reduce((sum,[id])=>sum+idf(id)*(p.fromTitle.has(id)?1:0.4),0)
     const evidence=Number(p.abstract)+Number(methods.some(([id])=>p.tags.has(id)))+
       Number(checks.some(([id])=>p.fromAbstract.has(id)))
-    const score=(weight+evidence)/(1+(now-p.at)/(120*day))
+    const score=(weight+evidence)/(1+(now-p.at)/(policy.recencyDays*day))
     ranked.push({p,primary,score})
   }
   ranked.sort((a,b)=>b.score-a.score||b.p.at-a.p.at||a.p.url.localeCompare(b.p.url))
@@ -121,6 +123,6 @@ export function reviewPapers(papers,now=Date.now()){
     if(unique.has(id))rest.push(entry)
     else {unique.add(id);first.push(entry)}
   }
-  const items=[...first,...rest].slice(0,5).map(({p,primary})=>describe(p,primary))
+  const items=[...first,...rest].slice(0,policy.maxItems).map(({p,primary})=>describe(p,primary))
   return {screened:pool.length,abstracts:pool.filter(p=>p.abstract).length,items}
 }
