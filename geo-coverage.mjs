@@ -16,7 +16,7 @@ function reading(sample,previous,name){
     (delta===null?'':'<small>'+(delta>0?'+':'')+number(delta)+' siden sidst</small>')+'</div>'
 }
 export function mountCoverage(root,api){
-  const frames=archive(api.history).frames
+  const saved=archive(api.history),frames=saved.frames
   let index=frames.findIndex(f=>f.at===api.params.at)
   if(index<0)index=frames.length-1
   let site=sites.find(p=>p.id===api.params.id)||sites[0],live=api.params.now==='1'||index<0
@@ -45,6 +45,8 @@ export function mountCoverage(root,api){
     el('impact').hidden=!site.passage
     el('check').textContent=row.some(r=>!r?.[0])?'Uden friske positioner er trafikniveauet ukendt.':'Optælling af modtagne positioner. Dækningen kan variere.'
     if(prev)el('check').textContent+=' Ændringer er i forhold til '+stamp(prev.at)+'.'
+    const cooldowns=Object.entries(saved.retryUntil||{}).filter(([,at])=>at>Date.now())
+    if(cooldowns.length)el('check').textContent+=' Kildebegrænsning: '+cooldowns.map(([kind,at])=>(kind==='ship'?'Skibe':'Fly')+' tidligst nyt forsøg '+stamp(at)).join(' · ')+'.'
     const totals=coverageSummary(api.history,site.id)
     el('archiveSummary').textContent=totals.map(t=>(t.kind==='ship'?'Skibe':'Fly')+': '+t.positions+' med positioner, '+t.zero+' uden friske positioner, '+t.unavailable+' uden svar').join(' · ')
     el('archiveCount').textContent=frames.length+' stikprøver for '+site.name+'.'

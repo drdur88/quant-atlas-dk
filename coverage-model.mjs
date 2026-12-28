@@ -16,7 +16,7 @@ export function validExposure(x){
     Number.isSafeInteger(x[2])&&x[2]>0
 }
 export function archive(doc){
-  if(doc?.version!==1||!Array.isArray(doc.frames)||!doc.frames.every((f,i)=>
+  if(doc?.version!==1||(doc.retryUntil!==undefined&&(!doc.retryUntil||typeof doc.retryUntil!=='object'||Array.isArray(doc.retryUntil)||!Object.entries(doc.retryUntil).every(([k,v])=>channels.includes(k)&&Number.isSafeInteger(v)&&v>0&&v<9e15)))||!Array.isArray(doc.frames)||!doc.frames.every((f,i)=>
     Number.isSafeInteger(f.at)&&f.at>0&&f.at<9e15&&(!i||doc.frames[i-1].at<f.at)&&
     sites.every(({id})=>Array.isArray(f.rows?.[id])&&f.rows[id].length===2&&f.rows[id].every(x=>validExposure(x)&&(!x||Math.abs(x[2]-f.at)<180000)))
   ))throw Error('Ugyldige dækningsdata')
