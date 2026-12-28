@@ -48,3 +48,21 @@ test('Shared links reject impossible dates, unsupported views and invalid camera
   }
   assert.equal(sharedPlace('https://example.org/?globe=0,0,1,earth#lab'),null)
 })
+
+test('Place sharing restores optional canonical detail without leaking names or unrelated settings',()=>{
+ const view={lat:55.67,lon:12.57,zoom:12,mode:'earth',layer:'#marked',satellite:'',detail:'4424444',name:'Private name',token:'not-public'}
+ const href=placeLink('https://example.org/map/?session=private#radar',view)
+ const link=new URL(href)
+ assert.equal(link.searchParams.get('detail'),'4424444')
+ assert.ok(!href.includes('Private')&&!href.includes('session')&&!href.includes('token'))
+ const shared=sharedPlace(href)
+ assert.equal(shared.detail,'4424444')
+ assert.equal(shared.lat,55.67)
+ for(const bad of ['9999999','123','<script>','%','auto']){
+  const invalid=placeLink('https://example.org/map/',{...view,detail:bad})
+  assert.equal(new URL(invalid).searchParams.has('detail'),false)
+  const incoming=new URL(href)
+  incoming.searchParams.set('detail',bad)
+  assert.equal(sharedPlace(incoming).detail,undefined)
+ }
+})

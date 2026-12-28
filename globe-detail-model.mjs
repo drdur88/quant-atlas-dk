@@ -13,6 +13,26 @@ export const presets=Object.freeze({
 export function normalizeDetail(raw={}){
   return Object.fromEntries(fields.map(k=>[k,levels.includes(raw?.[k])?raw[k]:defaults[k]]))
 }
+// A master level is an explicit choice of display settings; Auto and manual
+// edits remain separate. Changing zoom never re-applies a master level.
+export const masterLevels=Object.freeze([
+  Object.freeze({name:'Ren klode',settings:presets.clean}),
+  Object.freeze({name:'Let',settings:presets.light}),
+  Object.freeze({name:'Balanceret',settings:Object.freeze({...defaults,labels:'medium',points:'medium',motion:'low'})}),
+  Object.freeze({name:'Analyse',settings:presets.research})
+])
+export function masterSettings(value){
+  return Number.isInteger(value)&&value>=0&&value<masterLevels.length?normalizeDetail(masterLevels[value].settings):null
+}
+export function identifyMasterLevel(value){
+  const n=normalizeDetail(value)
+  const index=masterLevels.findIndex(({settings})=>fields.every(k=>settings[k]===n[k]))
+  return index<0?null:index
+}
+export function markerVisibility(shown,total){
+  if(!Number.isInteger(total)||total<0||!Number.isInteger(shown)||shown<0||shown>total)return null
+  return {shown,total,hidden:total-shown,status:total===0?'empty':shown<total?'hidden':'all'}
+}
 export function identifyPreset(value){
   const n=normalizeDetail(value)
   return Object.entries(presets).find(([,v])=>fields.every(k=>v[k]===n[k]))?.[0]||'custom'
