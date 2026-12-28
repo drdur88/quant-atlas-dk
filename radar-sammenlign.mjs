@@ -57,6 +57,18 @@ export function seriesFor(status,energy){
   return all
 }
 
+// Preserve the existing comma-delimited export. Header cells are text; CSV
+// quoting alone does not stop spreadsheet formula-like leading characters.
+export function comparisonCsv(pair,rows){
+  const columns=pair.map(s=>{
+    let text=s.name+' ('+s.unit+')'
+    if(/^[\s\uFEFF]*[=+@-]/.test(text)||/^[\t\r\n]/.test(text))text="'"+text
+    return '"'+text.replaceAll('"','""')+'"'
+  })
+  const key=pair[0].period==='day'||pair[0].period==='month'?'registreret_dato_ikke_samtidig_kurs':'registreret_interval_ikke_udgivelsestid'
+  return ['UTC,'+columns.join(',')+',tidsnoegle_type',...rows.map(([t,a,b])=>[new Date(t).toISOString(),a,b,key].join(','))].join('\r\n')
+}
+
 export function pairedRows(a,b){
   if(a.period!==b.period||a.id===b.id)return []
   const rows=[]
@@ -285,10 +297,7 @@ export function mount(root,{status,energy,parts=[],level='explorer'}){
     if(Number.isFinite(next)){e.preventDefault();move(next)}
   }
   if(detail)$('[data-csv]').onclick=()=>{
-    const columns=pair.map(s=>s.name+' ('+s.unit+')')
-    const csv=['UTC,'+columns.map(s=>'"'+s.replaceAll('"','""')+'"').join(',')+',tidsnoegle_type',
-      ...visible.map(([t,a,b])=>[new Date(t).toISOString(),a,b,pair[0].period==='day'||pair[0].period==='month'?'registreret_dato_ikke_samtidig_kurs':'registreret_interval_ikke_udgivelsestid'].join(','))].join('\r\n')
-    download('QuantAtlas-'+pair[0].id+'-'+pair[1].id+'.csv',csv,'text/csv')
+    download('QuantAtlas-'+pair[0].id+'-'+pair[1].id+'.csv',comparisonCsv(pair,visible),'text/csv')
   }
   select(true)
   const observer=new ResizeObserver(draw)
