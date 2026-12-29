@@ -1,22 +1,22 @@
 {
   "version": 1,
-  "at": 1798528616959,
+  "at": 1798563766081,
   "approved": true,
-  "ok": 72,
+  "ok": 71,
   "total": 74,
   "held": 2,
   "guard": {
     "feeds": 74,
-    "points": 6090,
+    "points": 6097,
     "stale": 0,
     "gaps": 0,
-    "revised": 0,
+    "revised": 85,
     "missing": 0,
     "models": 35
   },
   "source": {
     "checked": 74,
-    "errors": 1,
+    "errors": 2,
     "gated": 1,
     "retried": 0,
     "repaired": 0,
@@ -24,13 +24,13 @@
     "alternatives": 6
   },
   "quant": {
-    "signals": 53,
+    "signals": 52,
     "energyScores": 18,
-    "comparisons": 1,
+    "comparisons": 2,
     "backtests": 18,
-    "ridgeForecasts": 444,
-    "ridgeMaeBps": 35.304,
-    "zeroMaeBps": 29.394
+    "ridgeForecasts": 446,
+    "ridgeMaeBps": 33.897,
+    "zeroMaeBps": 29.539
   },
   "chief": {
     "examples": 1225,
@@ -42,25 +42,37 @@
       "agent": "Source Engineer",
       "severity": "warning",
       "code": "publication_hold",
-      "feedId": 73,
-      "message": "Borerigge uden for USA og Canada. Hentning og ny deling sat på pause: seneste dokumenterede forsøg 28.12.2026 blev afvist (HTTP 403); udgivernes genbrugsvilkår er ikke entydigt afklaret. Måneds-gennemsnit uden for USA/Canada med geografiske undtagelser og særdefinition for Saudi-Arabien. Daterede tidligere tal er ikke ny tilladelse. Udbyderens kalender kontrolleret 28.12.2026: decembertallet planlagt 8. januar 2027.",
-      "action": "Afklar Baker Hughes’ gældende genbrugsvilkår før ny hentning i automation/feeds/alt.mjs. Bevar de daterede observationer og undgå alternative adgangsveje ved afvisning.",
-      "key": "Source Engineer/publication_hold/73/",
+      "feedId": 52,
+      "message": "Amerikanske virksomhedsobligationer · stigende minus faldende. Hentning og ny deling sat på pause. Målingen er TRACE Corporate Debt (All Securities): antal obligationsudstedelser med højere minus lavere dagslukkekurs end forrige lukkekurs. Ingen gratis, nøglefri og delingsgodkendt ækvivalent er verificeret.",
+      "action": "Afklar FINRA TRACE-adgang og efterlevelse af delingsvilkår for offentlig JSON/CSV i automation/feeds/derivs.mjs. Tilføj ikke adgangsnøgle før dette er afklaret.",
+      "key": "Source Engineer/publication_hold/52/",
       "since": 1798528064883,
-      "runs": 2,
+      "runs": 3,
       "priority": 2
     },
     {
       "agent": "Source Engineer",
       "severity": "warning",
       "code": "publication_hold",
-      "feedId": 52,
-      "message": "Amerikanske virksomhedsobligationer · stigende minus faldende. Hentning og ny deling sat på pause. Målingen er TRACE Corporate Debt (All Securities): antal obligationsudstedelser med højere minus lavere dagslukkekurs end forrige lukkekurs. Ingen gratis, nøglefri og delingsgodkendt ækvivalent er verificeret.",
-      "action": "Afklar FINRA TRACE-adgang og efterlevelse af delingsvilkår for offentlig JSON/CSV i automation/feeds/derivs.mjs. Tilføj ikke adgangsnøgle før dette er afklaret.",
-      "key": "Source Engineer/publication_hold/52/",
+      "feedId": 73,
+      "message": "Borerigge uden for USA og Canada. Hentning og ny deling sat på pause: seneste dokumenterede forsøg 28.12.2026 blev afvist (HTTP 403); udgivernes genbrugsvilkår er ikke entydigt afklaret. Måneds-gennemsnit uden for USA/Canada med geografiske undtagelser og særdefinition for Saudi-Arabien. Daterede tidligere tal er ikke ny tilladelse. Udbyderens kalender kontrolleret 28.12.2026: decembertallet planlagt 8. januar 2027.",
+      "action": "Afklar Baker Hughes’ gældende genbrugsvilkår før ny hentning i automation/feeds/alt.mjs. Bevar de daterede observationer og undgå alternative adgangsveje ved afvisning.",
+      "key": "Source Engineer/publication_hold/73/",
       "since": 1798528064883,
-      "runs": 2,
-      "priority": 3
+      "runs": 3,
+      "priority": 2
+    },
+    {
+      "agent": "Source Engineer",
+      "severity": "warning",
+      "code": "transport",
+      "feedId": 13,
+      "message": "Danmark · forbrugerprisindeks. Forbindelsen mislykkedes. Nyt udfald.",
+      "action": "Afvent næste planlagte hentning. Kontrollér tjenestens drift ved gentagne fejl. Sammenlign PRIS01 med OECD, alle varer og tjenester, 2025 = 100. Se automation/feeds/macro.mjs.",
+      "key": "Source Engineer/transport/13/",
+      "since": 1798563766081,
+      "runs": 1,
+      "priority": 2
     }
   ],
   "events": []
