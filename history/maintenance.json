@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "at": 1798580718346,
+  "at": 1798582295815,
   "approved": true,
   "ok": 72,
   "total": 74,
@@ -20,22 +20,22 @@
     "gated": 1,
     "retried": 0,
     "repaired": 0,
-    "recovered": 1,
+    "recovered": 0,
     "alternatives": 6
   },
   "quant": {
     "signals": 53,
     "energyScores": 18,
-    "comparisons": 1,
+    "comparisons": 2,
     "backtests": 18,
     "ridgeForecasts": 446,
-    "ridgeMaeBps": 33.186,
-    "zeroMaeBps": 28.804
+    "ridgeMaeBps": 33.423,
+    "zeroMaeBps": 29.027
   },
   "chief": {
-    "examples": 1230,
+    "examples": 1263,
     "estimates": 65,
-    "cleared": 1
+    "cleared": 0
   },
   "active": [
     {
@@ -47,7 +47,7 @@
       "action": "Afklar FINRA TRACE-adgang og efterlevelse af delingsvilkår for offentlig JSON/CSV i automation/feeds/derivs.mjs. Tilføj ikke adgangsnøgle før dette er afklaret.",
       "key": "Source Engineer/publication_hold/52/",
       "since": 1798528064883,
-      "runs": 6,
+      "runs": 7,
       "priority": 2
     },
     {
@@ -59,18 +59,9 @@
       "action": "Afklar Baker Hughes’ gældende genbrugsvilkår før ny hentning i automation/feeds/alt.mjs. Bevar de daterede observationer og undgå alternative adgangsveje ved afvisning.",
       "key": "Source Engineer/publication_hold/73/",
       "since": 1798528064883,
-      "runs": 6,
+      "runs": 7,
       "priority": 2
     }
   ],
-  "events": [
-    {
-      "agent": "Source Engineer",
-      "severity": "info",
-      "code": "recovered",
-      "feedId": 13,
-      "message": "Danmark · forbrugerprisindeks. Kilden leverer data igen.",
-      "action": "Følg næste planlagte hentning."
-    }
-  ]
+  "events": []
 }
