@@ -1,4 +1,5 @@
 import {deltaText} from './insights.mjs'
+import {sphericalArea} from './globe-area.mjs?v=751'
 
 const $=s=>document.querySelector(s)
 const rad=Math.PI/180
@@ -54,9 +55,11 @@ export function globeTools(canvas,geo) {
   const borders=$('#globeBorders')
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   let pins=[],measuring=false,hovered='',activeRow,shift=0,light=false,activeMode='atlas'
-  let pathMode=false,pathAdding=false,path=[],pathInitialized=false
+  let pathMode=false,pathAdding=false,path=[],pathInitialized=false,areaMode=false,closedArea=null
   const currentPins=()=>pathMode?path:pins
   const approx=km=>fmt(Math.round(km*10)/10)
+  const areaText=a=>a.km2<1?fmt(Math.round(a.km2*1e6))+' m²':approx(a.km2)+' km²'
+  const areaErrors={points:'Vælg mindst tre punkter.',duplicate:'To punkter er ens eller højst 1 meter fra hinanden.',extent:'Området er for stort eller går nær modpunkter. Brug et mindre område.',flat:'Punkterne danner en flad, næsten flad eller for lille polygon. Fjern et punkt og vælg et nyt.',intersection:'Siderne krydser eller berører hinanden. Vælg punkterne langs kanten.'}
   const pathSummary=()=>path.length>1?'ca. '+approx(measurePath(path).total)+' km':'0 km'
   const lines={earth:false,atlas:true,intel:true}
   const toggle=$('#dockToggle')
@@ -66,7 +69,7 @@ export function globeTools(canvas,geo) {
     collapsed=collapsed&&!toggle.hidden
     dock.classList.toggle('collapsed',collapsed)
     toggle.setAttribute('aria-expanded',String(!collapsed))
-    toggle.textContent=collapsed?(pathMode?(pathAdding?'Næste punkt · '+pathSummary():'Vis strækning · '+pathSummary()):measuring?'Vælg slutpunkt B':pins.length===2?$('#pinInfo').textContent:'Vis panel'):'Skjul panel'
+    toggle.textContent=collapsed?(pathMode?(pathAdding?'Næste punkt · '+pathSummary():closedArea?(closedArea.valid?'Areal ca. '+areaText(closedArea):'Areal ikke beregnet'):'Vis strækning · '+pathSummary()):measuring?'Vælg slutpunkt B':pins.length===2?$('#pinInfo').textContent:'Vis panel'):'Skjul panel'
   }
   toggle.onclick=()=>syncDock(!dock.classList.contains('collapsed'))
   function reveal(){
@@ -133,7 +136,7 @@ export function globeTools(canvas,geo) {
     visit(center,center.zoom)
   }
   function renderPins() {
-    const shown=currentPins(),result=pathMode?measurePath(path):null
+    const shown=currentPins(),result=pathMode?measurePath(path):null,area=closedArea=pathMode&&areaMode?sphericalArea(path):null
     panel.hidden=!pathMode&&!pins.length
     panel.dataset.mode=pathMode?'path':'pair'
     box.classList.toggle('measuring',pathMode?pathAdding:measuring)
@@ -166,10 +169,13 @@ export function globeTools(canvas,geo) {
     $('#pathAdd').disabled=path.length>=MAX_PATH_POINTS
     $('#pathUndo').disabled=!path.length
     $('#pathReset').disabled=!path.length
+    $('#pathArea').hidden=pathAdding||path.length<3
+    $('#pathArea').setAttribute('aria-pressed',String(areaMode))
+    $('#pathArea').textContent=areaMode?'Åbn strækning':'Luk polygon · mål areal'
     measure.textContent=measuring?'Annullér':pins.length===2?'Nyt slutpunkt':'Mål afstand'
     measure.setAttribute('aria-pressed',String(measuring))
     $('#pinClear').textContent=pins.length>1?'Fjern nåle':'Fjern nål'
-    $('#pinInfo').textContent=pathMode?('Storcirkelstrækning · '+pathSummary()+' · '+result.segments.length+' delstrækninger. '+(path.length>=MAX_PATH_POINTS?'Maks. '+MAX_PATH_POINTS+' punkter. ':pathAdding?'Vælg næste punkt eller tryk P. ':'Tilføj flere punkter eller afslut. ')+(result.segments.some(s=>s.ambiguous)?'Bue udeladt nær modpunkter. ':'')+'Kuglemodel, ikke vej, sejlrute eller terræn.'):measuring?'Vælg slutpunkt B på globussen eller fra en stedprofil.':
+    $('#pinInfo').textContent=pathMode?('Storcirkelstrækning · '+pathSummary()+' · '+result.segments.length+' delstrækninger. '+(path.length>=MAX_PATH_POINTS?'Maks. '+MAX_PATH_POINTS+' punkter. ':pathAdding?'Vælg næste punkt eller tryk P. ':'Tilføj flere punkter eller afslut. ')+(result.segments.some(s=>s.ambiguous)?'Bue udeladt nær modpunkter. ':'')+'Kuglemodel, ikke vej, sejlrute eller terræn.'+(area?(area.valid?' Lukket polygon · ca. '+areaText(area)+' · lukning '+path.length+' → 1 ca. '+approx(distance(path.at(-1),path[0]))+' km · omkreds ca. '+approx(area.perimeter)+' km. Kuglemodel, ikke landmåling eller terræn.':' Areal ikke beregnet: '+areaErrors[area.reason]):path.length>=3&&!pathAdding?' Vælg areal for at lukke polygonen.':'')):measuring?'Vælg slutpunkt B på globussen eller fra en stedprofil.':
       pins.length===2?'Storcirkelafstand · ca. '+fmt(Math.round(distance(...pins)*10)/10)+' km':
       pins.length?'Vælg nålen for at vende tilbage.':''
     syncDock(false)
@@ -181,6 +187,7 @@ export function globeTools(canvas,geo) {
     const pin={lon:a.lon,lat:a.lat,label:name(a)||geo.country(a.lon,a.lat)||'Kortpunkt'}
     if(pathMode){
       if(path.length>=MAX_PATH_POINTS)return
+      areaMode=false
       path=[...path,pin]
       if(path.length>=MAX_PATH_POINTS)pathAdding=false
     }else if(measuring){
@@ -218,11 +225,19 @@ export function globeTools(canvas,geo) {
   }
   $('#pathAdd').onclick=()=>{
     if(path.length>=MAX_PATH_POINTS)return
-    pathAdding=!pathAdding;renderPins()
+    pathAdding=!pathAdding;if(pathAdding)areaMode=false;renderPins()
     if(pathAdding)addOnMap()
   }
-  $('#pathUndo').onclick=()=>{path=path.slice(0,-1);renderPins();if(!path.length)$('#pathAdd').focus({preventScroll:true})}
-  $('#pathReset').onclick=()=>{path=[];pathAdding=true;renderPins();addOnMap()}
+  $('#pathArea').onclick=()=>{
+    if(path.length<3||pathAdding)return
+    areaMode=!areaMode
+    renderPins()
+    // The result adds text above this button. Preserve the active control in
+    // the short fullscreen dock rather than leaving its focus below the fold.
+    if(box.classList.contains('enlarged'))$('#pathArea').scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+  }
+  $('#pathUndo').onclick=()=>{path=path.slice(0,-1);if(path.length<3)areaMode=false;renderPins();if(!path.length)$('#pathAdd').focus({preventScroll:true})}
+  $('#pathReset').onclick=()=>{path=[];pathAdding=true;areaMode=false;renderPins();addOnMap()}
   $('#pathBack').onclick=()=>{pathMode=false;pathAdding=false;renderPins();$('#pinPath').focus({preventScroll:true})}
   $('#pinClear').onclick=()=>{
     measuring=false;pins=[]
@@ -284,7 +299,7 @@ export function globeTools(canvas,geo) {
     get measuring(){return pathMode?pathAdding:measuring},
     get pins(){return currentPins()},
     get pathMode(){return pathMode},
-    get pathLines(){return pathMode?pathLines(path):[]},
+    get pathLines(){return pathMode?[...pathLines(path),...(closedArea?.valid?pathLines([path.at(-1),path[0]]):[])]:[]},
     get hovered(){return hovered},
     get sunTime(){return light&&activeMode==='earth'?Date.now()+shift*3600000:null},
     get borders(){return lines[activeMode]},

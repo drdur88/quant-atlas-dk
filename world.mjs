@@ -5,7 +5,7 @@ import {mountPlaces} from './globe-places.mjs?v=750'
 import {mountCountry} from './globe-country.mjs?v=750'
 import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=744'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=750'
+import {earth} from './earth.mjs?v=751'
 import {showSourceStatus} from './source-status.mjs?v=749'
 import {layers,layerPoints,risks} from './layers.mjs?v=748'
 const atlas=layers()
