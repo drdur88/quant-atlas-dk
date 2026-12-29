@@ -70,4 +70,78 @@ try{
     console.log(width+'px',frame,'Drawer, search, data invariants, keyboard and archive recovery PASS')
     await c.close()
   }
+  for(const [width,height] of [[844,390],[568,320]]){
+    const c=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+    await c.route('**/*',r=>r.request().url().startsWith(server.base)?r.continue():r.abort())
+    await c.routeWebSocket('**/*',ws=>ws.close())
+    for(const rotate of [false,true]){
+      const p=await c.newPage(),errors=[]
+      p.on('pageerror',err=>errors.push(err.message))
+      if(rotate)await p.setViewportSize({width:height,height:width})
+      await p.goto(server.base)
+      await p.waitForFunction(()=>document.querySelector('#detailCue')?.textContent.includes('markører'))
+      if(rotate)await p.setViewportSize({width,height})
+      const frame=await p.evaluate(async()=>{
+        await document.fonts.ready
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+        const earth=document.querySelector('#earth'),box=earth.getBoundingClientRect()
+        // Same orthographic centre and radius as earth.mjs at 1×.
+        const x=box.left+box.width*.5,y=box.top+box.height*.49,r=Math.min(box.width*.47,box.height*.467)
+        const globe=r>0&&x-r>=0&&x+r<=innerWidth&&y-r>=0&&y+r<=innerHeight&&
+          [[0,0],[-1,0],[1,0],[0,-1],[0,1]].every(([dx,dy])=>document.elementFromPoint(x+dx*(r-1),y+dy*(r-1))===earth)
+        const nav=[...document.querySelectorAll('header .qa-group > button')]
+        const ids=['openPlaces','openLayers','openTools','togglePlaces','detailToggle','modeHelp','foldTools',
+          'pointSearch','expandEarth','zoomIn','zoomLevel','zoomOut','homeEarth','globeSpin','globeSun','globeBorders','globePin']
+        const blocked=[...ids.map(id=>document.getElementById(id)),...nav].filter(el=>{
+          const b=el.getBoundingClientRect()
+          return !b.width||!b.height||b.left<0||b.top<0||b.right>innerWidth+1||b.bottom>innerHeight+1||
+            !el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+        }).map(el=>el.id||el.textContent)
+        return {globe,diameter:Math.round(2*r),blocked,nav:nav.length,overflow:document.documentElement.scrollWidth-innerWidth}
+      })
+      const label=width+'×'+height+(rotate?' rotated':' direct')+' '+JSON.stringify(frame)
+      assert.ok(frame.globe&&frame.diameter>=(width===844?260:185)&&frame.nav===5&&!frame.overflow&&!frame.blocked.length,label)
+      // Coordinate taps never auto-scroll an off-screen control into reach.
+      async function tapAndReadZoom(id){
+        if(id){
+          const b=await p.locator('#'+id).boundingBox()
+          assert.ok(b,label+' '+id)
+          await p.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)
+        }
+        const state=await p.evaluate(()=>({
+          scrollY,expanded:!!document.querySelector('#globeBox.enlarged')||!!document.fullscreenElement,
+          zoom:document.querySelector('#zoomLevel').valueAsNumber
+        }))
+        assert.equal(state.scrollY,0,label+' '+id)
+        assert.equal(state.expanded,false,label+' '+id)
+        return state.zoom
+      }
+      assert.equal(await tapAndReadZoom(),0)
+      const near=await tapAndReadZoom('zoomIn'),far=await tapAndReadZoom('zoomOut')
+      assert.ok(near>0&&far<near&&await tapAndReadZoom('zoomLevel')>far,label)
+      assert.equal(await tapAndReadZoom('homeEarth'),0)
+      await tapAndReadZoom('openLayers')
+      const active=await p.locator('#layers [aria-current=true]').textContent()
+      assert.equal(await p.locator('#drawerResults [aria-current=true]').innerText(),active)
+      const layers=await p.locator('#drawerResults button').evaluateAll(nodes=>nodes.map(el=>{
+        const b=el.getBoundingClientRect()
+        return b.top>=0&&b.bottom<=innerHeight&&el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+      }))
+      assert.ok(layers.length===8&&layers.every(Boolean),label)
+      const shipping=p.locator('#drawerResults').getByRole('button',{name:'Skibsruter',exact:true})
+      const bounds=await shipping.boundingBox()
+      await p.touchscreen.tap(bounds.x+bounds.width/2,bounds.y+bounds.height/2)
+      await p.locator('.earth-key .routeKey').waitFor()
+      assert.ok(await p.evaluate(()=>{
+        const rect=s=>document.querySelector(s).getBoundingClientRect()
+        return scrollY===0&&rect('#layerContext').top>=rect('#openTools').bottom&&
+          rect('#layerContext').bottom<=rect('.earth-key').top&&rect('.earth-key').bottom<=rect('header nav').top
+      }),label+' shipping legend')
+      assert.equal(await p.locator('#exploreDrawer').isVisible(),false)
+      assert.deepEqual(errors,[])
+      console.log(label,'Landscape touch controls and layer drawer PASS')
+      await p.close()
+    }
+    await c.close()
+  }
 }finally{await browser.close();await server.close()}
