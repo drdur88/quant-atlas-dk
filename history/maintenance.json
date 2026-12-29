@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "at": 1798564844885,
+  "at": 1798566459687,
   "approved": true,
   "ok": 71,
   "total": 74,
@@ -33,7 +33,7 @@
     "zeroMaeBps": 29.539
   },
   "chief": {
-    "examples": 1228,
+    "examples": 1229,
     "estimates": 65,
     "cleared": 0
   },
@@ -47,7 +47,7 @@
       "action": "Afklar FINRA TRACE-adgang og efterlevelse af delingsvilkår for offentlig JSON/CSV i automation/feeds/derivs.mjs. Tilføj ikke adgangsnøgle før dette er afklaret.",
       "key": "Source Engineer/publication_hold/52/",
       "since": 1798528064883,
-      "runs": 4,
+      "runs": 5,
       "priority": 2
     },
     {
@@ -59,7 +59,7 @@
       "action": "Afklar Baker Hughes’ gældende genbrugsvilkår før ny hentning i automation/feeds/alt.mjs. Bevar de daterede observationer og undgå alternative adgangsveje ved afvisning.",
       "key": "Source Engineer/publication_hold/73/",
       "since": 1798528064883,
-      "runs": 4,
+      "runs": 5,
       "priority": 2
     },
     {
@@ -71,7 +71,7 @@
       "action": "Afvent næste planlagte hentning. Kontrollér tjenestens drift ved gentagne fejl. Sammenlign PRIS01 med OECD, alle varer og tjenester, 2025 = 100. Se automation/feeds/macro.mjs.",
       "key": "Source Engineer/transport/13/",
       "since": 1798563766081,
-      "runs": 2,
+      "runs": 3,
       "priority": 2
     }
   ],
