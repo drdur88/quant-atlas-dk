@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "at": 1798563766081,
+  "at": 1798564844885,
   "approved": true,
   "ok": 71,
   "total": 74,
@@ -10,7 +10,7 @@
     "points": 6097,
     "stale": 0,
     "gaps": 0,
-    "revised": 85,
+    "revised": 0,
     "missing": 0,
     "models": 35
   },
@@ -33,7 +33,7 @@
     "zeroMaeBps": 29.539
   },
   "chief": {
-    "examples": 1225,
+    "examples": 1228,
     "estimates": 65,
     "cleared": 0
   },
@@ -47,7 +47,7 @@
       "action": "Afklar FINRA TRACE-adgang og efterlevelse af delingsvilkår for offentlig JSON/CSV i automation/feeds/derivs.mjs. Tilføj ikke adgangsnøgle før dette er afklaret.",
       "key": "Source Engineer/publication_hold/52/",
       "since": 1798528064883,
-      "runs": 3,
+      "runs": 4,
       "priority": 2
     },
     {
@@ -59,7 +59,7 @@
       "action": "Afklar Baker Hughes’ gældende genbrugsvilkår før ny hentning i automation/feeds/alt.mjs. Bevar de daterede observationer og undgå alternative adgangsveje ved afvisning.",
       "key": "Source Engineer/publication_hold/73/",
       "since": 1798528064883,
-      "runs": 3,
+      "runs": 4,
       "priority": 2
     },
     {
@@ -67,11 +67,11 @@
       "severity": "warning",
       "code": "transport",
       "feedId": 13,
-      "message": "Danmark · forbrugerprisindeks. Forbindelsen mislykkedes. Nyt udfald.",
+      "message": "Danmark · forbrugerprisindeks. Forbindelsen mislykkedes.",
       "action": "Afvent næste planlagte hentning. Kontrollér tjenestens drift ved gentagne fejl. Sammenlign PRIS01 med OECD, alle varer og tjenester, 2025 = 100. Se automation/feeds/macro.mjs.",
       "key": "Source Engineer/transport/13/",
       "since": 1798563766081,
-      "runs": 1,
+      "runs": 2,
       "priority": 2
     }
   ],
