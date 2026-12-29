@@ -19,7 +19,7 @@ export function setupStudio(map,{load,prepare}){
   const tabs=$('geoTools'),station=$('geoStation'),body=$('geoContent'),badge=$('geoBadge'),min=$('geoMin')
   let key='',generation=0,cleanup,started=false
   const compact={coverage:'Dækning',weather:'Vejr',impact:'Analyse',time:'Tid',traffic:'Trafik',radar:'Radar',flows:'Handel',scenario:'Scenarie',xai:'AI',terrain:'3D'}
-  tabs.innerHTML=tools.map(([id,label,d])=>'<button type="button" data-tool="'+id+'" aria-label="'+label+'" title="'+label+'" '+(id==='terrain'?'aria-haspopup="dialog"':'aria-controls="geoStation" aria-pressed="false"')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg><span>'+label+'</span><span class="gs-short">'+compact[id]+'</span></button>').join('')
+  tabs.innerHTML=tools.map(([id,label,d])=>'<button type="button" data-tool="'+id+'" title="'+label+'" '+(id==='terrain'?'aria-haspopup="dialog"':'aria-controls="geoStation" aria-pressed="false"')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg><span>'+label+'</span><span class="gs-short">'+compact[id]+'</span></button>').join('')
   function query(id){
     if(location.protocol==='file:')return
     const u=new URL(location.href)

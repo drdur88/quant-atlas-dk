@@ -71,7 +71,7 @@
     const intra = ts%86400000 || r.kind==='close' || id===23 || id===70
     const date = intra ? new Intl.DateTimeFormat('da-DK',{timeZone:'Europe/Copenhagen',day:'numeric',month:'short'}).format(ts)+' '+hour.format(ts).replace('.',':') : stamp.format(ts)
     const title = r.label+(r.kind==='close'?' · timeluk':'')+' · '+number.format(value)+' '+r.unit+' · '+observation(r,ts)+' · Ændring fra forrige måling, kurve for op til 30 observationer'
-    return `<button type="button" class="pulseItem" data-metric="${id}" title="${esc(title)}" aria-label="${esc(title+' · '+delta)}">
+    return `<button type="button" class="pulseItem" data-metric="${id}" title="${esc(title)}">
       <span>${esc(name)}</span><b>${number.format(value)}${r.unit==='%'?' %':''}</b>
       <small><em style="color:${tone}">${esc(delta)}</em>${esc(date)}</small>
       ${spark(r.points,tone)}</button>`
