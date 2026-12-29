@@ -44,7 +44,7 @@ export function mountGlobeLayout(doc=document){
 export function guideIntro(){return `<h2 id="modalTitle">Guide til jordkloden</h2>
  <section id="globeGuide" aria-label="Kom i gang med gratisværktøjer">
   <p>Brug publicerede data og indbyggede værktøjer uden egen API-nøgle. Udbydernes brugsvilkår kan variere.</p>
-  <h3>1. Udforsk</h3><p><strong>Find sted</strong> søger; <strong>Detaljer</strong> justerer lag. Home nulstiller.</p>
+  <h3>1. Udforsk</h3><p>Vælg <strong>Søg efter land eller by</strong> for at finde eller gemme et sted. Vælg et lag, og brug <strong>Detaljer</strong> til at justere visningen. Home nulstiller kortet.</p>
   <h3>2. Kontrollér og hent data</h3>
   <div class="detailbuttons guideActions">
    <button class="outlined" type="button" data-guide-tool="coverage">Dækning og stikprøver</button>

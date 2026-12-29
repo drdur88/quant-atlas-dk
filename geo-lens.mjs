@@ -11,7 +11,6 @@ const date=t=>new Date(t).toLocaleDateString('da-DK',{day:'numeric',month:'short
 const stamp=t=>date(t)+' · '+new Date(t).toISOString().slice(11,16)+' UTC'
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const highlight='#ffab89',mint='#73f4d0',blue='#89d7ff'
-const anchor={passages:[46,18],ports:[101,25],oil:[-96,38,1.9],gas:[-96,38,1.9],euGas:[9,50,2.1],banks:[-32,40],markets:[-17,29],scores:[-33,42],news:[15,22]}
 const layers={markets:'Børser',...categories,scores:'Afvigelser',news:'Geopolitik'}
 const source={passages:'IMF PortWatch · 7 dage',ports:'IMF PortWatch · 7 dage',oil:'EIA',gas:'EIA',euGas:'KYOS',banks:'Centralbankernes meddelelser',markets:'Planlagte børstider',scores:'QuantAtlas · højeste score ved stedet',news:'Udvalgte nyhedsoverskrifter · 24 timer'}
 function option(value,label){return '<option value="'+escape(value)+'">'+escape(label)+'</option>'}
@@ -51,16 +50,16 @@ export function mountTime(root,api){
   root.innerHTML='<label>Kortlag<select id="gsLayer" class="gs-control">'+values(Object.entries(layers))+'</select></label>'+
     '<div class="gs-panel"><label>Registreret i QuantAtlas<output id="gsDate" class="gs-title"></output><input type="range" min="0" max="'+index+'" value="'+index+'" step="1" id="gsDay" aria-label="Historisk udtræk"></label>'+
     '<div class="gs-buttons"><button class="gs-action" id="gsBack" aria-label="Forrige udtræk">←</button><button class="gs-action" id="gsPlay">Afspil</button><button class="gs-action" id="gsNext" aria-label="Næste udtræk">→</button></div><small id="gsSpan"></small></div>'+
-    '<p id="gsReplacement" class="gs-note" role="status" hidden></p><label>Sted<select class="gs-control" id="gsPlace"></select></label><div id="gsReading" class="gs-panel"></div><div id="gsJump"></div>'+
+    '<p id="gsReplacement" class="gs-note" role="status" hidden></p><label>Sted<select class="gs-control" id="gsPlace"></select></label><button class="gs-action" id="gsLocate">Vis sted på kortet</button><div id="gsReading" class="gs-panel"></div><div id="gsJump"></div>'+
     '<p class="gs-note">Hvert trin viser dagens seneste gemte udtræk i UTC. Målinger kan være ældre. Baggrundskort, sollys og satellitdato styres separat.</p>'
   const $=s=>root.querySelector('#gs'+s)
   $('Layer').value=layer
   function stop(){clearInterval(timer);timer=null;$('Play').textContent='Afspil'}
-  function render(fly=false){
+  function render(){
     const frame=frames[index],points=timePoints(doc,frame,layer)
     const point=points.find(a=>a.id===chosen)||points[0]
     chosen=point?.id
-    const pick=id=>{stop();chosen=id;render(true)}
+    const pick=id=>{stop();chosen=id;render()}
     $('Day').value=index
     $('Day').setAttribute('aria-valuetext',stamp(frame.at))
     $('Date').textContent=stamp(frame.at)
@@ -86,15 +85,12 @@ export function mountTime(root,api){
     const plot=points.map(p=>({...p,selected:p===point,label:p.name+(typeof p.value==='number'?' · '+compact(p.value):layer==='markets'?' · '+p.value:''),size:p===point?7:4}))
     api.badge(layers[layer]+' · '+date(frame.at))
     api.plot({points:plot,onPick:p=>pick(p.id)})
-    if(fly&&point)api.fly(focus(point))
+    $('Locate').hidden=!point
+    $('Locate').onclick=()=>{if(point)api.fly(focus(point))}
   }
   function step(pos){replacement='';index=Math.max(0,Math.min(frames.length-1,pos));render()}
-  function centre(){
-    const [lon,lat,zoom=1]=anchor[layer]
-    api.fly({lon,lat,zoom})
-  }
-  $('Layer').onchange=e=>{stop();chosen=null;layer=e.target.value;centre();render()}
-  $('Place').onchange=e=>{stop();chosen=e.target.value;render(true)}
+  $('Layer').onchange=e=>{stop();chosen=null;layer=e.target.value;render()}
+  $('Place').onchange=e=>{stop();chosen=e.target.value;render()}
   $('Day').oninput=e=>{stop();step(+e.target.value)}
   $('Back').onclick=()=>{stop();step(index-1)}
   $('Next').onclick=()=>{stop();step(index+1)}
@@ -112,7 +108,7 @@ export function mountTime(root,api){
   const hide=()=>{if(document.hidden)stop()}
   document.addEventListener('visibilitychange',hide)
   if(sharedIndex>=0)index=sharedIndex
-  centre();render()
+  render()
   const clear=()=>{stop();document.removeEventListener('visibilitychange',hide)}
   clear.share=()=>({at:frames[index].at,layer,id:chosen})
   return clear
@@ -158,7 +154,7 @@ export function mountRadar(root,api){
     root.querySelector('#gsStories').innerHTML=(matches.length?'<h3>Bag omtalen</h3>'+matches.slice(0,5).map(s=>'<a href="'+escape(s.url)+'" target="_blank" rel="noopener noreferrer"><small>'+escape(s.source)+' · '+stamp(s.time)+'</small>'+escape(s.title)+' ↗</a>').join(''):'<small>Der er ingen tilhørende artikler i det aktuelle udtræk. Historikken gemmer kun optællinger.</small>')+'<a href="#marked/nyheder">Åbn nyhedsoversigten →</a>'
   }
   dateSelect.onchange=()=>show(false)
-  show(true)
+  show(false)
   return Object.assign(()=>{},{share:()=>({at:+dateSelect.value,region})})
 }
 
@@ -170,11 +166,12 @@ export function mountXai(root,api){
   root.innerHTML='<p class="gs-note">'+flags.length+' af '+rows.length+' vurderede serier er markeret. Serier kan have forskellige målefrekvenser. Kortpunkter er geografiske pejlemærker, ikke tegn på hvor en afvigelse opstår. Kun serier med kendt sted vises.</p><label>Vælg en måling<select class="gs-control" id="gsExplain">'+values(rows.map(r=>[r.id,(r.flag?'↑ ':'')+fmt(r.score,0)+' · '+r.label]))+'</select></label><div id="gsExplanation" class="gs-stack"></div>'
   const select=root.querySelector('#gsExplain')
   const results=new Map()
-  function explain(id,fly=true){
+  function explain(id){
     const r=rows.find(a=>a.id===Number(id))||rows[0]
     select.value=String(r.id)
     if(!results.has(r.id))results.set(r.id,explainFeed(status.feeds.find(f=>f.id===r.id)))
     const x=results.get(r.id),spot=regionFor(r.id),points=new Map()
+    locate.hidden=!spot
     for(const row of [r,...rows]){
       const geo=regionFor(row.id)
       if(!geo||points.has(geo[0]))continue
@@ -182,7 +179,6 @@ export function mountXai(root,api){
     }
     api.badge('AI · '+points.size+' steder · '+date(status.now))
     api.plot({points:[...points.values()],onPick:p=>explain(p.id)})
-    if(fly&&spot)api.fly({lon:spot[2],lat:spot[3],zoom:1.35})
     const scale=Math.max(1,...x.contributions.map(c=>Math.abs(c.value)))
     const alt=x.counterfactual
     root.querySelector('#gsExplanation').innerHTML='<div class="gs-panel"><small>Observation: '+(r.quality.period==='intraday'?stamp(x.time):date(x.time)+' UTC')+' · '+escape(r.quality.frequency)+' · '+escape(elapsed(r.quality.age))+' ved udtræk</small><small>Dataudtræk: '+stamp(status.now)+' '+escape(snapshotWarning(status.now))+'</small><small>'+(spot?'Pejlemærke: '+escape(spot[1]):'Ingen entydig placering')+'</small><h3>'+escape(x.label)+'</h3><span class="gs-number">'+fmt(x.score,1)+' / 100</span><small>'+(x.flag?'Markeret':'Ikke markeret')+' · grænse '+ALERT_SCORE+' før afrunding. Modelindeks, ikke sandsynlighed eller prognose.</small><p>'+fmt(x.previous,5)+' → '+fmt(x.value,5)+' '+escape(x.unit)+'</p><small>'+signed(x.change,5)+' '+escape(x.changeUnit)+' mod en typisk ændring på '+signed(x.median,5)+'.</small></div>'+
@@ -190,6 +186,13 @@ export function mountXai(root,api){
       (alt?'<div class="gs-panel"><h3>Hvis sidste tal var anderledes</h3><p>Med '+fmt(alt.value,6)+' '+escape(x.unit)+' ville scoren være '+fmt(alt.score,1)+' point.</p><small>Kun sidste måling ændres, og de tre input beregnes igen. Op til 32 trin testes mod medianændringen; det er ikke nødvendigvis den mindste mulige ændring eller en prognose.</small></div>':'')+
       '<details><summary>Model og forbehold</summary><p>'+escape(x.description)+'</p>'+x.models.map(m=>'<div class="gs-row"><span>'+escape(m.name)+'</span><b>'+fmt(m.score)+'</b></div>').join('')+'</details><a href="#radar/afvigelser/'+r.id+'">Åbn hele analysen →</a><a href="#marked/kildestatus/'+r.id+'">Se kildestatus →</a>'
   }
+  const locate=document.createElement('button')
+  locate.type='button';locate.className='gs-action';locate.textContent='Vis pejlemærke på kortet'
+  locate.onclick=()=>{
+    const spot=regionFor(Number(select.value))
+    if(spot)api.fly({lon:spot[2],lat:spot[3],zoom:1.35})
+  }
+  select.parentElement.after(locate)
   select.onchange=()=>explain(select.value)
   explain(api.params.id)
   return Object.assign(()=>{},{share:()=>({id:select.value})})

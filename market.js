@@ -12,6 +12,22 @@ const dkTime=t=>new Date(t).toLocaleTimeString('da-DK',{timeZone:'Europe/Copenha
 const refTime=t=>new Date(t).toLocaleDateString('da-DK',{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'});
 const observation=(s,t)=>s.kind==='close'||s.id===23||s.id===70||t%86400000!==0?when(t,true):refTime(t);
 const feedBy=id=>feedRows.find(f=>f.id===id);
+// The standalone preview maps modules to qa/… instead of relative paths.
+const marketPreview=document.currentScript?.src.startsWith('data:');
+let marketLinks,marketQuality;
+// Documentation for the completed candles in automation/feeds/crypto.mjs.
+// The catalogue still links to the independent live trading feeds.
+const closeDocs=new Map([
+ [15,'https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles'],
+ [92,'https://docs.kraken.com/exchange/guides/general/historical-data'],
+ [93,'https://github.com/binance/binance-spot-api-docs/blob/master/rest-api.md#klines'],
+ [94,'https://docs.deribit.com/api-reference/market-data/public-get_tradingview_chart_data']
+]);
+const signalAvailable=r=>r.status==='ok'&&!r.refreshHeld&&r.seriesType!=='reference'&&['normal','high','low'].includes(r.insight.state)&&Number.isFinite(r.insight.z);
+function seriesSource(r){
+ const metadata=marketLinks.publicSourceURL(r.sourceUrl);
+ return metadata||(r.kind==='close'&&closeDocs.get(r.id))||marketLinks.publicSourceURL(data[r.id][7])
+}
 const statuses={empty:'Afventer',flat:'Ingen variation',short:'Kort historik',gap:'Hul i tidsserie',stale:'Forældet',error:'Hentefejl',normal:'Normalt niveau',high:'Højt niveau',low:'Lavt niveau',reference:'Reference'};
 const panelFilters=[
  ['all','Alle',()=>true],
@@ -49,7 +65,7 @@ function signalSaveButton(id){
 function chart(pts,axes=false){
  if(pts.length<2)return axes?'<p>Der skal være mindst to målinger for at tegne en kurve.</p>':'';
  let vs=pts.map(p=>p[1]),min=Math.min(...vs),max=Math.max(...vs),range=max-min||Math.max(.01,Math.abs(max)*.001),color=vs.at(-1)>=vs[0]?'#0b9983':'#d05b70';
- const w=axes?456:112,h=axes?160:36,x0=axes?96:1,y0=axes?13:3;
+ const w=axes?Math.max(230,Math.min(456,Math.floor(innerWidth*.92)-76)):112,h=axes?160:36,x0=axes?96:1,y0=axes?13:3;
  const x=i=>x0+(w-x0-3)*i/(pts.length-1),y=v=>y0+((max+min)/2-v)/range*(h-2*y0)+(h-2*y0)/2;
  let path=vs.map((v,i)=>(i?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join(' ');
  const labels=axes?(min===max?[min]:[max,(min+max)/2,min]).map(v=>'<line x1="'+x0+'" y1="'+y(v)+'" x2="'+w+'" y2="'+y(v)+'" stroke="#e5ebf0"/><text x="1" y="'+(y(v)+4)+'" font-size="12" fill="#617184">'+numberFmt(v)+'</text>').join(''):'';
@@ -141,7 +157,10 @@ function marketPaint(){
 }
 function exportSeries(rows){
  const cells=[['Kilde','Måling','Tidspunkt UTC','Værdi','Enhed','Signalstatus','Seneste z-score','Kilde-URL','Kildeangivelse','Brugsvilkår']];
- for(const r of rows)for(let [t,v] of r.points)cells.push([data[r.id][0],r.label,new Date(t).toISOString(),String(v).replace('.',','),r.unit,r.status,r.points.at(-1)[0]===t&&Number.isFinite(r.insight.z)?String(r.insight.z).replace('.',','):'',r.sourceUrl||data[r.id][7],r.attribution||'',r.licenseUrl||'']);
+ for(const r of rows){
+  const source=seriesSource(r),license=marketLinks.publicSourceURL(r.licenseUrl);
+  for(let [t,v] of r.points)cells.push([data[r.id][0],r.label,new Date(t).toISOString(),String(v).replace('.',','),r.unit,r.status,r.points.at(-1)[0]===t&&signalAvailable(r)?String(r.insight.z).replace('.',','):'',source,r.attribution||'',license])
+ }
  let csv=cells.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n');
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='QuantAtlas-maalinger.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
@@ -155,23 +174,85 @@ async function openWhenReady(id){
  }
 }
 window.addEventListener('hashchange',()=>{detailPending=null})
+function signalExplanation(r){
+ const state=r.insight.state;
+ if(r.refreshHeld)return 'Automatisk hentning og ny deling er sat på pause. Der vises intet signal. '+r.holdReason;
+ if(r.status==='error')return (r.points.length?'Hentning mislykkedes. Viser den sidst gemte måling. ':'Hentning mislykkedes. ')+(r.reason||'');
+ if(r.status==='stale')return 'Seneste måling eller kontrol er for gammel. Signalet er sat på pause.';
+ if(r.seriesType==='reference'||state==='reference')return 'Referencedata uden et statistisk markedssignal.';
+ if(r.reason)return r.reason;
+ if(!r.points.length)return 'Ingen målinger i udtrækket.';
+ if(state==='short')return 'Der mangler '+(21-r.points.length)+' observationer, før et signal kan beregnes.';
+ if(state==='gap')return 'Der mangler mindst én time i dataserien.';
+ if(state==='flat')return 'De foregående 20 observationer har ingen målbar variation.';
+ if(!signalAvailable(r))return 'Intet beregnet signal i udtrækket.';
+ return state==='normal'?'Den seneste værdi ligger inden for to standardafvigelser fra gennemsnittet.':'Den seneste værdi ligger mindst to standardafvigelser '+(state==='high'?'over':'under')+' gennemsnittet af de foregående 20 observationer.'
+}
+function measurementKind(r){
+ if(r.checkedMonth)return 'Kontrolleret historik';
+ if(r.kind==='close')return 'Historisk timeluk';
+ if(r.seriesType==='reference')return 'Referencedata';
+ if([84,88].includes(r.id))return 'Prognose';
+ if(r.id===36)return 'Modelskøn';
+ return r.status==='ok'?'Observation':'Sidst gemte observation'
+}
+function measurementTime(r,t){
+ return observation(r,t)+(r.kind==='close'||r.id===23||r.id===70||t%86400000!==0?' DK':'')
+}
+function seriesTable(r){
+ const rows=r.points.slice().reverse().map(([t,v])=>
+  '<tr><th scope="row"><time datetime="'+new Date(t).toISOString()+'">'+measurementTime(r,t)+'</time></th><td>'+esc(String(v).replace('.',','))+'</td></tr>');
+ return '<table><caption>'+esc(r.label||data[r.id][0])+'</caption><thead><tr><th scope="col">Tidspunkt</th><th scope="col">'+esc(r.unit||'Værdi')+'</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'
+}
 function feedDetail(id){
  const r=feedBy(id);if(!r)return;
  const d=data[id],p=r.points,last=p.at(-1),a=r.insight;
- let why=r.insight.state==='reference'?'Dette opslag giver referencedata uden et statistisk markedssignal.':r.reason||(r.status==='stale'?'Seneste måling eller kontrol er for gammel. Signalet er sat på pause.':a.state==='short'?'Der mangler '+(21-p.length)+' observationer, før et signal kan beregnes.':a.state==='gap'?'Der mangler mindst én time i dataserien.':a.state==='flat'?'De foregående 20 observationer har ingen målbar variation.':a.state==='empty'?'Kilden venter på første indlæsning.':a.state==='normal'?'Den seneste værdi ligger inden for to standardafvigelser fra gennemsnittet.':'Den seneste værdi ligger mindst to standardafvigelser '+(a.state==='high'?'over':'under')+' gennemsnittet af de foregående 20 observationer.');
- if(r.status==='error')why=r.checkedMonth?r.checkedMonth+' Automatisk hentning mislykkedes ('+why+').':(last?'Hentning mislykkedes. Her vises den sidst gemte måling. ':'Hentning mislykkedes. ')+why
- const title='<div class="top">'+logo(d)+'<div><h2 id="modalTitle">'+esc(d[0])+'</h2><p class="sub">'+esc(r.label||d[2])+'</p></div></div>';
+ const source=seriesSource(r),license=marketLinks.publicSourceURL(r.licenseUrl);
+ const quality=marketQuality.qualityOf(r,window.radarStatus);
+ const warning=failed?'Opdateringen mislykkedes. Viser det gemte udtræk.':marketQuality.snapshotWarning(window.radarStatus.now);
+ const eligible=!r.refreshHeld&&window.labEligible?.(r);
+ const available=signalAvailable(r);
+ let why=signalExplanation(r);
  if(r.status==='error'&&r.kind==='close'&&tradeScore(id))why+=' · Forbindelsen til timehistorik er afbrudt. Børsens direkte handelsstrøm er stadig aktiv.';
  const period=r.ttl>=1440?(r.ttl/1440)+' døgn':r.ttl>=60?(r.ttl/60)+' t.':r.ttl+' min.';
- const basis=last?(r.checkedMonth?'Kontrolleret historik':r.kind==='close'?'Historisk timeluk':r.status==='ok'?'Observation':'Sidst gemte observation')+' · '+observation(r,last[0])+(r.kind==='close'?' DK':''):'';
- const note=basis?'<div class="priceBasis">'+esc(basis)+'</div>':'';
- show(title+note+'<div class="signalHead"><div class="bigPrice">'+(last?numberFmt(last[1],4)+' <span class="unitText">'+esc(r.unit)+'</span>':'Ingen måling')+'</div>'+flag(r)+'</div>'+
- (last?'<div class="mPlot">'+chart(p,true)+'<div class="mFoot"><span>'+observation(r,p[0][0])+'</span><span>'+observation(r,last[0])+'</span></div></div>':'')+
- (r.attribution?'<p class="sub">'+(r.publicAlternative?'Offentlig alternativ kilde · ':'')+esc(r.attribution)+(/^https:\/\//.test(r.sourceUrl)?' <a href="'+esc(r.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Se kilde ↗</a>':'')+(r.licenseUrl?' <a href="'+esc(r.licenseUrl)+'" target="_blank" rel="noopener noreferrer">Brugsvilkår</a>':'')+'</p>':'')+
- '<p class="statusNote">'+esc(why)+'</p>'+(r.kind==='close'?'<p class="sub">Denne graf og z-score bruger afsluttede timer. Kurskortet viser et selvstændigt signal fra løbende handler.</p>':'')+
- '<dl>'+[['Z-score',numberFmt(a.z,2)],['Snit af de foregående 20',numberFmt(a.mean,4)],['Observationer',p.length],['Ønsket kontrolinterval',r.ttl?period:'Manuel'],['Senest forsøgt',when(r.attempted,true)],['Senest hentet',when(r.success,true)]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl><div class="tip"><h3>Til din analyse</h3><p>'+esc(d[9])+'</p></div><div class="detailbuttons"><a class="primary" target="_blank" rel="noopener noreferrer" href="'+esc(r.sourceUrl||d[7])+'">Åbn datakilde</a>'+(last?'<button class="outlined" id="getPoints">'+ic('download')+'Hent CSV</button>':'')+signalSaveButton(id)+'<button class="outlined" id="mInfo">Kildeinfo</button></div>');
- if(window.labEligible?.(r)){
-  const link=document.createElement('a');link.className='outlined';link.href='#lab/'+id;link.textContent='Test i Quant Lab';link.onclick=()=>modal.close();$('#inner .detailbuttons').prepend(link)
+ const details=[
+  ['Z-score',available?numberFmt(a.z,2):'–'],['Snit af de foregående 20',available?numberFmt(a.mean,4):'–'],
+  ['Observationer',p.length],['Frekvens i udtrækket',quality.frequency],
+  ['Ønsket kontrolinterval',r.refreshHeld?'Sat på pause':r.ttl?period:'Manuel'],['Senest forsøgt',when(r.attempted,true)],
+  ['Dataudtræk (dansk tid)',when(window.radarStatus.now,true)],['Kildens region',d[3]]
+ ];
+ show(`<div class="seriesDetail">
+  <div class="top">${logo(d)}<div><h2 id="modalTitle">${esc(d[0])}</h2><p class="sub">${esc(r.label||d[2])}</p></div></div>
+  <div class="signalHead"><div class="bigPrice">${last?numberFmt(last[1],4)+' <span class="unitText">'+esc(r.unit)+'</span>':'Ingen måling'}</div>${flag(r)}</div>
+  ${last?'<div class="priceBasis">'+measurementKind(r)+' · '+measurementTime(r,last[0])+'</div>':''}
+  <div class="seriesFetched">Senest hentet · ${r.success?when(r.success,true)+' DK':'Ukendt'}</div>
+  ${warning?'<p class="seriesNotice">'+esc(warning)+'</p>':''}
+  ${r.refreshHeld?'<p class="seriesNotice">'+esc(why)+'</p>':''}
+  <div class="seriesActions">
+   ${source?'<a class="seriesSource" target="_blank" rel="noopener noreferrer" href="'+esc(source)+'">Åbn datakilde ↗<small>'+esc(new URL(source).hostname)+'</small></a>':'Kildelinket kunne ikke valideres.'}
+   ${eligible?'<a class="primary" href="#lab/'+id+'">Test i Quant Lab</a>':''}
+  </div>
+  ${r.attribution?'<p class="sub">'+(r.publicAlternative?'Offentlig alternativ kilde · ':'')+esc(r.attribution)+'</p>':''}
+  ${license?'<a class="seriesTerms" target="_blank" rel="noopener noreferrer" href="'+esc(license)+'">Brugsvilkår ↗</a>':''}
+  ${r.sourceLimitation?'<p class="sub">'+esc(r.sourceLimitation)+'</p>':''}
+  ${r.checkedMonth?'<p class="sub">'+esc(r.checkedMonth)+'</p>':''}
+  ${last?`<div class="mPlot">${chart(p,true)}${p.length>1?'<div class="mFoot"><span>'+observation(r,p[0][0])+'</span><span>'+observation(r,last[0])+'</span></div>':''}</div>
+   <details class="seriesTable"><summary>Vis tabel · ${p.length} ${p.length===1?'måling':'målinger'}</summary>
+    <div tabindex="0" role="region" aria-label="Målinger, nyeste først"></div>
+   </details>`:''}
+  ${!r.refreshHeld?'<p class="statusNote">'+(available?'<strong>Z-score '+numberFmt(a.z,2)+'</strong> · ':'')+esc(why)+'</p>':''}
+  ${r.kind==='close'?'<p class="sub">Graf og signal bygger på afsluttede timer. Kildelinket beskriver timekurserne. Kurskortet kan vise nyere handler.</p>':''}
+  <details class="seriesMethod"><summary>Metode og kildestatus</summary>
+   <dl>${details.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(String(v))+'</dd></div>').join('')}</dl>
+   <p class="sub">Grafen viser målingerne med samme afstand, også ved uregelmæssige tidsintervaller. Z-scoren sammenligner seneste måling med de 20 foregående.</p>
+   <div class="tip"><h3>Til din analyse</h3><p>${esc(d[9])}</p></div>
+  </details>
+  <div class="detailbuttons">${last?'<button class="outlined" id="getPoints">'+ic('download')+'Hent CSV</button>':''}${signalSaveButton(id)}<button class="outlined" id="mInfo">Kildeinfo</button></div>
+ </div>`);
+ if(eligible)$('#inner .seriesActions .primary').onclick=()=>modal.close();
+ if(last){
+  const table=$('#inner .seriesTable');
+  table.ontoggle=()=>{if(table.open&&!table.querySelector('table'))table.querySelector('[role=region]').innerHTML=seriesTable(r)}
  }
  window.relatedMeasurement?.(r)
  if(last)$('#getPoints').onclick=()=>exportSeries([r]);$('#mInfo').onclick=()=>detail(id)
@@ -183,11 +264,20 @@ function readStatus(){
  return statusRequest
 }
 async function fetchStatus(){
- const resp=await fetch('./status.json',{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!resp.ok)throw Error();
+ const [resp,links,quality,holds]=await Promise.all([
+  fetch('./status.json',{cache:'no-store',signal:AbortSignal.timeout(20000)}),
+  marketPreview?import('qa/public-source-link.mjs'):import('./public-source-link.mjs?v=748'),
+  marketPreview?import('qa/radar-quality.mjs'):import('./radar-quality.mjs'),
+  marketPreview?import('qa/market-source-holds.mjs'):import('./market-source-holds.mjs')
+ ]);
+ if(!resp.ok)throw Error();
  let json=await resp.json();if(!json.feeds?.length)throw Error();
  if(!json.feeds.every(f=>Number.isInteger(f.id)&&data[f.id]&&Array.isArray(f.points)&&f.insight))throw Error('Ugyldige målinger')
- window.radarStatus=json;
- feedRows=json.feeds;lastRead=Date.now();failed=false;
+ marketLinks=links;marketQuality=quality;window.radarStatus=json;
+ feedRows=json.feeds.map(row=>{
+  const feed=holds.applyMarketSourceHold(row);
+  return feed.refreshHeld?{...feed,holdReason:holds.heldSourceReason(feed)}:feed
+ });lastRead=Date.now();failed=false;
  const rank=s=>({ok:0,pending:1,stale:2,error:3,key:4,manual:5}[s.status]??6);
  feedRows.sort((a,b)=>rank(a)-rank(b)||Number(Number.isFinite(b.insight.z))-Number(Number.isFinite(a.insight.z))||a.id-b.id);
  if(detailPending!==null&&feedBy(detailPending)){let i=detailPending;detailPending=null;feedDetail(i)}

@@ -1,7 +1,7 @@
 import {legacyNewsNotice,validReviewedLegacyHeadline} from './legacy-news-rights.mjs'
 import {layerSourceURL} from './public-source-link.mjs?v=748'
 import {mapScores} from './radar-data.mjs'
-import {modeNow,placeTools} from './map-modes.mjs?v=744'
+import {modeNow,placeTools} from './map-modes.mjs?v=800'
 import {change,onDate} from './insights.mjs'
 import {newsMapPoints} from './news-map.mjs?v=1'
 const $=s=>document.querySelector(s)
@@ -11,7 +11,7 @@ const when=d=>new Date(d).toLocaleDateString('da-DK',{timeZone:'Europe/Copenhage
 const blue='#78daff',gold='#ffd07e',mint='#72ffda',coral='#ffab99'
 const specs={
  marked:['Børser','M3 21h18M5 18V10m5 8V10m4 8V10m5 8V10M2 7l10-5 10 5Z',[-17,29]],
- nyhedskort:['Nyhedskort','M4 4h16v16H4zM7 8h10M7 12h10M7 16h6',[-17,29],'Nyhedskort','Vælg en blå landemarkør, en grøn bymarkør eller et andet land på kortet.','Markørerne angiver gennemgåede udgiversteder, aldrig hændelsens koordinater. Vælg Find sted for at undersøge andre byer.'],
+ nyhedskort:['Nyhedskort','M4 4h16v16H4zM7 8h10M7 12h10M7 16h6',[-17,29],'Nyhedskort','Vælg en blå landemarkør, en grøn bymarkør eller et andet land på kortet.','Markørerne angiver gennemgåede udgiversteder, aldrig hændelsens koordinater. Brug stedsøgningen for at undersøge andre byer.'],
  skibsruter:['Skibsruter','M2 19q2 3 5 0 2 3 5 0 2 3 5 0 3 3 5 0M5 16l-2-5 9-3 9 3-2 5M6 9V5h12v4M12 5V2m0 7v7',[45,17],'Skibspassager','Antal passager på syv dage sammenlignet med ugen før.','Linjerne viser udvalgte, skematiske sejlruter. Punkterne tæller skibspassager i begge retninger. Samme skib kan indgå ved flere passager. PortWatch bygger på AIS-data og offentliggøres med forsinkelse.'],
  forsyning:['Forsyningskæder','M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M8 5l9 5',[97,20],'Havneimport','Estimeret import i ton over syv dage sammenlignet med ugen før.','IMF PortWatch estimerer losset gods fra skibsdata for udvalgte havne. Et fald kan skyldes sæson, efterspørgsel eller forsinkelser og dokumenterer ikke i sig selv en flaskehals.'],
  energi:['Energilagre','M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0M4 6v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',[-96,38,1.65],'Energilagre','Lagerbeholdning i USA sammenlignet med ugen før.','EIA opgør olie i millioner tønder og naturgas i milliarder kubikfod. Punkterne repræsenterer rapporteringsområder. Landstal og delområder overlapper og må ikke lægges sammen.'],
@@ -185,12 +185,12 @@ export function layers(){
  function open(id,move=true){
   const a=items.find(a=>a.id===id);if(!a)return
   if(key==='nyhedskort'){
-    stop(false);selected=id;if(move)map.focus(a)
+    stop(false);selected=id;map.focus(a,move)
     for(const b of list.children)b.setAttribute('aria-pressed',String(items[b.dataset.point]?.id===id))
     map.inspect(a);return
   }
   const k=dataset()
-  stop(false);selected=id;map.focus(a)
+  stop(false);selected=id;map.focus(a,move)
   for(const b of list.children)b.setAttribute('aria-pressed',String(items[b.dataset.point]?.id===id))
   let html='<h2 id="modalTitle">'+esc(a.name)+'</h2>'
   if(a.rows){

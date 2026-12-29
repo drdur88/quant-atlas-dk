@@ -1,6 +1,6 @@
-import {setupGlobeDetail} from './globe-detail.mjs?v=756'
-import {thinPoints,gridLines} from './globe-detail-model.mjs?v=731'
-import {camera} from './globe-camera.mjs?v=754'
+import {setupGlobeDetail} from './globe-detail.mjs?v=800'
+import {thinPoints,gridLines} from './globe-detail-model.mjs?v=800'
+import {camera} from './globe-camera.mjs?v=800'
 import {globeTools} from './globe-tools.mjs?v=751'
 import {createMotion} from './globe-motion.mjs?v=730'
 import {countryLookup,displayName} from './globe-locations.mjs?v=31'
@@ -23,13 +23,17 @@ export function earth(canvas,select,countryInfo){
  const motion=createMotion(canvas)
  const imagery=createImagery(box,schedule)
  const tip=box.querySelector('#earthTip')
- let shapes=new Map(),selected='',pendingPlace
+ let shapes=new Map(),selected='',selectedPlace,pendingPlace
  const codes=new Map()
  const names=new Intl.DisplayNames('da',{type:'region',style:'short',fallback:'none'})
  function inspect(place){
    if(!visible)return
-   if(!shapes.size){pendingPlace=place;return}
-   const country=codes.get(place.code)||(/^[A-Z]{2}$/.test(place.code)?names.of(place.code):lookup(place.lon,place.lat))
+   // Named local gazetteer results already have an explicit country. Only
+   // arbitrary coordinates require polygon lookup (which may be offline).
+   const named=codes.get(place.code)||(/^[A-Z]{2}$/.test(place.code)&&names.of(place.code))
+   if(!shapes.size&&!named){pendingPlace=place;return}
+   pendingPlace=null
+   const country=named||lookup(place.lon,place.lat)
    tip.hidden=true
    countryInfo(country?{...place,country}:null)
  }
@@ -208,7 +212,13 @@ export function earth(canvas,select,countryInfo){
    }
    pts.sort((a,b)=>a.order-b.order)
    const total=pts.length
-   pts=thinPoints(pts,d,p=>p.a.selected||p.a.id===focusId||p.a.id===tools.hovered)
+   // Only count neighbours in ordinary display cells. Avoid conflating
+   // publisher scopes, operational overlays or model scores with totals.
+   const clusters=!overlay&&!intel&&!pts.some(p=>p.a.newsPlace||p.a.rows)?new Map():null
+   pts=thinPoints(pts,d,p=>p.a.selected||p.a.id===focusId||p.a.id===tools.hovered,clusters)
+   if(clusters)for(const [leader,count] of clusters){
+     if(leader.label)leader.label+='  +'+count
+   }
    targets=[]
    const used=[],compact=w<470,rails=window.innerWidth>550
    const full=box.classList.contains('enlarged')
@@ -266,6 +276,19 @@ export function earth(canvas,select,countryInfo){
      }else if(a.color||a.state==='open'||a.id===focusId)dot(x,y,10,color+'45')
      dot(x,y,4.9,'#07192c');dot(x,y,3.4,color)
      if(a.id===focusId||a.id===tools.hovered){ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(x,y,11,0,2*Math.PI);ctx.stroke()}
+   }
+   // A selected place is a navigation anchor, never an observation. Keep its
+   // locator separate from layer markers, counts, hit targets and data exports.
+   if(selectedPlace){
+     const phi=selectedPlace.lat*rad,delta=(selectedPlace.lon-lon)*rad
+     if(Math.sin(phi)*sinLat+Math.cos(phi)*cosLat*Math.cos(delta)>.015){
+       const [x,y]=projection([selectedPlace.lon,selectedPlace.lat])
+       ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2)
+       for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+         ctx.moveTo(x+dx*10,y+dy*10);ctx.lineTo(x+dx*18,y+dy*18)
+       }
+       restroke('#041621e6',4);restroke('#edffff',1.8)
+     }
    }
    for(const [index,pin] of tools.pins.entries()){
      const d=Math.sin(pin.lat*rad)*Math.sin(lat*rad)+Math.cos(pin.lat*rad)*Math.cos(lat*rad)*Math.cos((pin.lon-lon)*rad)
@@ -346,16 +369,25 @@ export function earth(canvas,select,countryInfo){
    plot(value){overlay=value;targets=[];schedule()},
    get view(){return nav.view},
    fly({lon,lat,zoom}){focusId='';nav.moveTo(lon,lat,zoom)},
-   outline(name){selected=name;schedule()},
+   outline(name,place){
+     selected=name;selectedPlace=place
+     if(place)focusId=place.id||''
+     schedule()
+   },
    get satellite(){return imagery.dates},
    get detail(){return detail.settings()},
    setDetail:detail.set,
    archive:imagery.archive,
    update(items,lines=[]){rows=items;routes=lines;schedule()},
-   focus(a){focusId=a.id;nav.moveTo(a.lon,a.lat,Math.max(zoom,1.55))},
-   holdView(){focusId='';nav.cancel();schedule()},
+   focus(a,move=true){
+     if(selectedPlace)countryInfo(null)
+     focusId=a.id
+     if(move)nav.moveTo(a.lon,a.lat,Math.max(zoom,1.55))
+     else schedule()
+   },
+   holdView(){nav.hold();schedule()},
    setHome(lon,lat,zoom=1,options){
-     focusId=''
+     if(options?.recenter)focusId=''
      nav.setHome(lon,lat,zoom,options)
      schedule()
    },

@@ -37,10 +37,10 @@ export function mountCoverage(root,api){
     controller?.abort();controller=null
     if(el('play'))el('play').textContent='Afspil'
   }
-  function focus(){api.fly({lat:site.lat*.72,lon:site.lon,zoom:1.04})}
+  function focus(){api.fly({lat:site.lat,lon:site.lon,zoom:1.8})}
   function select(id){
     site=sites.find(p=>p.id===id)||site
-    focus();update()
+    update()
   }
   function update(){
     const frame=frames[index],prev=frames[index-1],row=frame.rows[site.id],last=prev?.rows[site.id]
@@ -70,6 +70,7 @@ export function mountCoverage(root,api){
   function samples(){
     body.innerHTML=`<label>Radius 100 km omkring<select class="gs-control" data-cov="area">${sites.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join('')}</select></label>
       <p class="gs-note" data-cov="replacement" role="status" hidden></p>
+      <button class="gs-action" type="button" data-cov="locate">Vis område på kortet</button>
       <details data-cov="archive"><summary>Hent stikprøver og se arkivdækning</summary>
       <p data-cov="archiveCount"></p><p data-cov="archiveSummary"></p>
       <button class="gs-action" type="button" data-cov="exportArea">Hent valgt område (CSV)</button>
@@ -85,6 +86,7 @@ export function mountCoverage(root,api){
       <p>Hver stikprøve tæller forskellige skibe med positioner fra de seneste fem minutter og fly med højdemåling og position fra det seneste minut. Alderen gælder ved målingen. En tom måling kan betyde manglende modtagere. Farven viser, om kilderne har positioner, ikke hvor stor en del af al trafik vi ser.</p>
       <p>Data hentes ved udgivelse cirka hver tredje time. Kun optællinger, medianalder og tid gemmes. Den lokale trafikvisning bruger en anden flykilde og egne filtre.</p></details>`
     el('area').onchange=e=>select(e.target.value)
+    el('locate').onclick=focus
     el('time').oninput=e=>{halt();replacement='';index=Number(e.target.value);update()}
     el('play').onclick=()=>{
       if(play){halt();return}
@@ -97,7 +99,7 @@ export function mountCoverage(root,api){
     el('impact').onclick=()=>api.open('impact',{id:'chokepoint'+site.passage})
     el('exportArea').onclick=()=>saveCsv('QuantAtlas-daekning-'+site.id+'.csv',coverageRows(api.history,site.id))
     el('exportAll').onclick=()=>saveCsv('QuantAtlas-daekning-alle.csv',coverageRows(api.history,'all'))
-    update();focus()
+    update()
   }
   async function load(){
     halt()
@@ -125,14 +127,15 @@ export function mountCoverage(root,api){
   }
   function world(){
     api.plot({points:[]})
-    api.fly({lon:15,lat:30,zoom:1})
     body.innerHTML=`<div class="gs-panel"><strong class="gs-title" data-cov="quantity">Globalt skibskort</strong><small data-cov="info" role="status"></small>
       <div class="cov-legend"><span>Op til 3 min.</span><span class="older">3 til 5 min.</span></div></div>
       ${notice}
+      <button class="gs-action" type="button" data-cov="world">Vis hele verden</button>
       <button class="gs-action" data-cov="go">Vis skibe ved kortets midte →</button>
       <button class="gs-action" data-cov="refresh">Hent igen</button>
       <small>Tryk på et punkt for den lokale visning. I tætte områder vælger kilden ét skib pr. gruppe af pixels. Antallet er kun viste punkter. Alder ved kortets tilblivelse.</small>
       <small>Opdaterer hvert 30. sekund i op til 10 minutter. Uden for modtagernes rækkevidde mangler positioner.</small>`
+    el('world').onclick=()=>api.fly({lon:15,lat:30,zoom:1})
     el('go').onclick=()=>{const {lat,lon}=api.view();api.open('traffic',{lat,lon,kind:'ship',hub:'centre'})}
     el('refresh').onclick=()=>{
       if(timer){halt();timer=null;el('refresh').textContent='Hent igen'}

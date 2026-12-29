@@ -64,18 +64,23 @@ export function resolveDetail(raw,{zoom=1,width=800,height=450,moving=false}={})
 }
 // Coordinates in CSS pixels. Stable priority order, selected markers always
 // survive even at Off. Grid occupancy keeps crowded areas readable.
-export function thinPoints(points,{maxPoints,pointGap},isImportant=()=>false){
-  const result=[],cells=new Set()
+export function thinPoints(points,{maxPoints,pointGap},isImportant=()=>false,clusterCounts=null){
+  const result=[],cells=new Map()
   const key=p=>Math.floor(p.x/pointGap)+':'+Math.floor(p.y/pointGap)
   const important=new Set(points.filter(isImportant))
-  for(const p of important){result.push(p);cells.add(key(p))}
+  for(const p of important){result.push(p);cells.set(key(p),p)}
   if(!maxPoints||!Number.isFinite(pointGap))return result
   const limit=Math.max(maxPoints,result.length)
   for(const p of points){
-    if(important.has(p)||result.length>=limit)continue
+    if(important.has(p))continue
+    if(result.length>=limit&&!clusterCounts)break
     const k=key(p)
-    if(cells.has(k))continue
-    cells.add(k);result.push(p)
+    if(cells.has(k)){
+      const leader=cells.get(k)
+      if(clusterCounts)clusterCounts.set(leader,1+(clusterCounts.get(leader)||0))
+      continue
+    }
+    if(result.length<limit){cells.set(k,p);result.push(p)}
   }
   return result
 }

@@ -33,6 +33,7 @@ test('Country rows use the validated news snapshot, exclude legacy/unsafe/stale 
  const rows=[a,valid,{...valid,url:valid.url+'#fragment',time:valid.time-1},{...valid,url:'https://evil.example/China'},{...valid,url:valid.url+'old',time:now-globalNewsMaxAge-1},{...valid,url:valid.url+'future',time:now+1},{...valid,url:valid.url+'author',author:''},{...valid,url:valid.url+'lang',lang:'da'},{...valid,url:valid.url+'badkind',timeKind:'unknown'},row('gv_es','China news',1)]
  const world={...snapshot(rows),news:{items:[{title:'China unreviewed',url:'https://example.org/',time:now}]}}
  const cn=countryNews(world,'CN',now);assert.equal(cn.stories.length,2);assert.ok(cn.stories.every(s=>s.matchName==='China'))
+ assert.ok(cn.stories.every(s=>s.success===now&&s.time<now),'A mention keeps the publisher fetch time separately from the article date')
  assert.ok(cn.stories.every(s=>!s.url.includes('#')&&!s.url.includes('evil')&&!s.url.includes('old')))
  const rba=countryNews(world,'AU',now).stories[0];assert.equal(rba.credit,'Source: Reserve Bank of Australia 2026');assert.equal(rba.timeKind,'source-date');assert.equal(rba.license,'CC BY 4.0 (med undtagelser)');assert.equal(rba.rights,src('rba_en').rights)
  const jp=countryNews(snapshot([row('mof_ja','財務省')]),'JP',now).stories[0];assert.equal(jp.lang,'ja');assert.equal(jp.licenseLink,src('mof_ja').licenseUrl);assert.equal(jp.credit,src('mof_ja').credit)

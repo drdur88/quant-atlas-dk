@@ -447,7 +447,6 @@ export function mountTraffic(root,api){
     $('flight').hidden=kind==='ship'
     hub.querySelector('[value=centre]').textContent=hub.value==='centre'?archivedSite(centre)?.name||'Valgt midtpunkt':'Kortets midte'
     $('area').querySelector('strong').textContent=centre===ports?'Fintraffic · AIS':centre.lat+'°, '+centre.lon+'° · 100 km'
-    go()
     render()
     if(kind==='ship')start(false)
   }

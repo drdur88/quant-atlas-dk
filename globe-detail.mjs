@@ -1,8 +1,8 @@
-import {DETAIL_KEY,DETAIL_VERSION,fields,presets,normalizeDetail,identifyPreset,encodeDetail,decodeDetail,resolveDetail,centreScale,masterLevels,masterSettings,identifyMasterLevel,markerVisibility} from './globe-detail-model.mjs?v=731'
-import {placeLink} from './globe-places.mjs?v=756'
+import {DETAIL_KEY,DETAIL_VERSION,fields,presets,normalizeDetail,identifyPreset,encodeDetail,decodeDetail,resolveDetail,centreScale,masterLevels,masterSettings,identifyMasterLevel,markerVisibility} from './globe-detail-model.mjs?v=800'
+import {placeLink} from './globe-places.mjs?v=800'
 const titles={labels:'Etiketter',points:'Markører',routes:'Ruter',grid:'Gradnet',atmosphere:'Atmosfære',imagery:'Satellitdetaljer',motion:'Bevægelse'}
 const options=[['auto','Auto'],['off','Fra'],['low','Lav'],['medium','Mellem'],['high','Høj']]
-const presetNames={auto:'Auto',clean:'Ren jordklode',research:'Analyse',light:'Let visning',custom:'Tilpasset'}
+const presetNames={auto:'Standard · auto',clean:'Ren jordklode',research:'Avanceret',light:'Overblik',custom:'Tilpasset'}
 const fmt=new Intl.NumberFormat('da-DK',{maximumFractionDigits:2})
 export function setupGlobeDetail(box,redraw,view){
   let state=normalizeDetail()
@@ -10,7 +10,7 @@ export function setupGlobeDetail(box,redraw,view){
   try{const shared=decodeDetail(new URL(location.href).searchParams.get('detail'));if(shared)state=shared}catch{}
   const controls=document.createElement('div')
   controls.id='globeDetail'
-  controls.innerHTML='<button type="button" id="detailToggle" aria-expanded="false" aria-controls="detailPanel"><span aria-hidden="true">☷</span> Detaljer <b></b><small id="detailCue" hidden></small></button><section id="detailPanel" aria-label="Detaljer for jordkloden" hidden><div class="detailHeading"><div><strong>Detaljer</strong><small>Tilpas visningen, ikke datakilden.</small></div><button id="detailClose" type="button" aria-label="Luk detaljepanel">×</button></div><div class="detailMaster"><label for="detailMasterRange">Samlet detaljegrad <output id="detailMasterValue"></output></label><div class="detailRange"><div class="detailSlider"><input type="range" id="detailMasterRange" min="0" max="3" step="1" value="2" aria-describedby="detailMasterValue detailMasterNote"><div class="detailTicks" aria-hidden="true"><span>Ren</span><span>Let</span><span>Balance</span><span>Analyse</span></div></div><button type="button" id="detailMasterApply" hidden>Anvend</button></div><small id="detailMasterNote">Flyt skyderen for at vælge alle syv indstillinger. Zoom ændres ikke. Rul ned for at tilpasse lag.</small></div><div class="detailPresets" role="group" aria-label="Detaljeprofiler"></div><div id="detailCount" aria-live="off"></div><p class="detailNote" id="detailVisibility">Visningen af markører opdateres med kortet.</p><div class="detailRows"></div><p class="detailNote">Auto tilpasser mængden til zoom og plads. Valgte punkter bevares. Satellitarkivet respekterer dit eksplicitte datovalg. Kystlinjer forenkles kortvarigt under bevægelse; den fulde kortgeometri gendannes bagefter.</p><div class="detailFoot"><button type="button" id="detailReset">Nulstil</button><button type="button" id="detailShare">Kopiér visning</button></div><output id="detailMessage" aria-live="polite"></output><small class="detailVersion">QuantAtlas '+DETAIL_VERSION+' · Jordklode</small></section><div id="detailScale" aria-hidden="true"><i></i><span></span></div>'
+  controls.innerHTML='<button type="button" id="detailToggle" aria-expanded="false" aria-controls="detailPanel"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h6m4 0h8M3 12h12m4 0h2M3 18h2m4 0h12"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg> Detaljer <b></b><small id="detailCue" hidden></small></button><section id="detailPanel" aria-label="Detaljer for jordkloden" hidden><div class="detailHeading"><div><strong>Detaljer</strong><small>Visningsvalg ændrer kun kortet.</small></div><button id="detailClose" type="button" aria-label="Luk detaljepanel">×</button></div><div class="detailPresets" role="group" aria-label="Detaljeprofiler"></div><div class="detailMaster"><label for="detailMasterRange">Samlet detaljegrad <output id="detailMasterValue"></output></label><div class="detailRange"><div class="detailSlider"><input type="range" id="detailMasterRange" min="0" max="3" step="1" value="2" aria-describedby="detailMasterValue detailMasterNote"><div class="detailTicks" aria-hidden="true"><span>Ren</span><span>Let</span><span>Balance</span><span>Analyse</span></div></div><button type="button" id="detailMasterApply" hidden>Anvend</button></div><small id="detailMasterNote">Flyt skyderen for at vælge alle syv indstillinger. Zoom ændres ikke. Rul ned for at tilpasse lag.</small></div><div id="detailCount" aria-live="off"></div><p class="detailNote" id="detailVisibility">Visningen af markører opdateres med kortet.</p><div class="detailRows"></div><p class="detailNote">Auto tilpasser mængden til zoom og plads. Valgte punkter bevares. Satellitarkivet respekterer dit eksplicitte datovalg. Kystlinjer forenkles kortvarigt under bevægelse; den fulde kortgeometri gendannes bagefter.</p><div class="detailFoot"><button type="button" id="detailReset">Nulstil</button><button type="button" id="detailShare">Kopiér visning</button></div><output id="detailMessage" aria-live="polite"></output><small class="detailVersion">QuantAtlas '+DETAIL_VERSION+' · Jordklode</small></section><div id="detailScale" aria-hidden="true"><i></i><span></span></div>'
   box.append(controls)
   const $=s=>controls.querySelector(s), toggle=$('#detailToggle'),panel=$('#detailPanel'),count=$('#detailCount'),scale=$('#detailScale')
   const buttons=$('.detailPresets'),rows=$('.detailRows'),master=$('#detailMasterRange'),apply=$('#detailMasterApply'),cue=$('#detailCue')
@@ -24,7 +24,7 @@ export function setupGlobeDetail(box,redraw,view){
     const level=identifyMasterLevel(state)
     if(level!==null)masterTarget=level
     const desired=masterLevels[masterTarget].name
-    const active=level===null?presetNames[profile]:masterLevels[level].name
+    const active=level===null?(profile==='auto'?'Auto':presetNames[profile]):masterLevels[level].name
     master.value=String(masterTarget)
     master.setAttribute('aria-valuetext',level===null?desired+' (ikke anvendt; aktiv: '+active+')':active)
     $('#detailMasterValue').textContent=level===null?active+' · '+desired+' klar':active
@@ -78,7 +78,7 @@ export function setupGlobeDetail(box,redraw,view){
       const info=markerVisibility(shown,total)
       if(info){
         const compact=info.status==='empty'?'0 markører':fmt.format(shown)+'/'+fmt.format(total)+' markører'
-        const message=info.status==='empty'?'Ingen markører i det aktuelle udsnit. Det viser ikke, om en kilde mangler data.':info.status==='hidden'?fmt.format(info.hidden)+' markører er skjult af detaljevalg eller pladshensyn. Kildedata er ikke ændret.':'Alle markører fra det aktuelle kortdatasæt i udsnittet vises. Fuld dækning er ikke bekræftet.'
+        const message=info.status==='empty'?'Ingen markører i det aktuelle udsnit. Det viser ikke, om en kilde mangler data.':info.status==='hidden'?fmt.format(info.hidden)+' markører er skjult af detaljevalg eller pladshensyn. +tal ved et navn viser andre markører i samme kortfelt. Zoom ind eller brug listen. Kildedata er ikke ændret.':'Alle markører fra det aktuelle kortdatasæt i udsnittet vises. Fuld dækning er ikke bekræftet.'
         if(cue.textContent!==compact)cue.textContent=compact
         cue.hidden=false
         if(cue.title!==message)cue.title=message

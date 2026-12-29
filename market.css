@@ -178,3 +178,51 @@
 #sourceStatus .sourceAudit p:nth-child(2){font-weight:550;color:var(--ink)}
 #sourceStatus #sourceDownload{min-height:44px;white-space:normal;text-align:center}
 @media(max-width:680px){#sourceStatus #sourceDownload{flex:1 1 100%;width:100%}}
+
+/* Keep the selected series, its provenance and the next step together. */
+#inner .seriesDetail{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#inner .seriesDetail .top{padding-right:34px}
+#inner .seriesDetail .logo{flex-shrink:0}
+#inner .seriesDetail #modalTitle{padding:0}
+#inner .seriesDetail .signalHead{margin:18px 0 6px}
+#inner .seriesDetail .bigPrice{letter-spacing:-.025em}
+#inner .seriesDetail .priceBasis,.seriesFetched{
+ display:block;padding:0;margin:0;background:none;color:var(--subtle);font-size:.84rem;line-height:1.55;font-weight:500
+}
+.seriesFetched{color:var(--muted);font-weight:400}
+#inner .seriesNotice{color:var(--warning);font-size:.86rem;font-weight:500;margin:8px 0}
+.seriesActions{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:14px 0}
+.seriesActions a{min-height:44px}
+.seriesActions .primary{padding:0 12px;white-space:nowrap;font-size:.88rem}
+.seriesSource,.seriesTerms{color:var(--green);font-size:.9rem;font-weight:560}
+.seriesSource{flex:1 1 135px;display:grid;align-content:center;line-height:1.4}
+.seriesSource small{display:block;color:var(--muted);font-size:.8rem;font-weight:400}
+.seriesSource:hover,.seriesTerms:hover{text-decoration:underline;text-underline-offset:3px}
+#inner .seriesDetail .mPlot{margin-top:12px}
+#inner .seriesDetail .mPlot text{fill:var(--muted)}
+#inner .seriesDetail .mPlot line{stroke:var(--line)}
+#inner .seriesDetail .mFoot{display:flex;align-items:flex-start;flex-wrap:nowrap}
+#inner .seriesDetail .mFoot span:last-child{text-align:right}
+#inner .seriesDetail details{margin:0;border-bottom:1px solid var(--line)}
+#inner .seriesDetail summary{padding:12px 0;line-height:1.4}
+#inner .seriesDetail dl{margin:0;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.seriesTable [role=region]{max-height:34dvh;overflow:auto;overscroll-behavior:contain}
+.seriesTable table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:.84rem}
+.seriesTable caption{text-align:left;padding-block:6px;color:var(--muted)}
+.seriesTable :is(th,td){text-align:left;padding:9px 5px;border-bottom:1px solid var(--line);font-weight:450}
+.seriesTable thead th{position:sticky;top:0;background:var(--soft);font-weight:580}
+.seriesTable tr>:last-child{text-align:right;width:40%}
+#inner .seriesDetail .detailbuttons{margin-top:16px}
+@media(max-width:425px){
+ #inner:has(.seriesDetail){padding:20px 14px}
+ #inner .seriesDetail .top{gap:9px}
+ #inner .seriesDetail .logo{width:34px;height:34px;font-size:.85rem}
+ #inner .seriesDetail h2{font-size:1.05rem}
+ #inner .seriesDetail .signalHead{gap:6px;margin:12px 0 4px}
+ #inner .seriesDetail .bigPrice{font-size:1.28rem}
+ #inner .seriesDetail .priceBasis,.seriesFetched{font-size:.81rem;text-wrap:balance}
+ .seriesActions{gap:6px;margin:10px 0}
+ .seriesActions .primary{flex:1 1 auto}
+ #inner .seriesDetail .mPlot{padding:8px 6px}
+ #inner .seriesDetail :is(.mFoot,.seriesSource small){font-size:.78rem}
+}
