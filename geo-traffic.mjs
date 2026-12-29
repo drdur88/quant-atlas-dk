@@ -1,7 +1,7 @@
 // Browser-only snapshots. No keys, proxies or background jobs. Keep tracks only in memory.
 // https://openwaters.io/api/ais/ · https://openwaters.io/ais/faq/license/
 // https://www.digitraffic.fi/en/marine-traffic/ · https://avioadsb.org/docs/api
-import {sites} from './coverage-model.mjs?v=743'
+import {sites,allowedAISSource,AIS_CHANGE_NOTICE,AIS_CHANGE_AT} from './coverage-model.mjs?v=743'
 const ais='https://meri.digitraffic.fi/api/ais/v1/'
 const air='https://avioadsb.org/v1/point/'
 const waters='https://ais.openwaters.io/v1/vessels?'
@@ -138,7 +138,6 @@ function within(p,c){
   return chord<=Math.sin(radius/(2*earthKm))**2
 }
 const vesselType=n=>({3:'Arbejds- eller fritidsfartøj',4:'Højhastighedsfartøj',5:'Servicefartøj',6:'Passagerskib',7:'Fragtskib',8:'Tankskib'})[Math.floor(n/10)]||'Skib'
-const sources=new Set(['aishub','digitraffic','kystverket','barentswatch','station','udp'])
 export function readOpenWaters(feed,centre,now=Date.now()){
   if(feed?.type!=='FeatureCollection'||!Array.isArray(feed.features))throw Error('Ugyldigt AIS-svar.')
   const items=[]
@@ -146,7 +145,7 @@ export function readOpenWaters(feed,centre,now=Date.now()){
     const p=entry?.properties,g=entry?.geometry
     if(!p||g?.type!=='Point'||!Array.isArray(g.coordinates)||p.kind!=='vessel')continue
     // Keep only sources with display terms and known attribution. No re-export of records.
-    if(typeof p.source!=='string'||!sources.has(p.source.split(':')[0]))continue
+    if(!allowedAISSource(p.source,now))continue
     const [lon,lat]=g.coordinates,at=Date.parse(p.position_at),mmsi=p.mmsi
     if(!validPos(lat,lon)||!within({lat,lon},centre)||!validTime(at,now,'ship')||!/^\d{9}$/.test(mmsi))continue
     items.push({kind:'ship',id:'s'+mmsi,code:'MMSI '+mmsi,label:text(p.name)||'AIS '+mmsi,
@@ -181,7 +180,12 @@ async function load(kind,centre,signal){
   const ship=kind==='ship',fin=centre===ports
   const url=ship?(fin?ais+'locations':vesselQuery(centre)):air+centre.lat+'/'+centre.lon+'/55'
   const saved=cache.get(kind)
-  if(saved?.url===url&&saved.expires>Date.now())return saved
+  if(saved?.url===url&&saved.expires>Date.now()){
+    // A cached pre-cutoff response must not reintroduce a newly restricted
+    // known tag after the date. No extra provider call is needed.
+    if(ship&&!fin&&Date.now()>=AIS_CHANGE_AT)return {...saved,points:saved.points.filter(p=>allowedAISSource(p.source,Date.now()))}
+    return saved
+  }
   if(!ship){
     if(planeNext>Date.now())throw Error('Næste flykald er muligt kl. '+clock(planeNext)+'.')
     planeNext=Date.now()+11000
@@ -214,7 +218,7 @@ function shipCredit(points){
   if(kinds.has('digitraffic'))credits.push(finCredit)
   if(kinds.has('barentswatch'))credits.push(link('https://www.barentswatch.no/en/articles/api-terms-and-conditions/','Data delivered by BarentsWatch'))
   if(kinds.has('kystverket')||kinds.has('barentswatch'))credits.push(norwegian)
-  return credits.join(' · ')
+  return credits.join(' · ')+(Date.now()>=AIS_CHANGE_AT?' · ':' · Varsel: ')+link(AIS_CHANGE_NOTICE,'Kildeskift 1. januar 2027')+'; dækning kan variere.'
 }
 
 export function mountTraffic(root,api){
@@ -291,7 +295,7 @@ export function mountTraffic(root,api){
     const panel=$('detail')
     panel.hidden=!row;trail=[]
     if(!row){panel.replaceChildren();return}
-    trail=actualTrail(frames.slice(0,index+1),row.id)
+    trail=actualTrail(frames.slice(0,index+1),row.id).filter(p=>p.kind!=='ship'||centre===ports||Date.now()<AIS_CHANGE_AT||allowedAISSource(p.source,Date.now()))
     const key=[row.id,row.at,trail.length,trail[0]?.at].join('/')
     if(panel.dataset.key===key&&panel.childElementCount)return
     panel.dataset.key=key
@@ -322,7 +326,7 @@ export function mountTraffic(root,api){
     const search=$('search'),term=search.value.toLowerCase().trim()
     search.placeholder=kind==='plane'?'Find kaldesignal':'Navn, type, MMSI eller destination'
     search.hidden=!data
-    const fresh=(data?.points||[]).filter(p=>validTime(p.at,time,p.kind))
+    const fresh=(data?.points||[]).filter(p=>validTime(p.at,time,p.kind)&&(p.kind!=='ship'||centre===ports||Date.now()<AIS_CHANGE_AT||allowedAISSource(p.source,Date.now())))
     const matches=fresh.filter(p=>(!moving||active(p))&&(!term||[p.label,p.code,p.category,p.destination].join(' ').toLowerCase().includes(term)))
     shown=matches.slice(0,300)
     const row=matches.find(p=>p.id===selected)
@@ -351,7 +355,7 @@ export function mountTraffic(root,api){
     $('cap').textContent=matches.length>shown.length?'Viser '+shown.length+' af '+matches.length+' match på kortet. Afgræns med søgning.':
       fresh.length&&!matches.length?'Ingen match. Ret din søgning eller filtre.':''
     const credit=[]
-    if(kind!=='plane')credit.push(centre===ports?finCredit:shipCredit([...(data?.points||[]),...trail]))
+    if(kind!=='plane')credit.push(centre===ports?finCredit:shipCredit([...fresh.filter(p=>p.kind==='ship'),...trail.filter(p=>p.kind==='ship')]))
     if(kind!=='ship')credit.push(flightCredit)
     const notice=credit.join(' · ')+' · Filtreret og kortlagt'
     if($('credit').innerHTML!==notice)$('credit').innerHTML=notice

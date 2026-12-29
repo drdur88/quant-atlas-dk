@@ -3,7 +3,7 @@ import {applyMarketSourceHold,marketSourceHold,heldSourceReason} from './market-
 // Machine-readable timestamps are UTC; unknown values are empty rather than
 // silently converted to zero. Spreadsheet-formula-like text is escaped.
 import {qualityOf} from './radar-quality.mjs'
-import {sites,channels,archive} from './coverage-model.mjs?v=743'
+import {sites,channels,archive,coveragePair,AIS_CHANGE_NOTICE,AIS_REGIME_BEFORE,AIS_REGIME_AFTER} from './coverage-model.mjs?v=743'
 import {categories,day,weeks,duration,validate,parseDate,dayKey,explain,limit,firstIndex} from './geo-impact-model.mjs'
 
 function field(value){
@@ -64,17 +64,19 @@ export function sourceSummary(entries,snapshot){
  return result
 }
 
-const providers={ship:{name:'Open Waters AIS volunteer database (AISHub and other source contributors)',url:'https://openwaters.io/ais/',seconds:300},plane:{name:'adsb.lol',url:'https://www.adsb.lol/',seconds:60}}
+const providers={ship:{name:'Open Waters AIS volunteer database',url:'https://openwaters.io/ais/',seconds:300},plane:{name:'adsb.lol',url:'https://www.adsb.lol/',seconds:60}}
 const license='https://opendatacommons.org/licenses/odbl/1-0/'
-export const coverageColumns=['omraade_id','omraade','centrum_breddegrad','centrum_laengdegrad','radius_km','stikproeve_utc','kanal','stikproeve_reference_utc','status','antal_modtagne_friske_positioner','median_position_alder_sekunder','graense_position_alder_sekunder','kilde','kilde_url','licens_url','fortolkning','reference_tid_type']
+export const coverageColumns=['omraade_id','omraade','centrum_breddegrad','centrum_laengdegrad','radius_km','stikproeve_utc','kanal','stikproeve_reference_utc','status','antal_modtagne_friske_positioner','median_position_alder_sekunder','graense_position_alder_sekunder','kilde','kilde_url','licens_url','fortolkning','reference_tid_type','kilderegime','kilderegime_reference_utc','kilderegime_reference_type','kilderegime_note','kilderegime_kilde','sammenligningsstatus','aendring_modtagne_positioner']
 export function coverageRows(doc,siteId='all'){
  const frames=archive(doc).frames
  const selected=siteId==='all'?sites:sites.filter(s=>s.id===siteId)
  if(!selected.length)throw Error('Ukendt område')
- return [coverageColumns,...frames.flatMap(frame=>selected.flatMap(site=>channels.map((kind,i)=>{
-  const row=frame.rows[site.id][i],provider=providers[kind]
+ return [coverageColumns,...frames.flatMap((frame,index)=>selected.flatMap(site=>channels.map((kind,i)=>{
+  const row=frame.rows[site.id][i],provider=providers[kind],previous=frames[index-1],pair=coveragePair(kind,row,previous?.rows[site.id][i],frame.at,previous?.at),regime=pair.regime
   const status=row===null?'no_response':row[0]===0?'no_fresh_positions':'positions_received'
-  return [site.id,site.name,site.lat,site.lon,100,utc(frame.at),kind,utc(row?.[2]),status,row?.[0]??'',row?.[1]??'',provider.seconds,provider.name,provider.url,license,'Modtagne positioner er ikke total trafik. Ved nul er der modtaget 0 friske positioner. Den historiske status no_response betyder ingen valideret måling (fx fejl, afvist/for gammel data eller kildepause), ikke nødvendigvis manglende HTTP-svar. Trafikniveauet er ukendt.',row===null?'':kind==='ship'?'lokal_hentetid':'udbyderens_svartid']
+  return [site.id,site.name,site.lat,site.lon,100,utc(frame.at),kind,utc(row?.[2]),status,row?.[0]??'',row?.[1]??'',provider.seconds,provider.name+(regime?.id===AIS_REGIME_BEFORE?' (AISHub and other source contributors)':''),provider.url,license,'Modtagne positioner er ikke total trafik. Ved nul er der modtaget 0 friske positioner. Den historiske status no_response betyder ingen valideret måling (fx fejl, afvist/for gammel data eller kildepause), ikke nødvendigvis manglende HTTP-svar. Trafikniveauet er ukendt.',row===null?'':kind==='ship'?'lokal_hentetid':'udbyderens_svartid',regime?.id||'',utc(regime?.reference),regime?.referenceType||'',
+   regime?(regime.id===AIS_REGIME_AFTER?'Anmeldt nyt kilderegime fra 1. januar 2027; AISHub og aisstream.io udgår ifølge Open Waters.':'Før anmeldt kildeskift 1. januar 2027.')+' UTC-dato er analytisk grænse; faktisk skiftetid, kildeindhold og trafikdækning er ikke verificeret.':'',
+   regime?AIS_CHANGE_NOTICE:'',pair.comparison,pair.delta??'']
  }))) ]
 }
 export function coverageSummary(doc,siteId){

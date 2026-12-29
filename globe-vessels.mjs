@@ -1,6 +1,7 @@
 // Minimal Mapbox Vector Tile v2 reader for point layers. Never persist or
 // forward the raw responses. No external runtime, dictionary or API key.
 // https://github.com/mapbox/vector-tile-spec/tree/master/2.1
+import {allowedAISSource} from './coverage-model.mjs?v=743'
 const decoder=new TextDecoder()
 function reader(bytes){
   let i=0
@@ -34,7 +35,7 @@ function reader(bytes){
   }}
 }
 const zigzag=n=>n%2?-(n+1)/2:n/2
-export function decodeVessels(buffer,x,y,z){
+export function decodeVessels(buffer,x,y,z,now=Date.now()){
   if(buffer.byteLength>3e6)throw Error('Unexpected map tile size')
   const result=[]
   reader(new Uint8Array(buffer)).each((field,layer)=>{
@@ -69,7 +70,7 @@ export function decodeVessels(buffer,x,y,z){
         if(key===4)geometry=v
       })
       if(type!==1||!geometry||kind!=='vessel'||!Number.isFinite(age)||age<0||age>300)continue
-      if(!['station','udp','aishub','digitraffic','kystverket','barentswatch'].includes(String(source).split(':')[0]))continue
+      if(!allowedAISSource(source,now))continue
       const cmd=reader(geometry)
       if(cmd.uint()!==9)continue // one MoveTo
       const u=zigzag(cmd.uint())/extent,v=zigzag(cmd.uint())/extent,n=2**z
