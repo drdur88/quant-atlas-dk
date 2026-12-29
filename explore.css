@@ -237,7 +237,7 @@
   }
   .globe-home #worldBoard #geoField:not(.gs-active) #globeBox:not(.enlarged){
     --inset:calc(var(--edge) + var(--side) + 6px);
-    height:var(--board);
+    height:var(--board);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;
     & #earth{position:absolute;top:0;left:var(--inset);width:calc(100% - 2 * var(--inset));height:100%}
     & :is(#earthTip,#geoBelowHint,#globeCoords){display:none}
     & #detailToggle{
@@ -267,9 +267,12 @@
     & #globeActions button{flex:1;min-width:0;width:auto;height:var(--tap)}
     & #globeActions button span{font-size:.64rem}
     & #detailScale{left:auto;right:var(--edge);bottom:calc(var(--tap) + 2 * var(--gap) + 6px);justify-items:end}
-    & :is(.earth-key,#layerContext){left:var(--edge);right:auto;width:var(--side);font-size:.72rem;text-align:left}
-    & .earth-key{justify-content:flex-start;gap:6px;bottom:var(--gap);padding:0}
-    & #layerContext{bottom:calc(var(--gap) + 25px)}
+    /* Allow the layer description and legend to wrap together. */
+    & :is(.earth-key,#layerContext){
+      position:static;flex:none;margin-left:var(--edge);width:var(--side);
+      font-size:.72rem;line-height:1.25;text-align:left
+    }
+    & .earth-key{justify-content:flex-start;gap:3px 6px;margin-block:5px var(--gap);padding:0}
     & #layerContext b{display:none}
     & #detailPanel{top:4px;left:var(--inset);right:auto;max-height:calc(100% - 8px);width:min(330px,calc(100% - var(--inset) - var(--edge)))}
     & #globeCountry{left:var(--inset);right:auto;bottom:4px;max-height:calc(100% - 8px);width:min(340px,calc(100% - var(--inset) - var(--edge)))}
@@ -278,13 +281,15 @@
     }
     @media (max-height:300px){
       & #detailScale{display:none}
+      & :is(.earth-key,#layerContext){font-size:.68rem;line-height:1.14}
+      & .earth-key{margin-top:3px;gap:1px 5px}
     }
   }
   .globe-home #worldBoard #geoList{top:4px;max-height:calc(var(--board) - 8px)}
   @media (max-height:269px){
     body.globe-home{--bar:42px;--dock:calc(44px + env(safe-area-inset-bottom))}
     .globe-home .qa-group>button{height:39px}
-    .globe-home #worldTop{--gap:2px;--tap:clamp(30px,calc((var(--board) - 26px)/4),36px)}
+    .globe-home #worldTop{--gap:2px;--tap:clamp(28px,calc((var(--board) - 68px)/3),36px)}
   }
   #exploreDrawer:has(#drawerSearch[hidden]){
     margin:auto;width:min(510px,calc(100% - 24px));max-height:calc(100dvh - 12px);

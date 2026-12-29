@@ -128,7 +128,15 @@ try{
         return b.top>=0&&b.bottom<=innerHeight&&el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
       }))
       assert.ok(layers.length===8&&layers.every(Boolean),label)
-      await tapAndReadZoom('closeDrawer')
+      const shipping=p.locator('#drawerResults').getByRole('button',{name:'Skibsruter',exact:true})
+      const bounds=await shipping.boundingBox()
+      await p.touchscreen.tap(bounds.x+bounds.width/2,bounds.y+bounds.height/2)
+      await p.locator('.earth-key .routeKey').waitFor()
+      assert.ok(await p.evaluate(()=>{
+        const rect=s=>document.querySelector(s).getBoundingClientRect()
+        return scrollY===0&&rect('#layerContext').top>=rect('#openTools').bottom&&
+          rect('#layerContext').bottom<=rect('.earth-key').top&&rect('.earth-key').bottom<=rect('header nav').top
+      }),label+' shipping legend')
       assert.equal(await p.locator('#exploreDrawer').isVisible(),false)
       assert.deepEqual(errors,[])
       console.log(label,'Landscape touch controls and layer drawer PASS')
