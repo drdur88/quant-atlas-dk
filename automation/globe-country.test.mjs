@@ -7,14 +7,17 @@ const now=Date.UTC(2026,11,15)
 const series=(id,value=4)=>({id,label:'Test',status:'ok',points:Array.from({length:30},(_,i)=>[now-(29-i)*86400000,value+i])})
 const status={now,feeds:[series(13),series(1),series(14),series(6),series(53),series(27)]}
 const article=(title,url='https://example.org/')=>({title,time:now,url})
+const reviewed=(title,id,sourceId='gv_en',lang='en',host='globalvoices.org')=>({title,time:now,url:'https://'+host+(sourceId==='council_da'?'/da/press/':'/2026/12/15/')+id,timeKind:'published',author:sourceId==='council_da'?'':'Fixture author',sourceId,lang,regions:['Uklassificeret'],regionBasis:'unknown'})
 const world={
-  news:{items:[article('Tell us your view'),article('US rates'),article('U.S. economy'),article('An unusual surprise'),article('Denmark and Sweden'),article('Danmark på vej'),article('Danmark', 'javascript:void(0)')]},
+  news:{items:[article('Denmark and Sweden'),article('US rates'),article('Danmark', 'javascript:void(0)')]},
+  globalNews_gv_en:{attempted:now,success:now,items:[reviewed('Tell us your view','1'),reviewed('US rates','2'),reviewed('U.S. economy','3'),reviewed('An unusual surprise','4'),reviewed('Denmark and Sweden','5')]},
+  globalNews_council_da:{attempted:now,success:now,items:[reviewed('Danmark på vej','6','council_da','da','www.consilium.europa.eu')]},
   banks:{items:[{id:'ecb'},{id:'fed'}]},
   ports:{items:[{id:'port67'},{id:'port446'}]},
   euGas:{items:[{id:'gas-eu-eu'},{id:'gas-eu-dk'}]}
 }
 function inspect(country,opts={}){
-  return countryProfile({country,lon:12,lat:55,world,status,...opts})
+  return countryProfile({country,lon:12,lat:55,world,status,now,...opts})
 }
 test('National datasets, local ports and exchanges are associated explicitly',()=>{
   const dk=inspect('Danmark')

@@ -1,4 +1,4 @@
-import {globalNewsSources,collectionKey,globalNewsMaxAge,globalNewsLanguages,globalNewsRegions,newsArticleUrl,newsSourceCredit} from './global-news-sources.mjs?v=4'
+import {globalNewsSources,collectionKey,globalNewsMaxAge,globalNewsLanguages,globalNewsRegions,newsArticleUrl,newsSourceCredit} from './global-news-sources.mjs?v=6'
 const $=id=>document.getElementById(id)
 const stamp=t=>Number.isFinite(t)&&t>0?new Date(t).toLocaleString('da-DK',{timeZone:'Europe/Copenhagen',dateStyle:'medium',timeStyle:'short'}):'Ikke endnu'
 const normalized=s=>s.normalize('NFKC').toLowerCase()
@@ -23,7 +23,17 @@ export async function translateHeadline(title,sourceLanguage,targetLanguage,api=
  }catch{return null}
  finally{translator?.destroy?.()}
 }
-let snapshot=[],limit=20,mounted=false,full=false
+let snapshot=[],limit=20,mounted=false,full=false,pendingHeadline=null
+// A country-panel link can prefill the existing news filters once. The
+// original public title stays in memory; no query parameters, location,
+// personal state, request, or automatic translation are added.
+export function queueNewsHeadline({sourceId,title,url}={}){
+ const source=globalNewsSources.find(s=>s.id===sourceId)
+ if(!source||typeof title!=='string'||!title.trim()||title.length>360)return false
+ const canonical=newsArticleUrl(url,source);if(!canonical)return false
+ pendingHeadline={title,url:canonical,lang:source.lang,publisher:source.publisher}
+ return true
+}
 const translations=new Map()
 function render(){
  if(!full)return
@@ -68,9 +78,16 @@ export function paintGlobalNews(world,isFull){
   $('globalNewsReset').onclick=()=>{for(const id of ['globalNewsLang','globalNewsRegion','globalNewsPublisher','globalNewsQuery'])$(id).value='';limit=20;render()}
   $('globalNewsMore').onclick=()=>{limit+=20;render()}
  }
+ const selected=pendingHeadline
+ if(selected){
+  pendingHeadline=null;limit=20
+  $('globalNewsQuery').value=selected.title;$('globalNewsLang').value=selected.lang;$('globalNewsPublisher').value=selected.publisher;$('globalNewsRegion').value=''
+  $('globalNewsFilterDetails').open=true
+ }
  const statusList=$('globalNewsStatus');statusList.replaceChildren()
  for(const {s,g,items,status} of snapshot){
   const row=element('li');row.append(anchor(s.discovery,s.label),element('span',status+' · '+items.length+' aktuelle · seneste vellykkede '+stamp(g.success)+' · seneste forsøg '+stamp(g.attempted)),anchor(s.rights,'Brugsvilkår'));statusList.append(row)
  }
  render()
+ if(selected)requestAnimationFrame(()=>{if(full){const links=[...$('globalNewsList').querySelectorAll('.global-news-title')];const target=links.find(a=>a.href===selected.url)||links[0]||$('globalNewsQuery');target.focus()}})
 }
