@@ -1,13 +1,13 @@
 import {reviewedLegacyNews,legacyNewsNotice} from './legacy-news-rights.mjs'
 import {paintGlobalNews} from './global-news-ui.mjs?v=7'
-import {setupStudio} from './geo-studio.mjs?v=756'
-import {mountPlaces} from './globe-places.mjs?v=756'
-import {mountCountry} from './globe-country.mjs?v=756'
-import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=744'
+import {setupStudio} from './geo-studio.mjs?v=800'
+import {mountPlaces} from './globe-places.mjs?v=800'
+import {mountCountry} from './globe-country.mjs?v=800'
+import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=800'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=756'
+import {earth} from './earth.mjs?v=800'
 import {showSourceStatus} from './source-status.mjs?v=751'
-import {layers,layerPoints,risks} from './layers.mjs?v=756'
+import {layers,layerPoints,risks} from './layers.mjs?v=800'
 const atlas=layers()
 const $=s=>document.querySelector(s)
 const dk='Europe/Copenhagen',minute=60000
@@ -29,18 +29,22 @@ const globe=$('#globeBox')
 $('.earth-controls').insertAdjacentHTML('afterbegin','<button id="pointSearch" aria-label="Søg på globussen" title="Søg på globussen" aria-expanded="false" aria-controls="mapSearch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>')
 const normalize=s=>s.toLocaleLowerCase('da').normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ø','o').replaceAll('æ','ae')
 const list=$('#geoList'),listToggle=$('#togglePlaces')
-let disposeCountry,visit,studio
+let selection,disposeCountry,visit,studio
 const countryPanel=$('#globeCountry')
 function closeCountry(){
+ selection=null
  disposeCountry?.()
  disposeCountry=null
  countryPanel.hidden=true
  countryPanel.replaceChildren()
  map?.outline('')
 }
+// The list, inspector and analysis tools share panel space. Switching panels
+// must not discard the selected place, news scope or scroll position.
 function showList(open){
- if(open){studio?.close();closeCountry()}
+ if(open)studio?.close()
  list.hidden=!open
+ countryPanel.hidden=open||!selection||!$('#geoStation').hidden
  listToggle.setAttribute('aria-expanded',String(open))
  listToggle.querySelector('span').textContent=open?'Skjul liste':atlas.enabled()?'Vis liste':'Børsur'
 }
@@ -49,7 +53,8 @@ function countryInfo(place){
  if(!place)return
  studio?.close()
  showList(false)
- map.outline(place.country)
+ selection=place
+ map.outline(place.country,place)
  countryPanel.hidden=false
  disposeCountry=mountCountry(countryPanel,{
    ...place,initialNews:location.hash==='#marked/nyhedskort',world:data,status:window.radarStatus,close:()=>{
@@ -70,7 +75,7 @@ $('#pointSearch').onclick=()=>$('#openPlaces').click()
 listToggle.onclick=()=>showList(list.hidden)
 $('#geoDismiss').onclick=()=>{showList(false);listToggle.focus()}
 document.addEventListener('keydown',e=>{
- if(e.key!=='Escape'||e.defaultPrevented||!active||document.querySelector('dialog[open]'))return
+ if(e.key!=='Escape'||e.defaultPrevented||!active||pageKey!=='overblik'||document.querySelector('dialog[open]'))return
  if(!countryPanel.hidden){closeCountry();e.preventDefault();$('#earth').focus({preventScroll:true})}
  else if(!list.hidden){showList(false);e.preventDefault();listToggle.focus()}
 })
@@ -118,7 +123,7 @@ function nextChange(a){
 function showVenue(id,grouped=false){
  const target=venues.find(a=>a.id===id)
  if(!target)return
- map.focus(target)
+ map.focus(target,!grouped)
  const chosen=grouped?venues.filter(a=>a.city===target.city):[target]
  show(`<h2 id="modalTitle">${target.city}</h2>${chosen.map(a=>`<h3>${a.name} · ${a.id}</h3>
  <p class="venue-detail">${nameState[a.state]}${a.holiday?' · Børshelligdag':''} · ${nextChange(a)} dansk tid</p>
@@ -272,7 +277,7 @@ async function reload(manual=false){
 }
 $('#worldRefresh').onclick=()=>{reload(true);window.refreshPulse?.()}
 window.switchWorld=(on,section)=>{
- studio?.close();closeCountry();showList(false);active=on
+ studio?.close();showList(false);active=on
  atlas.stop();if(!active){map?.close();return}
  pageKey=['nyheder','raavarer','signaler','kildestatus'].includes(section)?section:'overblik'
  for(const b of document.querySelectorAll('[data-world]')){
@@ -294,7 +299,11 @@ window.switchWorld=(on,section)=>{
       if(atlas.enabled())atlas.open(id,!g)
       else showVenue(id,g)
     },countryInfo)
-    studio=setupStudio(map,{load:async()=>{if(!data)await read();return data},prepare:()=>{closeCountry();showList(false);atlas.stop()}})
+    studio=setupStudio(map,{
+     load:async()=>{if(!data)await read();return data},
+     prepare:()=>{showList(false);countryPanel.hidden=true;atlas.stop()},
+     finish:()=>{countryPanel.hidden=!selection}
+    })
     setupModes(map,()=>{atlas.stop();atlas.render(data);clockBoard();highlights(data,risks);hint()})
    }
    map.resume()
@@ -302,7 +311,11 @@ window.switchWorld=(on,section)=>{
    atlas.activate(section,map,data)
    showList(false)
    clockBoard()
-   if(!visit)visit=mountPlaces(map)
+   if(section==='nyhedskort'&&selection)countryPanel.querySelector('[data-gc-tab=nyt][aria-pressed=false]')?.click()
+   if(!visit)visit=mountPlaces(map,{
+    selected:()=>selection,
+    prepare:()=>{studio.close();showList(false);closeCountry()}
+   })
    visit?.()
    studio.start()
  }else map?.close()

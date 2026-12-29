@@ -47,12 +47,10 @@ export function mountFlows(root,api){
   if(shared.dir==='2')dir='2'
   prior=shared.prior===true
   chosen=shared.id||''
-  function move(id){
+  function choose(id){
     const row=list.find(r=>r.id===id)
     if(!row)return
     chosen=id
-    if(tab==='trade')pairFocus(api,row)
-    else api.fly({lat:row.lat,lon:row.lon,zoom:2.4})
     render()
   }
   function trade(){
@@ -79,7 +77,7 @@ export function mountFlows(root,api){
       path:inbound?[[p.lon,p.lat],dk]:[dk,[p.lon,p.lat]],
       color:p===row?color:'#649bca',width:(p===row?2:0.6)+2*Math.sqrt(p.value/rows[0].value)
     }))
-    api.plot({points,routes,onPick:p=>p.id==='DK'?go(api,[12,49,1.5]):move(p.id)})
+    api.plot({points,routes,onPick:p=>choose(p.id)})
     return controls+`
       <div class="gf-metric" aria-live="polite">
         <select data-gf="partner" aria-label="Handelspartner">${rows.map(p=>opt(p.id,from+' '+p.name,row.id)).join('')}</select>
@@ -104,7 +102,7 @@ export function mountFlows(root,api){
     chosen=row.id
     api.badge?.(row.name+' · '+num(row.value,0)+(ports?' ton':' passager'))
     const points=list.map(p=>({...point(p,p===row?amber:mint,p===row?8:3+3*Math.sqrt(p.value/(list[0].value||1)),p.name),selected:p===row}))
-    api.plot({points,routes:[],onPick:p=>move(p.id)})
+    api.plot({points,routes:[],onPick:p=>choose(p.id)})
     const values=Array.isArray(row.points)&&row.points.length===14&&row.points.every(Number.isFinite)?row.points:[]
     const max=Math.max(...values,1)
     const chart=values.length?`<div role="img" aria-label="14 døgn, ældst først. ${values.map(x=>num(x,0)).join(' · ')}" class="gf-bars">${values.map((v,i)=>`<i style="height:${v/max*100}%;background:${i<7?ice:mint}" title="${num(v)}"></i>`).join('')}</div><div class="gf-pair"><small>Forrige 7 døgn</small><small>Seneste 7 døgn</small></div>`:''
@@ -121,20 +119,28 @@ export function mountFlows(root,api){
   }
   function render(){
     const focus=document.activeElement
-    const key=el.contains(focus)&&['gf','gfId','gfTab','gfView'].find(k=>k in focus.dataset)
+    const key=el.contains(focus)&&['gf','gfId','gfTab','gfView','gfLocate'].find(k=>k in focus.dataset)
     const old=key&&focus.dataset[key]
     el.innerHTML=`<div class="gf-tabs">${btn('trade','Handel',tab)}${btn('ports','Havne',tab)}${btn('passages','Passager',tab)}</div>${tab==='trade'?trade():places()}`
+    el.querySelector('[data-gf="partner"]')?.after(locate)
     if(key)Array.from(el.querySelectorAll('button,select')).find(e=>e.dataset[key]===old)?.focus({preventScroll:true})
+  }
+  const locate=document.createElement('button')
+  locate.type='button';locate.className='gf-action';locate.textContent='Vis på kortet'
+  locate.dataset.gfLocate=''
+  locate.onclick=()=>{
+    const row=list.find(p=>p.id===chosen)
+    if(!row)return
+    if(tab==='trade')pairFocus(api,row)
+    else api.fly({lat:row.lat,lon:row.lon,zoom:2.4})
   }
   el.onchange=e=>{
     const {value,dataset:{gf}}=e.target
-    if(gf==='partner')return move(value)
+    if(gf==='partner')return choose(value)
     if(gf==='dir')dir=value
     if(gf==='group'){group=value;chosen=''}
     if(gf==='month')prior=value==='old'
     render()
-    const current=list.find(p=>p.id===chosen)
-    if(current)pairFocus(api,current)
   }
   el.onclick=e=>{
     const b=e.target.closest('button')
@@ -143,14 +149,14 @@ export function mountFlows(root,api){
     if(b.hasAttribute('data-gf-impact'))return api.open('impact',{id:chosen})
     if(gfSim)return api.open('scenario',{id:gfSim})
     if(gfId){
-      move(gfId)
+      choose(gfId)
       if(e.detail>0)el.querySelector('[data-gf=partner]').focus()
       return
     }
     if(gfTab){tab=gfTab;chosen='';render()}
-    if(gfTab||gfView!=null)go(api,tab==='trade'?[12,49,1.45]:[27,30,1])
+    if(gfView!=null)go(api,tab==='trade'?[12,49,1.45]:[27,30,1])
   }
-  go(api,[12,49,1.45]);render()
+  render()
   return Object.assign(()=>el.remove(),{share:()=>({tab,group,dir,prior,id:chosen})})
 }
 
@@ -210,7 +216,7 @@ export function mountScenario(root,api){
     <p>Omvejens ekstra sømil divideret med fart i knob giver ekstra timer. Hver rute er et eksempel med storcirkelafstande mellem faste punkter. Vi bruger samme omvej for alle omdirigerede passager og ser bort fra vejr, dybgang, kø og faktisk kapacitet.</p>
     <p>Klik på en markør for at zoome ind. Den ubrudte linje bliver tykkere med den andel, der tager omvejen.</p></details>
     ${row?'<a class="gf-chain gf-action">Undersøg prisvirkninger →</a><small>Kun faldet i passager overføres til den økonomiske model. Dens følsomheder er antagelser.</small>':''}`
-    update();center()
+    update()
   }
   el.onchange=e=>{
     if(e.target.dataset.gf!=='passage')return

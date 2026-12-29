@@ -83,6 +83,7 @@ export function mountWeather(root,api,params=api.params||{}){
     <p data-wx="status" role="status" class="gs-note"></p>
     <button class="gs-action" data-wx="retry" hidden>Hent igen</button>
     <div data-wx="forecast" class="gs-stack" hidden>
+      <button class="gs-action" type="button" data-wx="locate">Zoom til prognosepunkt</button>
       <label><span data-wx="time"></span><input data-wx="hour" type="range" min="0" max="24" step="1" value="${hour}" aria-label="Prognosetime"></label>
       <div class="wx-legend" data-wx="legend"></div>
       <select class="gs-control" data-wx="spot" aria-label="Prognosepunkt på kortet"></select>
@@ -168,7 +169,7 @@ export function mountWeather(root,api,params=api.params||{}){
     api.badge(labels[layer]+' · Prognose · '+at)
     api.plot({points,paint:wind?windPainter(points):null,onPick:p=>{spot=p.id;displayForecast()}})
   }
-  async function load(fly=true){
+  async function load(){
     clearTimeout(timeout);controller?.abort()
     const active=new AbortController()
     controller=active;timeout=setTimeout(()=>active.abort(),19000)
@@ -181,11 +182,6 @@ export function mountWeather(root,api,params=api.params||{}){
     $('status').hidden=false
     $('status').textContent='Henter '+(layer==='cloud'?'skydække fra NASA…':layer==='events'?'hændelser fra NASA og USGS…':'prognose fra Open-Meteo…')
     api.plot({points:[]});api.badge(labels[layer]+' · Henter…')
-    if(fly){
-      if(layer==='events')move(api.view(),1)
-      if(isForecast())move(centre,12)
-      if(layer==='cloud')move(centre,1.15)
-    }
     try{
       const data=await (layer==='cloud'?clouds(date,active.signal):layer==='events'?getHazards(active.signal):getForecast(centre,active.signal))
       if(dead||active!==controller)return
@@ -199,17 +195,16 @@ export function mountWeather(root,api,params=api.params||{}){
     }finally{if(active===controller)clearTimeout(timeout)}
   }
   function choose(key){
-    const same=isForecast()&&(key==='wind'||key==='rain')
     if(layer!==key){
       const panel=root.closest('#geoContent')
       if(panel)panel.scrollTop=0
-      layer=key;load(!same)
+      layer=key;load()
     }
   }
   function changePlace(point){
     centre=centerOf(point);spot='w0_0'
     if(layer==='cloud'&&captures?.day===date){
-      $('preset').value=String(chosen());displayCloud();move(centre,1.5)
+      $('preset').value=String(chosen());displayCloud()
     }else load()
   }
   function click(e){
@@ -217,7 +212,8 @@ export function mountWeather(root,api,params=api.params||{}){
     if(!b)return
     if(b.dataset.wxLayer)choose(b.dataset.wxLayer)
     if(b.dataset.wxEvent)selectEvent(hazards.items.find(p=>p.id===b.dataset.wxEvent),true)
-    if(b.dataset.wx==='retry')load(false)
+    if(b.dataset.wx==='retry')load()
+    if(b.dataset.wx==='locate'){move(forecast?.find(p=>p.id===spot)||centre,12);showGlobe()}
     if(b.dataset.wx==='centre')changePlace(api.view())
     if(b.dataset.wx==='wind')choose('wind')
     if(b.dataset.wx==='event-forecast'){
@@ -228,16 +224,15 @@ export function mountWeather(root,api,params=api.params||{}){
   root.addEventListener('click',click)
   $('preset').onchange=()=>{
     const preset=presets[+$('preset').value]
-    if(preset)changePlace({lat:preset[1],lon:preset[2]})
+    if(preset){changePlace({lat:preset[1],lon:preset[2]});move(centre,isForecast()?12:1.5)}
   }
   $('spot').onchange=()=>{spot=$('spot').value;displayForecast()}
   $('hour').oninput=()=>{hour=+$('hour').value;if(forecast)displayForecast()}
   $('date').onchange=()=>{
     if(!$('date').reportValidity()||!$('date').value)return
-    date=cloudDate($('date').value);load(false)
+    date=cloudDate($('date').value);load()
   }
-  // With a shared camera the recipient keeps its original framing.
-  load(!coordinate(+params.lat,+params.lon)&&layer!=='cloud')
+  load()
   const cleanup=()=>{
     dead=true;controller?.abort();clearTimeout(timeout)
     root.removeEventListener('click',click)

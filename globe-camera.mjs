@@ -87,11 +87,14 @@ export function camera(canvas, hooks) {
     }
     animation=requestAnimationFrame(tick)
   }
+  // The expanded canvas is fixed to the viewport even if the original
+  // document position was scrolled off screen before entering fullscreen.
+  const inViewport=()=>visible||box.classList.contains('enlarged')
   function moveTo(lon,lat,zoom=view.zoom) {
     stop()
     hooks.leave()
     const start=view, dx=wrap(lon-start.lon)
-    const duration=reduce.matches||!visible?0:clamp(220+2.6*Math.abs(dx)+1.5*Math.abs(lat-start.lat),260,690)
+    const duration=reduce.matches||!inViewport()?0:clamp(220+2.6*Math.abs(dx)+1.5*Math.abs(lat-start.lat),260,690)
     if (!duration) return apply({lon,lat,zoom})
     destination={lon,lat,zoom}
     animate((_,elapsed)=>{
@@ -115,7 +118,7 @@ export function camera(canvas, hooks) {
     speedButton.title='Sæt rotation på pause'
     speedButton.querySelector('span').textContent='Pause'
     animate(dt=>{
-      if(!visible || document.hidden){stop();return false}
+      if(!inViewport() || document.hidden){stop();return false}
       if(!document.querySelector('dialog[open]') && $('mapSearch')?.hidden!==false)
         apply({...view,lon:view.lon+dt*.007/view.zoom})
       return true
@@ -314,20 +317,22 @@ export function camera(canvas, hooks) {
     canvas.style.cursor='grab'
     hooks.leave()
   }
+  // Finish a requested flight before a panel or layer takes over. A drag,
+  // wheel gesture or automatic rotation has no destination and simply stops.
+  function hold(){
+    if(destination)apply(destination)
+    cancel()
+  }
   window.addEventListener('blur',cancel)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()})
   reduce.addEventListener('change',cancel)
-  new IntersectionObserver(([entry])=>{
-    visible=entry.isIntersecting
-    if(!visible){
-      // A filter below the fold can move the camera as the globe leaves view.
-      if(destination)apply(destination)
-      cancel()
-    }
+  new IntersectionObserver(entries=>{
+    visible=entries.at(-1).isIntersecting
+    if(!inViewport())hold()
   }).observe(canvas)
   apply(view)
   return {
-    moveTo,stop,cancel,
+    moveTo,stop,cancel,hold,
     get view(){return view},
     get moving(){return !!animation||!!pointers.size},
     setFrame(cx,cy,radius){frame={cx,cy,radius}},
@@ -336,7 +341,7 @@ export function camera(canvas, hooks) {
       // Clear active gestures, pending taps and rotation without applying a
       // new camera position unless the caller explicitly requests it.
       home={lon,lat,zoom}
-      cancel()
+      hold()
       if(recenter)reset()
     }
   }

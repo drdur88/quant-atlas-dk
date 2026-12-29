@@ -1,7 +1,7 @@
 import {countries,cities} from './globe-gazetteer.mjs'
 import {extraNewsCities} from './news-map.mjs?v=1'
 import {archiveDates} from './globe-imagery.mjs?v=739'
-import {encodeDetail,decodeDetail,identifyMasterLevel,masterLevels,identifyPreset} from './globe-detail-model.mjs?v=731'
+import {encodeDetail,decodeDetail,identifyMasterLevel,masterLevels,identifyPreset} from './globe-detail-model.mjs?v=800'
 
 const key='qa-globe-places-v1'
 const modes={atlas:'Atlas',earth:'Earth',intel:'Intelligence'}
@@ -98,6 +98,14 @@ export function sharedPlace(href){
   const view={lat,lon,zoom,mode:fields[3],layer:hash,satellite,...(decodeDetail(detail)?{detail}:{})}
   return valid(view)?{...view,mode:satellite?'earth':view.mode}:null
 }
+// A local bookmark may remember the inspected point even after panning.
+// Never trust a stored label, attach a source to a guessed city or add the
+// selection to placeLink. Recreate named places from the local gazetteer.
+function savedPoint(p){
+  if(!p||!positionOK(p))return
+  const {lat,lon,code}=p
+  return labelByCode.has(code)?{lat,lon,code}:{lat,lon}
+}
 function favorites(){
   try{
     const rows=JSON.parse(localStorage.getItem(key))
@@ -105,7 +113,7 @@ function favorites(){
       // Legacy saved places remain valid. Ignore a malformed presentation field
       // rather than discarding the location, and accept only public view keys.
       const {lat,lon,zoom,mode,layer,satellite,name,detail}=p
-      return {lat,lon,zoom,mode,layer,satellite,name,...(decodeDetail(detail)?{detail}:{})}
+      return {lat,lon,zoom,mode,layer,satellite,name,point:savedPoint(p.point),...(decodeDetail(detail)?{detail}:{})}
     }):[]
   }catch{return []}
 }
@@ -124,7 +132,7 @@ const detailName=value=>{
 }
 const desc=v=>layers[v.layer]+' · '+modes[v.mode]+' · '+format(v.zoom,2)+'×'+(v.satellite?' · '+v.satellite.replace(',',' / '):'')+(detailName(v.detail)?' · '+detailName(v.detail):'')
 
-export function mountPlaces(map){
+export function mountPlaces(map,{selected,prepare}){
   const open=document.getElementById('openPlaces')
   const box=document.createElement('dialog')
   box.id='globePlaces'
@@ -155,13 +163,18 @@ export function mountPlaces(map){
   const report=t=>{$('#placeFeedback').textContent=t}
   let snapshot,visited=false,loadedHash
   function move(view,restoreDetails=false){
-    document.querySelector('#globeCountry [data-gc-close]')?.click()
+    prepare()
     const button=document.querySelector('#viewModes [data-view="'+view.mode+'"]')
     if(button?.getAttribute('aria-pressed')!=='true')button?.click()
     if((view.satellite||'')!==(map.satellite||''))map.archive?.(view.satellite||'')
     if(restoreDetails&&decodeDetail(view.detail))map.setDetail?.(decodeDetail(view.detail))
     map.fly(view)
     document.getElementById('earth')?.focus({preventScroll:true})
+    if(view.point){
+      const {lat,lon,code}=view.point
+      const named=code&&geography().find(p=>p.code===code&&p.lat===lat&&p.lon===lon)
+      map.inspect(named||{lat,lon})
+    }
   }
   function visit(){
     if(!visited){
@@ -187,7 +200,7 @@ export function mountPlaces(map){
   function restore(view){
     box.close()
     if(location.hash===view.layer)return move(view,true)
-    // Wait until switchWorld has moved to the new layer's default camera.
+    // Let switchWorld activate the target layer before applying the bookmark.
     window.addEventListener('hashchange',()=>{if(location.hash===view.layer)move(view,true)},{once:true})
     location.hash=view.layer
   }
@@ -260,7 +273,7 @@ export function mountPlaces(map){
   function show(){
     if(box.open)return
     const mode=document.querySelector('#viewModes [aria-pressed=true]')?.dataset.view||'earth'
-    snapshot={...map.view,layer:location.hash,mode,satellite:map.satellite||'',...(map.detail?{detail:encodeDetail(map.detail)}:{})}
+    snapshot={...map.view,point:savedPoint(selected()),layer:location.hash,mode,satellite:map.satellite||'',...(map.detail?{detail:encodeDetail(map.detail)}:{})}
     $('#placeCoords').textContent=coord(snapshot)
     $('#placeDetails').textContent=desc(snapshot)
     query.value=name.value=shared.value=''

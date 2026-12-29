@@ -104,7 +104,7 @@ export function countryNewsFromSnapshot(snapshot,code){
    if(!match&&!association.publisherMatch&&!association.coverageMatch)continue
    const url=newsArticleUrl(article.url,s)
    if(!url)continue
-   const row={...article,...meta,...association,url,credit:newsSourceCredit(s,article),status,
+   const row={...article,...meta,...association,url,credit:newsSourceCredit(s,article),status,success:g?.success,
     matchName:match,translateAllowed:!!s.translateAllowed}
    if(!byUrl.has(url)||byUrl.get(url).time<row.time)byUrl.set(url,row)
   }

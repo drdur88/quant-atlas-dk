@@ -5,27 +5,29 @@
   const home = people ? './' : ''
   const icon = path => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>'
   const sections = [
-    ['Overblik','<rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/>',[
-      ['marked','Jordkloden'],['radar/overblik','Mit dashboard'],['marked/nyheder','Verdensnyheder'],
-      ['marked/signaler','Kurser og signaler'],['energi','Energi'],['radar/sammenlign','Sammenlign'],['radar/portefoelje','Min portefølje']
+    ['Udforsk','<rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/>',[
+      ['marked','Jordkloden'],['marked/nyhedskort','Nyhedskort'],['marked/nyheder','Verdensnyheder'],['radar/overblik','Mit dashboard'],
+      ['marked/skibsruter','Skibsruter'],['marked/forsyning','Forsyningskæder'],['marked/energi','Energilagre'],
+      ['marked/afvigelser','Afvigelser på kortet'],['marked/geopolitik','Geopolitik · pause']
     ]],
-    ['Intelligence','<circle cx="12" cy="12" r="9"/><path d="M17 12a5 5 0 1 1-5-5m0 5 7-7"/><circle cx="12" cy="12" r="1"/>',[
-      ['radar','Morgenblik'],['radar/agenter','Agentcenter'],['radar/analyser','Agentanalyser'],['radar/afvigelser','Afvigelser'],
+    ['Markeder','<circle cx="12" cy="12" r="9"/><path d="M17 12a5 5 0 1 1-5-5m0 5 7-7"/><circle cx="12" cy="12" r="1"/>',[
+      ['marked/signaler','Kurser og signaler'],['marked/raavarer','Råvarer'],['energi','Energi'],['marked/centralbanker','Centralbanker'],
+      ['radar','Morgenblik'],['radar/portefoelje','Min portefølje'],['radar/agenter','Agentcenter'],['radar/analyser','Agentanalyser'],['radar/afvigelser','Afvigelser'],
       ['radar/netvaerk','Scenarier'],['radar/ejerskab','Ejerændringer'],['radar/overvaagning','Overvågning']
     ]],
     ['Quant Lab','<path d="M9 3h6m-5 0v7L4 19a1.5 1.5 0 0 0 1.4 2h13.2a1.5 1.5 0 0 0 1.4-2l-6-9V3M8 14h8"/>',[
-      ['lab','Strategitest'],['lab/portefolje','Test portefølje'],['lab/regimer','Markedsregimer'],['lab/forklaring','Modelforklaring'],['radar/test','Hypotesetest'],['radar/arena','Modelarena'],
+      ['lab','Strategitest'],['radar/sammenlign','Sammenlign'],['lab/portefolje','Test portefølje'],['lab/regimer','Markedsregimer'],['lab/forklaring','Modelforklaring'],['radar/test','Hypotesetest'],['radar/arena','Modelarena'],
       ['radar/relationer','Sammenhænge'],['radar/replay','Historik'],['radar/journal','Journal']
     ]],
-    ['Research','<path d="M4 4v16M8 4v16m4-16v16m4-15 5 14"/>',[
+    ['Bibliotek','<path d="M4 4v16M8 4v16m4-16v16m4-15 5 14"/>',[
       ['radar/forskning','Forskningsradar'],['viden/forskning','Artikler'],['people','Investorer'],['katalog','Datakatalog'],
       ['samlinger','Samlinger'],['marked/kildestatus','Kildestatus']
     ]],
-    ['Academy','<path d="M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7"/>',[
+    ['Læring','<path d="M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7"/>',[
       ['learning-paths','Læringsforløb'],['learning-paths/skills','Kompetencer'],['learning-paths/resources','Materialer'],['viden','Videnscenter']
     ]]
   ]
-  const levels = {explorer:'Explorer',analyst:'Analyst',quant:'Quant'}
+  const levels = {explorer:'Overblik',analyst:'Analytiker',quant:'Quant'}
   const descriptions = {
     explorer:'Start med konklusionen og få begreberne forklaret i almindeligt sprog.',
     analyst:'Gå direkte til nøgletal, sammenligninger og datagrundlag.',
@@ -116,11 +118,14 @@
     node.firstElementChild.onclick = () => {
       const show = node.lastElementChild.hidden
       openMenu(show?node:null)
-      if(compact.matches&&show)node.querySelector('.qa-links a').focus({preventScroll:true})
+      if((compact.matches||document.body.classList.contains('globe-home'))&&show)node.querySelector('.qa-links a').focus({preventScroll:true})
     }
     node.querySelector('.qa-sheet-head button').onclick = closeMenu
   }
   dim.onclick = closeMenu
+  header.querySelector('.qa-nav').addEventListener('click',event=>{
+    if(event.target.closest('a[aria-current]')&&!dim.hidden)closeMenu()
+  })
   header.querySelector('.qa-nav').addEventListener('focusout',e=>{
     if(!dim.hidden && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))openMenu(null)
   })
@@ -137,7 +142,7 @@
       if(a===best)a.setAttribute('aria-current','page')
       else a.removeAttribute('aria-current')
     }
-    const current = best.closest('.qa-group') || groups[0]
+    const current = onGlobe ? groups[0] : best.closest('.qa-group') || groups[0]
     groups.forEach(g=>g.classList.toggle('qa-current',g===current))
     const crumb = header.querySelector('.qa-crumb')
     const title = document.createElement('strong')

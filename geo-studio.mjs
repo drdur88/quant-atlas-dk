@@ -1,5 +1,5 @@
-import {sharedAnalysis,openShare} from './geo-share.mjs?v=756'
-import {sharedPlace} from './globe-places.mjs?v=756'
+import {sharedAnalysis,openShare} from './geo-share.mjs?v=800'
+import {sharedPlace} from './globe-places.mjs?v=800'
 
 const tools=[
  ['time','Tidsmaskine','M3 11a9 9 0 1 1 2.8 7M3 5v6h6M12 7v5l3 2'],
@@ -15,9 +15,9 @@ const tools=[
 ]
 const $=id=>document.getElementById(id)
 const registry=new Map(tools.map(([id,label])=>[id,label]))
-export function setupStudio(map,{load,prepare}){
+export function setupStudio(map,{load,prepare,finish}){
   const tabs=$('geoTools'),station=$('geoStation'),body=$('geoContent'),badge=$('geoBadge'),min=$('geoMin')
-  let key='',generation=0,cleanup,started=false
+  let key='',generation=0,cleanup,started=false,fromDrawer=false
   const compact={coverage:'Dækning',weather:'Vejr',impact:'Analyse',time:'Tid',traffic:'Trafik',radar:'Radar',flows:'Handel',scenario:'Scenarie',xai:'AI',terrain:'3D'}
   tabs.innerHTML=tools.map(([id,label,d])=>'<button type="button" data-tool="'+id+'" title="'+label+'" '+(id==='terrain'?'aria-haspopup="dialog"':'aria-controls="geoStation" aria-pressed="false"')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg><span>'+label+'</span><span class="gs-short">'+compact[id]+'</span></button>').join('')
   function query(id){
@@ -35,7 +35,7 @@ export function setupStudio(map,{load,prepare}){
     min.setAttribute('aria-label',min.title)
     min.textContent=folded?'+':'−'
   }
-  function close(focus=false){
+  function close(focus=false,keepLink=false){
     if(!key)return
     const last=key
     key='';generation++
@@ -43,12 +43,18 @@ export function setupStudio(map,{load,prepare}){
     body.replaceChildren()
     map.plot(null)
     station.hidden=badge.hidden=true
+    finish()
     $('geoField').classList.remove('gs-active')
     tabs.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
-    if(focus)tabs.querySelector('[data-tool="'+last+'"]').focus({preventScroll:true})
-    query('')
+    if(focus){
+      const target=fromDrawer?$('openTools'):tabs.querySelector('[data-tool="'+last+'"]')
+      target?.focus({preventScroll:true})
+      if(fromDrawer)target?.scrollIntoView({block:'nearest',behavior:'instant'})
+    }
+    fromDrawer=false
+    if(!keepLink)query('')
   }
-  async function open(id,params={},shared=null){
+  async function open(id,params={},shared=null,drawer=document.activeElement===$('openTools')){
     if(!registry.has(id))return
     if(id==='terrain'){
       try{
@@ -57,15 +63,19 @@ export function setupStudio(map,{load,prepare}){
       }catch{window.toast?.('3D-visningen kunne ikke åbnes. Indlæs siden igen.')}
       return
     }
-    close()
+    // Keep the initiating control when one analysis links to another. The
+    // drawer delegates to the inline buttons, which may be below the fold.
+    close(false,!!shared)
+    fromDrawer=drawer
+    map.holdView()
     prepare()
     key=id
     $('geoShare').disabled=true
     const current=++generation
-    query(id)
+    if(!shared)query(id)
     const button=tabs.querySelector('[data-tool="'+id+'"]')
     button.setAttribute('aria-pressed','true')
-    button.scrollIntoView({block:'nearest',inline:'nearest'})
+    if(!fromDrawer)button.scrollIntoView({block:'nearest',inline:'nearest'})
     station.hidden=badge.hidden=false
     fold(false)
     $('geoField').classList.add('gs-active')
@@ -76,7 +86,6 @@ export function setupStudio(map,{load,prepare}){
     root.textContent='Henter visning…'
     body.scrollTop=0
     map.plot({points:[]})
-    if(document.querySelector('#globeSpin[aria-pressed=true]'))$('globeSpin').click()
     try{
       const data=async name=>{
         const r=await fetch('./'+name+'.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
@@ -84,11 +93,11 @@ export function setupStudio(map,{load,prepare}){
         return r.json()
       }
       const [mod,world,status,history]=await Promise.all([
-        id==='traffic'?import('./geo-traffic.mjs?v=749'):
-        id==='coverage'?import('./geo-coverage.mjs?v=751'):
-        id==='weather'?import('./geo-weather.mjs?v=739'):
-        id==='impact'?import('./geo-impact.mjs?v=751'):
-        id==='flows'||id==='scenario'?import('./geo-flows.mjs?v=400'):import('./geo-lens.mjs?v=736'),
+        id==='traffic'?import('./geo-traffic.mjs?v=800'):
+        id==='coverage'?import('./geo-coverage.mjs?v=800'):
+        id==='weather'?import('./geo-weather.mjs?v=800'):
+        id==='impact'?import('./geo-impact.mjs?v=800'):
+        id==='flows'||id==='scenario'?import('./geo-flows.mjs?v=800'):import('./geo-lens.mjs?v=800'),
         ['flows','scenario','radar','impact'].includes(id)?load():null,
         ['xai','flows','scenario'].includes(id)?window.radarStatus||data('status'):null,
         ['time','radar'].includes(id)?data('history/globe'):['coverage','impact'].includes(id)?data('history/'+id):null
@@ -97,14 +106,15 @@ export function setupStudio(map,{load,prepare}){
       const init={coverage:mod.mountCoverage,weather:mod.mountWeather,impact:mod.mountImpact,traffic:mod.mountTraffic,scenario:mod.mountScenario,flows:mod.mountFlows,time:mod.mountTime,radar:mod.mountRadar,xai:mod.mountXai}[id]
       root.replaceChildren()
       const valid=()=>current===generation
-      let restoring=!!shared
-      cleanup=init(root,{world,status,history,params,view:()=>map.view,close:()=>valid()&&close(true),open:(k,p)=>valid()&&open(k,p),
-        fly:p=>{if(valid()&&!restoring)map.fly(p)},
+      // Mounting an analysis must never fly to its first/default result.
+      // The place router already applied any shared camera before we loaded.
+      let mounting=true
+      cleanup=init(root,{world,status,history,params,view:()=>map.view,close:()=>valid()&&close(true),open:(k,p)=>valid()&&open(k,p,null,drawer),
+        fly:p=>{if(valid()&&!mounting)map.fly(p)},
         badge:label=>{if(valid())badge.textContent=label},
         plot:overlay=>{if(valid())map.plot(overlay||{points:[]})}})
-      restoring=false
+      mounting=false
       if(shared&&valid()){
-        map.fly(shared.view)
         const display=cleanup?.share?.()||{}
         if((params.at&&display.at!==params.at)||(params.date&&display.date!==params.date)){
           window.toast?.('Tidspunktet er uden for arkivet. Kontrollér den viste dato.')
@@ -118,7 +128,7 @@ export function setupStudio(map,{load,prepare}){
       if(current!==generation)return
       console.warn('Kortværktøj',id,error.message)
       root.innerHTML='<p>Visningen kunne ikke hentes. Kontrollér forbindelsen, og prøv igen.</p><button class="gs-action">Prøv igen</button>'
-      root.querySelector('button').onclick=()=>open(id,params)
+      root.querySelector('button').onclick=()=>open(id,params,shared,drawer)
     }
   }
   tabs.onclick=e=>{

@@ -38,6 +38,9 @@ jobs:
           node automation/product/check.mjs
           node automation/accessibility.browser.mjs
           node automation/globe-cache.browser.mjs
+          node automation/explore.browser.mjs
+          node automation/globe-context.browser.mjs
+          node automation/market-lab.browser.mjs
       - name: Byg forhåndsvisning uden nøgler eller livekald
         run: node automation/preview.mjs
       - name: Test den lokale forhåndsvisning uden netkald

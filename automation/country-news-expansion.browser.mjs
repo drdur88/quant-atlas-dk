@@ -107,6 +107,7 @@ try {
    assert.match(await municipal.locator('.gc-news-basis').textContent(),/Udgiverens land: Finland · Udgiverens lokalitet: Helsinki/)
    assert.doesNotMatch(await municipal.locator('.gc-news-basis').textContent(),/dækningsområde/)
    assert.match(await municipal.locator('[data-gc-news]').textContent(),/original/)
+   assert.equal(await municipal.locator('[data-gc-translate]').count(),0)
    await page.locator('[data-gc-news-lang]').selectOption('fi')
    assert.deepEqual(await local.locator('b[lang]').evaluateAll(nodes=>nodes.map(n=>n.lang)),['fi'])
    await page.locator('[data-gc-source-jump]').focus();await page.locator('[data-gc-source-jump]').press('Enter')
@@ -114,6 +115,66 @@ try {
    assert.equal(await page.locator('.gc-news-source').filter({hasText:'Helsinki'}).count(),3)
   }
   assert.equal(await page.evaluate(()=>globalThis.translationCalls),0)
+  // Ordinary search starts with the selected city. Context links switch
+  // layers in place, keeping the scoped source and original article intact.
+  if(hasHelsinki){
+   await page.locator('[data-gc-close]').click()
+   // A city search zooms to 12×. Use the local vector basemap so the
+   // existing zero-request assertion also covers this new news journey.
+   await page.locator('#viewModes [data-view=atlas]').click()
+   await page.locator('#openPlaces').click()
+   await page.locator('#placesSearch').fill('Helsinki')
+   await page.locator('#placesSearch').press('Enter')
+   await page.locator('#gcTitle').filter({hasText:'Helsinki'}).waitFor()
+   assert.equal(await page.locator('[data-gc-tab=overblik]').getAttribute('aria-pressed'),'true')
+   await page.locator('#gcBody .gc-layers summary').first().press('Enter')
+   await page.locator('[data-gc-layer=nyhedskort]').press('Enter')
+   await page.waitForURL('**/#marked/nyhedskort')
+   const city=page.locator('[data-gc-scope=city]')
+   await city.waitFor()
+   assert.equal(await city.getAttribute('aria-pressed'),'true')
+   assert.equal(await page.locator('[data-gc-tab=nyt] span').textContent(),'3')
+   assert.equal(await page.locator('#gcBody [data-gc-translate]').count(),0)
+   assert.match(await page.locator('#gcBody .gc-news-card').first().textContent(),/Sidst hentet/)
+   await page.locator('[data-gc-close]').click()
+  }else await page.locator('[data-gc-close]').click()
+  // Verify a permitted explicit click, including safe plain text rendering
+  // and a failure path. Neither call uses a browser model or a network.
+  await country('Japan','JP')
+  const article=page.locator('[data-gc-news-group=name] .gc-news-card').filter({hasText:'Japan fixture'}).first()
+  const original=await article.locator('.gc-item b').textContent()
+  // Follow the validated article URL in an isolated tab. Only that exact
+  // fixture is fulfilled locally, with all other external traffic blocked.
+  const source=jp.stories.find(s=>s.title===original)
+  assert.ok(source&&source.sourceId==='gv_en')
+  const link=article.locator('.gc-item')
+  assert.equal(await link.getAttribute('href'),source.url)
+  assert.equal(await link.getAttribute('rel'),'noopener noreferrer')
+  await context.route(source.url,r=>r.fulfill({contentType:'text/plain',body:'Local article fixture'}),{times:1})
+  const popup=context.waitForEvent('page')
+  await link.press('Enter')
+  const opened=await popup
+  await opened.waitForURL(source.url)
+  assert.match(await opened.locator('body').textContent(),/Local article fixture/)
+  assert.equal(await opened.evaluate(()=>window.opener),null)
+  await opened.close()
+  const translate=article.locator('[data-gc-translate]')
+  await translate.press('Enter')
+  await article.locator('.gc-translation').filter({hasText:'ikke tilgængelig'}).waitFor()
+  assert.equal(await page.evaluate(()=>globalThis.translationCalls),1)
+  await page.evaluate(()=>{globalThis.Translator.create=async({sourceLanguage,targetLanguage})=>{
+   globalThis.translationCalls++
+   return {translate:async text=>'<b>'+sourceLanguage+' → '+targetLanguage+'</b> '+text,destroy(){}}
+  }})
+  await translate.press('Enter')
+  await article.locator('.gc-translation').filter({hasText:'ikke verificeret'}).waitFor()
+  assert.match(await article.locator('.gc-translation').textContent(),/<b>en → da<\/b>/)
+  assert.equal(await article.locator('.gc-translation b').count(),0)
+  assert.equal(await article.locator('.gc-item b').textContent(),original)
+  assert.equal(await page.evaluate(()=>globalThis.translationCalls),2)
+  await page.locator('[data-gc-tab=analyse]').press('Enter')
+  assert.equal(await page.locator('#gcBody [href="#radar/sammenlign/33/27"]').count(),1)
+  assert.equal(await page.locator('#gcBody [href="#lab"]').count(),1)
   assert.equal(attemptedExternal,0)
   assert.deepEqual(errors,[])
   console.log(width+'px country news source groups, exact counts, language filter, bounded expansion, cached/empty status, rights and unchanged camera PASS')

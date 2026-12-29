@@ -47,6 +47,7 @@ export function mountImpact(root,api){
   el.innerHTML=`
     ${expired?'<small class="gs-warn">Datoen er uden for arkivet. Seneste uge er valgt.</small>':''}
     <select class="gs-control" aria-label="Vælg skibspassage" data-gi="site">${places.map(p=>'<option value="'+p.id+'">'+escape(p.name)+'</option>').join('')}</select>
+    <button class="gs-action" type="button" data-gi="locate">Vis passage på kortet</button>
     <div class="gi-time">
       <div class="gi-row"><span>7 døgn til og med</span><b data-gi="date"></b></div>
       <input type="range" min="${firstIndex}" max="${duration-1}" step="1" aria-label="Ugens sidste dag" data-gi="day">
@@ -123,7 +124,7 @@ export function mountImpact(root,api){
   function pick(id){
     const place=places.find(p=>p.id===id)
     if(!place)return
-    stop();chosen=place;render();focus()
+    stop();chosen=place;render()
   }
   function stop(){
     clearInterval(timer);timer=null
@@ -134,6 +135,7 @@ export function mountImpact(root,api){
     stop();index=Math.max(firstIndex,Math.min(i,duration-1));render()
   }
   field('site').onchange=e=>pick(e.target.value)
+  field('locate').onclick=focus
   field('market').onchange=e=>{market=Number(e.target.value);render()}
   track.oninput=()=>seek(+track.value)
   field('back').onclick=()=>seek(index-7)
@@ -156,7 +158,7 @@ export function mountImpact(root,api){
       if(index===duration-1)stop()
     },1100)
   }
-  render();focus()
+  render()
   const cleanup=()=>{stop();el.remove()}
   cleanup.share=()=>({id:chosen.id,market,date:dayKey(start+index*day)})
   return cleanup
