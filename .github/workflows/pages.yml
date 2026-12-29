@@ -16,12 +16,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '24'
       - run: npm ci --prefix automation --ignore-scripts
       - run: node --test automation/*.test.mjs
+      - name: Kontrollér tracked kode og data før opdatering
+        run: node automation/security/check.mjs --summary
       - run: node automation/refresh.mjs
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
@@ -32,6 +34,8 @@ jobs:
           COMPANIES_HOUSE_API_KEY: ${{ secrets.COMPANIES_HOUSE_API_KEY }}
           ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
           USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
+      - name: Samlet evidens- og udgivelseskontrol før publicering
+        run: node automation/release-audit.mjs
       - name: Klargør Pages-filer under projektets websti
         run: |
           mkdir -p site/quant-atlas-dk
@@ -41,6 +45,8 @@ jobs:
           done
           cp -R -- history arena site/quant-atlas-dk/
           node -e "const fs=require('fs'),p='site/quant-atlas-dk/index.html';fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace(/(name=\x22atlas-snapshot\x22 content=\x22)\d+/,(_,prefix)=>prefix+require('./status.json').now))"
+      - name: Kontrollér publiceringsstørrelse før upload
+        run: node automation/publication-budget.mjs site/quant-atlas-dk
       - name: Test sider og profilsøgning i Chromium
         run: |
           export CHROME_PATH="$(command -v google-chrome)"
@@ -53,9 +59,10 @@ jobs:
             git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Opdatér testede dataudtræk'
             git push origin HEAD:main
           fi
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: site/quant-atlas-dk
+          retention-days: 1
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: build
@@ -68,5 +75,5 @@ jobs:
       url: ${{ steps.publish.outputs.page_url }}
     steps:
       - id: publish
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
 

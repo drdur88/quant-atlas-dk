@@ -43,8 +43,27 @@ test('A shared globe URL preserves only the public camera settings and data laye
   assert.deepEqual(sharedPlace(offline),{...sat,mode:'earth'})
 })
 test('Shared links reject impossible dates, unsupported views and invalid cameras',()=>{
-  for(const input of ['91,0,1,atlas','0,181,1,atlas','0,1,0,atlas','0,1,97,atlas','0,0,NaN,atlas','0,5,3,constructor','0,0,3,earth&sat=2025-02-29',',0,1,atlas','0,1,1,atlas,2']){
+  for(const input of ['91,0,1,atlas','0,181,1,atlas','0,1,0,atlas','0,1,97,atlas','0,0,NaN,atlas','0,5,3,constructor','0,0,3,earth&sat=2025-02-29','0,0,3,earth&sat=2018-02-23','0,0,3,earth&sat=2999-01-01','0,0,3,earth&sat=2023-08-01,2023-08-01',',0,1,atlas','0,1,1,atlas,2']){
     assert.equal(sharedPlace('https://example.org/?globe='+input+'#marked'),null,input)
   }
   assert.equal(sharedPlace('https://example.org/?globe=0,0,1,earth#lab'),null)
+  for(const satellite of ['2018-02-23','2999-01-01','2023-08-01,2023-08-01'])assert.equal(placeLink('https://example.org/',{lat:0,lon:0,zoom:1,mode:'earth',layer:'#marked',satellite}),'')
+})
+
+test('Place sharing restores optional canonical detail without leaking names or unrelated settings',()=>{
+ const view={lat:55.67,lon:12.57,zoom:12,mode:'earth',layer:'#marked',satellite:'',detail:'4424444',name:'Private name',token:'not-public'}
+ const href=placeLink('https://example.org/map/?session=private#radar',view)
+ const link=new URL(href)
+ assert.equal(link.searchParams.get('detail'),'4424444')
+ assert.ok(!href.includes('Private')&&!href.includes('session')&&!href.includes('token'))
+ const shared=sharedPlace(href)
+ assert.equal(shared.detail,'4424444')
+ assert.equal(shared.lat,55.67)
+ for(const bad of ['9999999','123','<script>','%','auto']){
+  const invalid=placeLink('https://example.org/map/',{...view,detail:bad})
+  assert.equal(new URL(invalid).searchParams.has('detail'),false)
+  const incoming=new URL(href)
+  incoming.searchParams.set('detail',bad)
+  assert.equal(sharedPlace(incoming).detail,undefined)
+ }
 })

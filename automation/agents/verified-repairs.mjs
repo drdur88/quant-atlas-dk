@@ -1,3 +1,5 @@
+import {knowledge} from './knowledge.mjs'
+const policy=knowledge.sourceEngineer
 // In a single damaged series, keep the last verified observations and
 // remove the signal. Never fall back across unit or identity changes.
 export function quarantine(snapshot,previous,findings){
@@ -21,7 +23,7 @@ export function quarantine(snapshot,previous,findings){
 // without hiding a source outage. Require the exact series, unit, a fresh
 // download and ten consecutive matching observations. Do not copy future bids.
 export function energyReserve(feed,energy,since,now){
-  if(feed.status!=='error'||!Array.isArray(feed.points)||feed.points.length<10||
+  if(feed.status!=='error'||!Array.isArray(feed.points)||feed.points.length<policy.minMatchingObservations||
     !['Forbindelsen mislykkedes','Tidsgrænse nået','Ingen gyldige observationer','Uventet dataformat'].includes(feed.reason))return null
   const pair=feed.id===11?['energySpot','WTI','USD/tønde',['EIA','EIA via FRED']]:
     feed.id===23?['energyPower','DK1','DKK/MWh',['Energinet']]:null
@@ -34,8 +36,8 @@ export function energyReserve(feed,energy,since,now){
     !Array.isArray(item.points)||!item.points.every((p,i)=>Array.isArray(p)&&p.length===2&&Number.isSafeInteger(p[0])&&
       Number.isFinite(p[1])&&(!i||p[0]>item.points[i-1][0])))return null
   const index=item.points.findIndex(([t])=>t===feed.points.at(-1)[0])
-  if(index<9||!feed.points.slice(-10).every(([t,v],i)=>{
-    const row=item.points[index-9+i]
+  if(index<policy.minMatchingObservations-1||!feed.points.slice(-policy.minMatchingObservations).every(([t,v],i)=>{
+    const row=item.points[index-policy.minMatchingObservations+1+i]
     return t===row[0]&&v===row[1]
   }))return null
   const newer=item.points.slice(index+1).filter(([t])=>t<=now)

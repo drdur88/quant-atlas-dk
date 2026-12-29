@@ -57,7 +57,7 @@ export function samplingGrid({w,h,cx,cy,r,lon,lat},daily){
 }
 
 async function fetchTile(url,date,signal){
-  const resp=await fetch(url,{signal,referrerPolicy:'no-referrer'})
+  const resp=await fetch(url,{credentials:'omit',signal,referrerPolicy:'no-referrer'})
   const actual=resp.headers.get('layer-time-actual')
   if(!resp.ok||(date&&actual&&!actual.startsWith(date)))throw Error('Missing observation')
   const bitmap=await createImageBitmap(await resp.blob())
@@ -69,7 +69,7 @@ async function fetchTile(url,date,signal){
     ctx.drawImage(bitmap,0,0)
     const data=ctx.getImageData(0,0,512,512).data
     tile.width=tile.height=0
-    return data
+    return {pixels:data,dateVerified:!date||!!actual}
   }finally{bitmap.close()}
 }
 function raster(grid,pixels,daily){
@@ -187,6 +187,7 @@ export function createImagery(box,redraw){
       const data=samplingGrid(view,!!dates.length)
       const wanted=dates.length?dates:['']
       const tiles=wanted.map(()=>[])
+      let failures=0,unverified=0
       const tasks=wanted.flatMap((date,d)=>data.tiles.map(([row,col],i)=>({date,d,i,url:tileURL(date,data.level,row,col)})))
       async function worker(){
         while(tasks.length&&!signal.aborted){
@@ -196,19 +197,26 @@ export function createImagery(box,redraw){
             if(signal.aborted)return
             cache.delete(url);cache.set(url,value)
             while(cache.size>28)cache.delete(cache.keys().next().value)
-            tiles[d][i]=value
-          }catch{/* Missing observations are never substituted. */}
+            tiles[d][i]=value.pixels
+            if(!value.dateVerified)unverified++
+          }catch{failures++/* Missing observations are never substituted. */}
         }
       }
       await Promise.all(Array.from({length:4},worker))
       if(job!==controller)return
       if(signal.aborted)throw Error('Timeout')
       const next=tiles.map(t=>raster(data,t,!!dates.length))
-      if(next.some(n=>!n.valid))throw Error('Empty image')
+      // In a two-date comparison one valid observation is still useful.
+      // raster() leaves a missing date entirely neutral; never borrow the
+      // other date's image (or static relief) for a missing comparison side.
+      if(next.every(n=>!n.valid))throw Error('Empty image')
       grid=data;images=next
       credit(dates.length?'viirs':'relief')
       const missing=next.some(n=>n.blank>n.valid*.001)
-      status.textContent=dates.length?'NASA · VIIRS · '+(dates.length===1?dates[0]+' · ':'')+(missing?'Mørke felter uden billede':'Satellitbillede'):'NASA · Blue Marble · Terræn og havdybde'
+      const absent=dates.filter((_,i)=>!next[i].valid)
+      status.textContent=absent.length?'NASA · VIIRS · Ingen billeddata for '+absent.join(' / ')+' (mørk side).':dates.length?'NASA · VIIRS · '+(dates.length===1?'Valgt UTC-dato '+dates[0]+' · ':'')+(missing?'Mørke felter uden billede':'Satellitbillede'):'NASA · Blue Marble · Terræn og havdybde'+(missing?' · Felter uden billeddata':'')
+      if(failures)status.textContent+=' · '+failures+' af '+(wanted.length*data.tiles.length)+' kortfelter kunne ikke hentes eller blev afvist.'
+      if(unverified)status.textContent+=' · Dato fra forespørgsel; '+unverified+' kortfelter uden læsbar svardato.'
       if(dates.length===2){
         $('satLeft').textContent=dates[0]
         $('satRight').textContent=dates[1]
@@ -216,12 +224,12 @@ export function createImagery(box,redraw){
       }
       redraw()
     }catch{
-      if(job===controller)status.textContent='Intet billede fra NASA. Viser grundkortet fra 2004.'
+      if(job===controller)status.textContent='Intet billede fra NASA'+(dates.length?' for '+dates.join(' / '):'')+'. Viser grundkortet fra 2004.'
     }finally{clearTimeout(timeout)}
   }
   function paint(ctx,view){
     const daily=dates.length>0
-    if(!daily&&(view.zoom<5||view.solar||location.protocol==='file:')){
+    if(!daily&&(view.showTiles===false||view.zoom<(view.tileMinZoom??5)||view.solar||location.protocol==='file:')){
       if(previous)cancel()
       bar.hidden=true
       return

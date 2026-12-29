@@ -29,7 +29,7 @@
 #terrainDialog .gt-dials label{display:grid;grid-template-columns:1fr auto;gap:0 8px;width:144px}
 #terrainDialog output{color:var(--gt-mint);font-variant-numeric:tabular-nums}
 #terrainDialog input{grid-column:span 2;width:100%;margin:0;height:26px;accent-color:var(--gt-mint);cursor:pointer}
-#terrainDialog .gt-credit{display:flex;justify-content:center;align-items:center;gap:20px;background:#071a2be8;color:#dcecf9;padding:0 16px env(safe-area-inset-bottom);font-size:.69rem}
+#terrainDialog .gt-credit{display:flex;justify-content:center;align-items:center;gap:10px;background:#071a2be8;color:#dcecf9;padding:0 16px env(safe-area-inset-bottom);font-size:.75rem;line-height:1.45}
 #terrainDialog summary{display:flex;align-items:center;color:var(--gt-mint);white-space:nowrap;padding:0 6px;font-size:.76rem}
 #terrainDialog .gt-credit details>div{position:absolute;bottom:calc(48px + env(safe-area-inset-bottom));right:8px;max-height:calc(100dvh - 154px);width:min(96vw,420px);overflow:auto;font-size:.85rem;line-height:1.55;padding:18px;overscroll-behavior:contain}
 #terrainDialog .gt-credit p{margin:12px 0}
@@ -44,7 +44,8 @@
  #terrainDialog .gt-dials{gap:10px}
  #terrainDialog .gt-dials label{width:clamp(74px,26vw,135px);font-size:.72rem;gap:0 3px}
  #terrainDialog .gt-settings button{padding:0 8px;font-size:.74rem}
- #terrainDialog .gt-credit{font-size:.62rem;gap:5px;padding-inline:8px}
+ #terrainDialog .gt-credit{font-size:.72rem;gap:6px;padding:4px 8px env(safe-area-inset-bottom)}
+ #terrainDialog .gt-credit-text{flex:1;min-width:0}
 }
 @media(max-width:355px){
  #terrainDialog .gt-head strong{display:none}
@@ -55,8 +56,7 @@
  #terrainDialog .gt-head strong,#terrainDialog .gt-stats{display:none}
  #terrainDialog .gt-status{top:62px}
  #terrainDialog .gt-settings{padding-block:3px;margin-bottom:4px}
- #terrainDialog .gt-credit{position:absolute;bottom:0;left:8px;width:132px;border-radius:12px 12px 0 0}
- #terrainDialog .gt-credit span{display:none}
+ #terrainDialog .gt-credit{font-size:.72rem;gap:6px;padding-inline:8px}
  #terrainDialog .gt-credit details>div{right:auto;left:0;max-height:calc(100dvh - 100px)}
  #terrainDialog .gt-tools{top:38%}
 }
@@ -64,12 +64,16 @@
 @media(min-width:781px){#terrainDialog .gt-stats{max-width:245px}}
 @media(min-width:1080px){#terrainDialog .gt-stats{max-width:none;min-width:315px}}
 @media(max-height:500px) and (max-width:656px){
- #terrainDialog .gt-credit{width:85px}
  #terrainDialog .gt-credit summary{white-space:normal;text-align:center}
- #terrainDialog .gt-settings{margin-inline:auto 8px}
 }
 #terrainDialog [data-gt-locate]{font-size:.82rem;padding:0 10px;background:#123e40;color:var(--gt-mint);white-space:nowrap}
 @media(max-width:480px){
  #terrainDialog .gt-head strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);display:block}
  #terrainDialog [data-gt-locate]{font-size:.74rem;padding:0 6px}
 }
+
+#terrainDialog .gt-credit-text{min-width:0;overflow-wrap:anywhere}
+#terrainDialog .gt-credit details>div{bottom:calc(80px + env(safe-area-inset-bottom))}
+/* Keep the close button reachable even with the long credits panel open. */
+#terrainDialog .gt-head{z-index:4}
+@media(max-height:500px){#terrainDialog .gt-credit details>div{max-height:calc(100dvh - 160px)}}

@@ -1,7 +1,8 @@
+import {reviewedLegacyNews} from './legacy-news-rights.mjs'
 import {date,esc,line,num,read,save,signed,toggleWatch,watchlist} from './radar-common.mjs'
 import {isFast} from './radar-quality.mjs'
 import {ALERT_SCORE} from './radar-models.mjs'
-import {supportsComparison} from './radar-sammenlign.mjs'
+import {supportsComparison} from './radar-sammenlign.mjs?v=748'
 
 const key='dashboards-v1'
 const panels={markets:'Markeder og favoritter',agents:'Agentanalyser',news:'Verdensnyheder'}
@@ -102,9 +103,10 @@ function spotlight(r,points,level,automatic){
 }
 
 function newsCard(news){
-  const items=(Array.isArray(news?.items)?news.items:[]).filter(n=>n?.title&&/^https:\/\//i.test(n.url)).slice(0,3)
+  const items=reviewedLegacyNews(news).items.filter(n=>n?.title&&/^https:\/\//i.test(n.url)).slice(0,3)
   return `<section class="ob-box ob-news">
-    <div class="ob-row"><h2>Verdensnyheder</h2>${link('#marked/nyheder','Se alle')}</div>
+    <div class="ob-row"><h2>Energinyt · EIA</h2>${link('#marked/nyheder','Se alle')}</div>
+    <p>Kun gennemgået EIA-energiudvalg. Se det flersprogede nyhedsoverblik for andre perspektiver.</p>
     ${items.map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">
       <small>${esc(n.source)} · ${date(n.time,true)}</small>
       <span>${esc(n.title)} <span aria-hidden="true">↗</span></span></a>`).join('')||'<p>Ingen tilgængelige overskrifter i udtrækket.</p>'}

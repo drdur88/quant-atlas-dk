@@ -1,11 +1,13 @@
-import {setupStudio} from './geo-studio.mjs?v=400'
-import {mountPlaces} from './globe-places.mjs'
-import {mountCountry} from './globe-country.mjs'
-import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=31'
+import {reviewedLegacyNews,legacyNewsNotice} from './legacy-news-rights.mjs'
+import {paintGlobalNews} from './global-news-ui.mjs?v=6'
+import {setupStudio} from './geo-studio.mjs?v=751'
+import {mountPlaces} from './globe-places.mjs?v=750'
+import {mountCountry} from './globe-country.mjs?v=752'
+import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=744'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=400'
-import {showSourceStatus} from './source-status.mjs?v=3'
-import {layers,layerPoints,risks} from './layers.mjs?v=300'
+import {earth} from './earth.mjs?v=751'
+import {showSourceStatus} from './source-status.mjs?v=751'
+import {layers,layerPoints,risks} from './layers.mjs?v=748'
 const atlas=layers()
 const $=s=>document.querySelector(s)
 const dk='Europe/Copenhagen',minute=60000
@@ -50,9 +52,16 @@ function countryInfo(place){
  map.outline(place.country)
  countryPanel.hidden=false
  disposeCountry=mountCountry(countryPanel,{
-   ...place,world:data,status:window.radarStatus,close:closeCountry,
+   ...place,world:data,status:window.radarStatus,close:()=>{
+     const restore=countryPanel.contains(document.activeElement)
+     closeCountry()
+     if(restore)$('#earth').focus({preventScroll:true})
+   },
    zoom:()=>{map.fly({...place,zoom:Math.min(96,Math.max(map.view.zoom*2,4))})}
  })
+ // A keyboard search or L on the canvas leads directly to the selected
+ // country's named heading, not back to an unchanged canvas announcement.
+ if(document.activeElement===$('#earth'))countryPanel.querySelector('#gcTitle')?.focus({preventScroll:true})
 }
 $('#pointSearch').removeAttribute('aria-expanded')
 $('#pointSearch').removeAttribute('aria-controls')
@@ -174,6 +183,7 @@ const stale=s=>!s.success||s.attempted>s.success||s.due+3600000<Date.now()
 function paintNews(){
  if(!data)return
  const {news}=data,full=pageKey==='nyheder',q=full?normalize($('#newsQuery').value.trim()):''
+ $('#worldNews .w-heading h2').textContent=full?'Verdensnyheder':'Energinyt · EIA'
  const items=news.items.filter(a=>(topic==='Alle'||a.topic===topic)&&(!full||((!$('#newsRegion').value||a.region===$('#newsRegion').value)&&(!$('#newsSource').value||a.source===$('#newsSource').value)&&normalize(a.title+' '+a.source).includes(q))))
  summary('#newsStatus',full,topic!=='Alle'||q||$('#newsRegion').value||$('#newsSource').value,items.length,news.items.length,news)
  const count=full?limit:7
@@ -183,7 +193,7 @@ function paintNews(){
    <div class="story-title"><span lang="${a.lang==='da'?'da':'en'}">${esc(a.title)}</span><span aria-hidden="true">↗</span></div></a>`).join('')||
    '<div class="w-empty">'+(news.items.length?'Ingen nyheder matcher dit valg.':'Ingen tilgængelige overskrifter lige nu.')+'</div>'
  $('#newsMore').hidden=!full||items.length<=count
- $('#newsNote').textContent=(news.success?(stale(news)?'Senest gemt ':'Hentet ')+stamp(news.success)+' · ':'')+'Overskrifter på originalsproget. Emner og regioner vælges automatisk ud fra nøgleord og kilde.'
+ $('#newsNote').textContent=(news.success?(stale(news)?'Senest gemt ':'Hentet ')+stamp(news.success)+' · ':'')+legacyNewsNotice+' Overskrifter på originalsproget.'
 }
 function bars(points){
  const p=points.slice(-22),max=Math.max(...p.map(x=>x[1]),1)
@@ -239,7 +249,7 @@ function paint(){
  if(!data)return
  updateSelect('#newsRegion',data.news.items.map(a=>a.region),'Alle regioner')
  updateSelect('#newsSource',data.news.items.map(a=>a.source),'Alle kilder')
- paintNews();paintRaw()
+ paintGlobalNews(data,pageKey==='nyheder');paintNews();paintRaw()
  if(active&&pageKey==='overblik'){atlas.render(data);highlights(data,risks)}
 }
 let request
@@ -250,7 +260,7 @@ function read(){
 async function loadWorld(){
  const resp=await fetch('./world.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
  if(!resp.ok)throw Error()
- data=await resp.json();lastRead=Date.now();paint()
+ data=await resp.json();data.news=reviewedLegacyNews(data.news);lastRead=Date.now();paint()
 }
 async function reload(manual=false){
  if(pending||!active||document.hidden||pageKey==='signaler'||pageKey==='kildestatus')return
@@ -272,7 +282,7 @@ window.switchWorld=(on,section)=>{
    if(b.dataset.world===pageKey)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')
  }
  const home=pageKey==='overblik',signals=pageKey==='signaler',sources=pageKey==='kildestatus'
- $('#worldDate').textContent='Dataudtræk: '+format(Number(document.querySelector('meta[name=atlas-snapshot]').content),{dateStyle:'long',timeStyle:'short'})+' · dansk tid'
+ $('#worldDate').textContent=pageKey==='nyheder'?'Nyhedskilder · se individuelle tidsstempler':'Dataudtræk: '+format(Number(document.querySelector('meta[name=atlas-snapshot]').content),{dateStyle:'long',timeStyle:'short'})+' · dansk tid'
  $('#worldRefresh').hidden=signals||sources
  $('#layers').hidden=$('#worldBoard').hidden=!home;$('#worldData').hidden=signals||sources;$('#signalPage').hidden=!signals
  $('#sourceStatus').hidden=!sources
@@ -308,7 +318,7 @@ function hint(){
  const el=$('#signalHint')
  el.hidden=modeNow()!=='intel'
  const k=location.hash.split('/')[1]
- el.textContent=({afvigelser:'Større ringe viser en højere afvigelsesscore.',centralbanker:'Større ringe viser nyere rentebeslutninger.',geopolitik:'Større ringe viser flere omtaler de seneste 72 timer.',skibsruter:'Ringstørrelsen viser ændringen i antal passager.',forsyning:'Ringstørrelsen viser ændringen i havneimport.',energi:'Større ringe viser større lagerændringer.'})[k]||'Tid til næste åbning, pause eller lukning. Større ringe viser kortere tid.'
+ el.textContent=({afvigelser:'Større ringe viser en højere afvigelsesscore.',centralbanker:'Større ringe viser nyere rentebeslutninger.',geopolitik:'Aktuel geopolitisk omtale er sat på pause; manglende markering er ikke bevis for fravær af hændelser.',skibsruter:'Ringstørrelsen viser ændringen i antal passager.',forsyning:'Ringstørrelsen viser ændringen i havneimport.',energi:'Større ringe viser større lagerændringer.'})[k]||'Tid til næste åbning, pause eller lukning. Større ringe viser kortere tid.'
 }
 function tick(){
  if(!active||document.hidden)return

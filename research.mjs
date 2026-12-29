@@ -1,6 +1,7 @@
 import {runPortfolio} from './portfolio-engine.mjs'
 import {analyzeRegimes} from './regimes.mjs'
 import {runLab} from './lab-engine.mjs'
+import {signedReturn} from './xai-display.mjs'
 import {drawLabChart} from './lab-chart.mjs?v=2'
 
 const $=s=>document.querySelector(s)
@@ -254,7 +255,7 @@ function explain(ctx){
     previousId=id
     ctx.restore(form,{strategy:options.strategy,lookback:String(options.lookback),exposure:options.exposure+' %',risk:String(options.risk)})
     ctx.savePrefs('strategy',ctx.fields(form))
-    const pp=v=>(v>=.000005?'+':'')+num(v*100,3)
+    const pp=v=>signedReturn(v,'points')
     slider(rows,i=>{
       const a=rows[i],{base,contributions:c,samples}=a.explanation
       selectedTime=a.time
@@ -267,17 +268,17 @@ function explain(ctx){
       const top=impact[0]
       $('#xBars').innerHTML=`<div class="x-head"><span>Input</span><span>Værdi</span><span>Bidrag i procentpoint</span></div>`+
         impact.map(({v,j})=>`<div class="x-row"><span>${featureNames[j]}</span><span>${pct(a.features[j],j!==4)}</span><div class="bar-track"><i style="width:${Math.abs(v)/max*50}%;${v<0?'right:50%;background:#c54657':'left:50%'}"></i></div><b class="${tone(v*10)}">${pp(v)}</b></div>`).join('')+
-        `<div class="x-sum">${row('Udgangspunkt',pct(base,true,3))}${row('Samlede bidrag',pp(c.reduce((sum,v)=>sum+v,0))+' procentpoint')}</div>`
-      const detail=Math.abs(top.v)<1e-12?'Ingen input ændrede udgangspunktet.':featureNames[top.j]+' trak signalet mest '+(top.v>0?'op':'ned')+' med '+num(Math.abs(top.v)*100,3)+' procentpoint.'
+        `<div class="x-sum">${row('Udgangspunkt',signedReturn(base))}${row('Samlede bidrag',pp(c.reduce((sum,v)=>sum+v,0))+' procentpoint')}</div>`
+      const detail=top.v===0?'Ingen input ændrede udgangspunktet.':featureNames[top.j]+' trak signalet mest '+(top.v>0?'op':'ned')+' med '+pp(Math.abs(top.v)).replace('+','')+' procentpoint.'
       const rule=a.signal<=0?'Signalet var ikke positivt, så hele beløbet forblev kontant.':a.position+1e-10<options.exposure/100?'Volatilitetsmålet begrænsede den investerede andel.':'Det positive signal gav den maksimalt tilladte eksponering.'
-      $('#xSummary').innerHTML=chartTitle(strategies[options.strategy],ridge?'Forventet afkast før omkostninger':'Reglens signalværdi')+
-        `<div class="x-value ${tone(a.signal*10)}">${pct(a.signal,true,3)}</div><p>${detail}</p>`+
+      $('#xSummary').innerHTML=chartTitle(strategies[options.strategy],ridge?'Modelskøn for periodens afkast før omkostninger':'Reglens signalværdi')+
+        `<div class="x-value ${tone(a.signal*10)}">${signedReturn(a.signal)}</div><p>${detail}</p>`+
         row('Eksponering',pct(a.position,false,1))+row('Kontanter',pct(1-a.position,false,1))+`<div class="res-note">${rule}</div><p>Positionen gjaldt fra ${stamp(a.entryTime)} til ${stamp(a.time)}.</p>`+
         row('Kursændring i perioden',pct(a.price/all[i].price-1))+
         row('Strategi efter gebyrer',pct(a.equity/all[i].equity-1))+
         `<div class="lab-path"><a id="xBack" href="${ctx.labLink('test')}">Se strategitesten →</a><a href="${ctx.labLink('regimer')}">Se markedsregimet</a></div>`
     },ctx.pointIndex(rows,selectedTime))
-    $('#xFoot').textContent=(r.status==='ok'?'':'Kilden er forsinket. ')+(ridge?'Hvert bidrag er en standardiseret inputværdi ganget med modellens koefficient. Forklaringen viser modellens beregning og kan ikke fastslå årsager. ':'Reglen bruger ét input til signalet. Volatilitet kan desuden begrænse positionen. ')+'Afrunding kan give små forskelle.'
+    $('#xFoot').textContent=(r.status==='ok'?'':'Kilden er forsinket. ')+(ridge?'Hvert bidrag er en standardiseret inputværdi ganget med modellens koefficient. Forklaringen viser modellens beregning og kan ikke fastslå årsager. ':'Reglen bruger ét input til signalet. Volatilitet kan desuden begrænse positionen. ')+'Signalet og bidragene kan være meget små; videnskabelig nøjagtighed er ikke dokumenteret af antallet af viste cifre. Afrunding kan give små forskelle.'
     download.onclick=()=>saveCSV('QuantLab-forklaring-'+id+'-'+options.strategy,
       ['kilde_id','model','tilbageblik','maks_pct','volmaal_pct','beslutning_utc','start_utc','slut_utc','traeningseksempler','udgangspunkt',...featureNames,...featureNames.map(n=>'Bidrag '+n),'signal','eksponering'],
       rows.map(a=>[id,options.strategy,options.lookback,options.exposure,options.risk,iso(a.decisionTime),iso(a.entryTime),iso(a.time),a.explanation.samples,a.explanation.base,...a.features,...a.explanation.contributions,a.signal,a.position]))

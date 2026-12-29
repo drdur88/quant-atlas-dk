@@ -1,20 +1,23 @@
-import {camera} from './globe-camera.mjs?v=31'
-import {globeTools} from './globe-tools.mjs?v=31'
-import {createMotion} from './globe-motion.mjs'
+import {setupGlobeDetail} from './globe-detail.mjs?v=750'
+import {thinPoints,gridLines} from './globe-detail-model.mjs?v=731'
+import {camera} from './globe-camera.mjs?v=750'
+import {globeTools} from './globe-tools.mjs?v=751'
+import {createMotion} from './globe-motion.mjs?v=730'
 import {countryLookup,displayName} from './globe-locations.mjs?v=31'
 import {mapSignal} from './insights.mjs'
 import {geoOrthographic,geoPath,geoGraticule10,feature,mesh} from './globe-geo.mjs'
+import {simplifyTopology} from './globe-render-geometry.mjs'
 
 const rad=Math.PI/180
 const palette={open:'#60f6c9',break:'#ffbf64',closed:'#b2c6db'}
 const priority=['XCSE','XNYS','XLON','BVMF','XJSE','XBOM','XDFM','XTKS','XHKG','XASX','XSES','XMEX','XTSE','XSHG','XKRX','XNZE','XSAU']
-import {createImagery} from './globe-imagery.mjs'
+import {createImagery} from './globe-imagery.mjs?v=739'
 export function earth(canvas,select,countryInfo){
  const ctx=canvas.getContext('2d'),box=canvas.parentElement
  const projection=geoOrthographic().precision(.5),path=geoPath(projection,ctx)
- const graticule=geoGraticule10()
+ const grids={low:gridLines(30),medium:geoGraticule10(),high:gridLines(5)}
  let w,h,r,cx,cy,lon=-17,lat=29,zoom=1,land,borders,rows=[],routes=[],targets=[],focusId='',frame=0
- let overlay=null
+ let overlay=null,previewLand,previewBorders
  let view='atlas',sphere,loading,visible=true,settle=0,moving=false,lookup=()=>''
  const motion=createMotion(canvas)
  const imagery=createImagery(box,schedule)
@@ -66,13 +69,14 @@ export function earth(canvas,select,countryInfo){
      if(point)overlay.onPick?.(point)
    },inspect,hit,reset:()=>{focusId='';countryInfo(null)}
  })
+ const detail=setupGlobeDetail(box,schedule,()=>({...nav.view,mode:view,satellite:imagery.dates}))
  function mode(value){
   view=value;tools.mode(value)
   if(view!=='earth')imagery.archive('')
   if(view==='earth'&&!sphere&&!loading){
    const status=document.querySelector('#earthStatus')
    status.textContent='Henter satellitbillede…'
-   loading=import('./sphere.mjs?v=31').then(m=>m.createSphere(schedule)).then(draw=>{
+   loading=import('./sphere.mjs?v=730').then(m=>m.createSphere(schedule)).then(draw=>{
     sphere=draw;status.textContent='Hold for at sætte en nål · Dobbeltklik for zoom';schedule()
    }).catch(()=>{status.textContent='Satellitbilledet er utilgængeligt. Viser Atlas.'}).finally(()=>loading=null)
   }
@@ -91,37 +95,46 @@ export function earth(canvas,select,countryInfo){
    ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=color;ctx.fill()
  }
  function stroke(item,color,bold){
-   ctx.beginPath();path(item);ctx.strokeStyle=color;ctx.lineWidth=bold;ctx.stroke()
+   ctx.beginPath();path(item);restroke(color,bold)
  }
+ // Canvas retains its current path after stroke. Reuse identical projected
+ // geometry for outline/halo passes; this does not change coordinates or style.
+ function restroke(color,bold){ctx.strokeStyle=color;ctx.lineWidth=bold;ctx.stroke()}
  function paint(){
    if(!visible||!w||!h)return
    cx=w*.5;cy=h*.49;r=Math.min(h*.467,w*.47)*zoom
    nav.setFrame(cx,cy,r/zoom)
    projection.translate([cx,cy]).scale(r).rotate([-lon,-lat,0])
    ctx.clearRect(0,0,w,h)
+   const d=detail.resolve({zoom,width:w,height:h,moving})
    const aura=ctx.createRadialGradient(cx,cy,r*.96,cx,cy,r*1.24)
    aura.addColorStop(0,'#42b5ff54');aura.addColorStop(.33,'#2495de22');aura.addColorStop(1,'#2c92bc00')
-   dot(cx,cy,r*1.24,aura)
+   if(d.atmosphere){ctx.save();ctx.globalAlpha=d.atmosphere;dot(cx,cy,r*1.24,aura);ctx.restore()}
    const intel=view==='intel',now=Date.now()
+   // Only during camera motion, and only at broad scales, use a simplified
+   // derivative of the same coastline. The settled frame restores full detail.
+   const preview=moving&&r<=1800&&previewLand&&previewBorders
+   const drawLand=preview?previewLand:land,drawBorders=preview?previewBorders:borders
    if(view==='earth'&&sphere){
-    sphere(ctx,w,h,cx,cy,r,lon,lat,tools.sunTime,moving)
-    imagery.paint(ctx,{w,h,cx,cy,r,lon,lat,zoom,moving,solar:tools.sunTime!=null})
+    sphere(ctx,w,h,cx,cy,r,lon,lat,tools.sunTime,moving,d.atmosphere)
+    imagery.paint(ctx,{w,h,cx,cy,r,lon,lat,zoom,moving,solar:tools.sunTime!=null,tileMinZoom:d.settings.imagery==='high'?3:d.settings.imagery==='low'?15:5,showTiles:d.settings.imagery!=='off'})
+    if(d.grid!=='off')stroke(grids[d.grid],d.grid==='high'?'#b7eeff60':d.grid==='low'?'#b7eeff24':'#b7eeff40',.75)
     if(tools.borders&&borders){
-      stroke(land,'#bcf0ff8c',.85)
-      stroke(borders,'#102134ab',2.1)
-      stroke(borders,'#d7f3ffdc',.9)
+      stroke(drawLand,'#bcf0ff8c',.85)
+      stroke(drawBorders,'#102134ab',2.1)
+      restroke('#d7f3ffdc',.9)
     }
    }else{
    const sea=ctx.createRadialGradient(cx-.32*r,cy-.5*r,0,cx,cy,r)
    sea.addColorStop(0,'#1c5275');sea.addColorStop(.78,'#0b2b47');sea.addColorStop(1,'#0c375a')
    dot(cx,cy,r,sea)
-   stroke(graticule,'#95d0ec26',.7)
+   if(d.grid!=='off')stroke(grids[d.grid],d.grid==='high'?'#95d0ec6b':d.grid==='low'?'#95d0ec14':'#95d0ec26',d.grid==='high'?1:.7)
    if(land){
      const fill=ctx.createLinearGradient(cx,cy-r,cx,cy+r)
      fill.addColorStop(0,'#62b2bf');fill.addColorStop(.46,'#318796');fill.addColorStop(1,'#154d66')
-     ctx.beginPath();path(land);ctx.fillStyle=intel?'#16405a':fill;ctx.fill()
+     ctx.beginPath();path(drawLand);ctx.fillStyle=intel?'#16405a':fill;ctx.fill()
      ctx.strokeStyle=intel?'#5ea1cb99':'#7ed6d9a6';ctx.lineWidth=.75;ctx.stroke()
-     if(tools.borders)stroke(borders,'#092b4694',.85)
+     if(tools.borders)stroke(drawBorders,'#092b4694',.85)
    }
    const shade=ctx.createRadialGradient(cx-.32*r,cy-.38*r,.4*r,cx,cy,r)
    shade.addColorStop(0,'#0c234300');shade.addColorStop(.87,'#061a3291');shade.addColorStop(1,'#5db8ec35')
@@ -132,52 +145,59 @@ export function earth(canvas,select,countryInfo){
      const feature=shapes.get(selected)
      ctx.beginPath();path(feature)
      ctx.fillStyle='#56e9c529';ctx.fill()
-     stroke(feature,'#052b3bb0',3.3)
-     stroke(feature,'#75ffe4',1.65)
+     restroke('#052b3bb0',3.3)
+     restroke('#75ffe4',1.65)
    }
    if(overlay){
      if(overlay.paint){
        ctx.save()
        try{overlay.paint(ctx,{projection,w,h,cx,cy,r,lon,lat,zoom,moving})}finally{ctx.restore()}
      }
-     for(const line of overlay.routes||[]){
+     for(const line of d.routes?(overlay.routes||[]):[]){
        if(!Array.isArray(line.path)||line.path.length<2)continue
        const route={type:'LineString',coordinates:line.path}
        const width=Math.max(1,Math.min(14,line.width||2))
-       ctx.save();ctx.lineJoin='round';ctx.lineCap='round'
+       ctx.save();ctx.globalAlpha=d.routes;ctx.lineJoin='round';ctx.lineCap='round'
        if(line.dashed)ctx.setLineDash([6,7])
        stroke(route,'#031526bd',width+2.5)
-       stroke(route,line.color||'#60f6c9',width)
+       restroke(line.color||'#60f6c9',width)
        ctx.restore()
      }
-   }else if(routes.length){
-     ctx.save()
+   }else if(d.routes&&!overlay&&routes.length){
+     ctx.save();ctx.globalAlpha=d.routes
      const lines={type:'MultiLineString',coordinates:routes}
      stroke(lines,'#032b47aa',4)
-     stroke(lines,'#65d7ffcf',1.8)
-     ctx.setLineDash([2,8]);stroke(lines,'#edffff',1.8)
+     restroke('#65d7ffcf',1.8)
+     ctx.setLineDash([2,8]);restroke('#edffff',1.8)
      ctx.restore()
    }
-   if(tools.pins.length===2){
-     const path={type:'LineString',coordinates:tools.pins.map(a=>[a.lon,a.lat])}
+   const measurementLines=tools.pathMode?tools.pathLines:null
+   if(tools.pathMode?measurementLines.length>0:tools.pins.length===2){
+     const path=tools.pathMode?{type:'MultiLineString',coordinates:measurementLines}:{type:'LineString',coordinates:tools.pins.map(a=>[a.lon,a.lat])}
      ctx.save()
      stroke(path,'#041624cf',4)
-     ctx.setLineDash([6,4]);stroke(path,'#ffe49e',2)
+     ctx.setLineDash([6,4]);restroke('#ffe49e',2)
      ctx.restore()
    }
-   const pts=[]
+   let pts=[]
+   const sinLat=Math.sin(lat*rad),cosLat=Math.cos(lat*rad)
    for(const point of (overlay?overlay.points||[]:rows)){
-    const a=overlay?{...point,name:point.label||point.name,city:point.label||point.name,color:point.color||'#76f2d1'}:point
-    if(!Number.isFinite(a.lon)||!Number.isFinite(a.lat))continue
-    const d=Math.sin(a.lat*rad)*Math.sin(lat*rad)+Math.cos(a.lat*rad)*Math.cos(lat*rad)*Math.cos((a.lon-lon)*rad)
-    if(d<.015)continue
-    const [x,y]=projection([a.lon,a.lat])
+    if(!Number.isFinite(point.lon)||!Number.isFinite(point.lat))continue
+    const latitude=point.lat*rad,delta=(point.lon-lon)*rad
+    const sin=Math.sin(latitude),cos=Math.cos(latitude),forward=cos*Math.cos(delta)
+    if(sin*sinLat+forward*cosLat<.015)continue
+    // Same north-up orthographic projection as the D3 path, but without a
+    // second trig rotation or allocating marker objects outside the viewport.
+    const x=cx+r*cos*Math.sin(delta),y=cy-r*(sin*cosLat-forward*sinLat)
     if(x<0||y<0||x>w||y>h)continue
+    const a=overlay?{...point,name:point.label||point.name,city:point.label||point.name,color:point.color||'#76f2d1'}:point
     const signal=overlay?{label:a.label||a.name||'',level:0}:a.rows?{label:a.city+' · '+Math.round(a.value),level:a.value/100}:intel?mapSignal(a,now):{label:a.city,level:0}
     const order=overlay?(a.selected||a.id===tools.hovered?-120:1):intel?10-9*signal.level:a.color?10:priority.indexOf(a.id)
     pts.push({a,x,y,...signal,order:overlay?order:a.id===focusId?-100:order<0?99:order,color:a.color||palette[a.state]})
    }
    pts.sort((a,b)=>a.order-b.order)
+   const total=pts.length
+   pts=thinPoints(pts,d,p=>p.a.selected||p.a.id===focusId||p.a.id===tools.hovered)
    targets=[]
    const used=[],compact=w<470,rails=window.innerWidth>550
    const full=box.classList.contains('enlarged')
@@ -185,7 +205,7 @@ export function earth(canvas,select,countryInfo){
    ctx.font='550 '+(compact?12:13)+'px Inter, sans-serif';ctx.textBaseline='middle'
    for(const p of pts){
      if(!p.label||((p.a.kind==='plane'||p.a.kind==='ship')&&!p.a.selected&&p.a.id!==tools.hovered))continue
-     if((p.order===99&&zoom<1.6&&!tools.pins.length)||used.length>=(compact?5:9)||used.some(u=>Math.hypot(p.x-u.x,p.y-u.y)<(compact?26:17)))continue
+     if((p.order===99&&zoom<1.6&&!tools.pins.length&&d.labelLevel!=='high')||used.length>=d.cap||used.some(u=>Math.hypot(p.x-u.x,p.y-u.y)<d.labelGap))continue
      const tw=ctx.measureText(p.label).width+16,th=24
      const side=p.x<cx?-1:1
      for(const [dir,dy] of [[side,-23],[side,24],[-side,-26],[-side,28],[side,-52],[side,55]]){
@@ -243,12 +263,13 @@ export function earth(canvas,select,countryInfo){
      dot(x,y,4.5,'#04192a');dot(x,y,2.7,color)
      dot(x,y-23,12.5,'#04192a');dot(x,y-23,10.5,color)
      ctx.font='bold 12px Inter, sans-serif';ctx.textAlign='center'
-     ctx.fillStyle='#061d2d';ctx.fillText(index?'B':'A',x,y-22.5)
+     ctx.fillStyle='#061d2d';ctx.fillText(tools.pathMode?String(index+1):index?'B':'A',x,y-22.5)
      ctx.restore()
    }
    targets=[...used,...pts]
-   if(overlay){motion.stop();return}
-   motion.update({points:pts,labels:used,routes,projection,lon,lat,r,cx,cy,w,h,focusId:tools.hovered||focusId,enabled:visible})
+   detail.update({radius:r,width:w,shown:pts.length,total,labels:used.length,preview:!!preview})
+   if(overlay||!d.motion){motion.stop();return}
+   motion.update({points:pts,labels:used,routes:d.routes?routes:[],projection,lon,lat,r,cx,cy,w,h,focusId:tools.hovered||focusId,enabled:visible,level:d.motionLevel})
  }
  function hit({x,y},touch=false){
    const label=targets.find(t=>x>=t.left&&x<t.left+t.tw&&y>=t.top&&y<t.top+t.th)
@@ -270,6 +291,8 @@ export function earth(canvas,select,countryInfo){
    expand.title=expanded?'Luk stort kort':'Forstør kort';expand.setAttribute('aria-label',expand.title)
    expand.innerHTML=expanded?'×':expandIcon
    expand.setAttribute('aria-pressed',String(expanded))
+   if(expanded){box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Jordkloden i fuld skærm')}
+   else{box.removeAttribute('role');box.removeAttribute('aria-modal');box.removeAttribute('aria-label')}
    if(expanded)canvas.focus({preventScroll:true})
    else if(box.contains(document.activeElement))expand.focus({preventScroll:true})
  }
@@ -277,7 +300,7 @@ export function earth(canvas,select,countryInfo){
  expand.onclick=toggle
  box.addEventListener('keydown',e=>{
    if(e.key!=='Tab'||!box.classList.contains('enlarged'))return
-   const els=[...box.querySelectorAll('#earth,button,input,select,a[href]')].filter(a=>a.getClientRects().length&&!a.disabled)
+   const els=[...box.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')].filter(a=>a.getClientRects().length&&!a.disabled&&a.tabIndex>=0&&!a.closest('[inert]')&&getComputedStyle(a).visibility!=='hidden')
    if(e.shiftKey&&document.activeElement===els[0]){e.preventDefault();els.at(-1).focus()}
    else if(!e.shiftKey&&document.activeElement===els.at(-1)){e.preventDefault();els[0].focus()}
  })
@@ -295,6 +318,13 @@ export function earth(canvas,select,countryInfo){
    }
    if(pendingPlace){inspect(pendingPlace);pendingPlace=null}
    schedule()
+   const preparePreview=()=>{
+     const simplified=simplifyTopology(map)
+     previewLand=feature(simplified,simplified.objects.land)
+     previewBorders=mesh(simplified,simplified.objects.countries,(a,b)=>a!==b)
+   }
+   if('requestIdleCallback' in window)requestIdleCallback(preparePreview,{timeout:1800})
+   else setTimeout(preparePreview,200)
  }).catch(()=>{canvas.setAttribute('aria-label','Kortet kunne ikke hentes. Se punkterne i listen.')})
  return {
    mode,inspect,
@@ -303,6 +333,8 @@ export function earth(canvas,select,countryInfo){
    fly({lon,lat,zoom}){focusId='';nav.moveTo(lon,lat,zoom)},
    outline(name){selected=name;schedule()},
    get satellite(){return imagery.dates},
+   get detail(){return detail.settings()},
+   setDetail:detail.set,
    archive:imagery.archive,
    update(items,lines=[]){rows=items;routes=lines;schedule()},
    focus(a){focusId=a.id;nav.moveTo(a.lon,a.lat,Math.max(zoom,1.55))},

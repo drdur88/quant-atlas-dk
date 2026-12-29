@@ -225,6 +225,8 @@ try {
       await page.locator('#gsLayer').selectOption('news')
       await page.locator('[data-radar]').click()
       await page.locator('#gsEvidence').waitFor()
+      const historicalNewsFrame=JSON.parse(readFileSync(root+'/history/globe.json','utf8')).frames.findLast(f=>f.news.geoComparable!==false)
+      if(historicalNewsFrame)await page.locator('#gsNewsDate').selectOption(String(historicalNewsFrame.at))
       assert.equal(await page.locator('#gsNewsList button').count(),6)
       await page.locator('[data-region="1"]').click()
       await tool('xai')
@@ -351,7 +353,7 @@ try {
       assert.notEqual(fitted,'1×')
       await page.locator('#expandEarth').click()
       await page.locator('#mapLayers').selectOption('skibsruter')
-      await page.waitForURL('**/#marked/skibsruter')
+      await page.waitForURL(url=>url.hash==='#marked/skibsruter')
       assert.equal(await page.locator('#globeBox.enlarged #pinList button').count(),2)
       assert.equal(await zoom.innerText(),fitted)
       await page.locator('#globeSun').click()
@@ -588,3 +590,54 @@ try {
   assert.deepEqual(errors,[])
 } finally {await browser.close()}
 
+
+// Regression for user-configurable globe detail, at desktop and mobile widths.
+await import('./globe-detail.browser.mjs')
+
+// Verify the exact data downloads using the same public preview.
+await import('./free-data-tools.browser.mjs')
+// Regression for multilingual headlines, per-source coverage and user-initiated translation.
+await import('./global-news-browser.mjs')
+
+// Rights-transition regression: historical aggregates remain distinct from paused current coverage.
+await import('./legacy-news-rights-browser.mjs')
+
+// Expanded globe control and motion-render regression with synthetic markers.
+await import('./globe-performance.browser.mjs')
+
+// Shared historical snapshots must report missing dates explicitly.
+await import('./measurement-truth.browser.mjs')
+
+// XAI and satellite archive truthfulness, including unavailable imagery.
+await import('./xai-truth.browser.mjs')
+await import('./globe-archive-navigation.browser.mjs')
+
+// Globe asset attribution, partial imagery and source failure fallback.
+await import('./globe-assets.browser.mjs')
+
+// Multi-point great-circle measurement (local user-defined vertices only).
+await import('./globe-path.browser.mjs')
+await import('./globe-area.browser.mjs')
+
+// User-local track/share privacy and validation before any live request.
+await import('./share-privacy.browser.mjs')
+
+// Actual first-use framing and control accessibility at short portrait sizes.
+await import('./globe-first-use.browser.mjs')
+await import('./globe-accessibility.browser.mjs')
+
+// Measurement freshness, null/zero, delivery provenance and signed CSV numbers.
+await import('./saved-freshness.browser.mjs')
+
+// Defensive source-link and inert text fixtures; country/comparison semantics.
+await import('./browser-guard-review.browser.mjs')
+await import('./country-comparison.browser.mjs')
+
+// Reviewed multilingual country headlines, exact original context and translation handoff.
+await import('./country-news.browser.mjs')
+
+// Announced January AIS source boundary and conservative known-tag guard.
+await import('./ais-regime.browser.mjs')
+
+// Local country series provenance CSV, held values and mobile reachability.
+await import('./country-series-export.browser.mjs')

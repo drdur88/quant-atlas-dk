@@ -2,7 +2,31 @@
 
 Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, læringsspor, investorprofiler og datakatalog. Den statiske side bruger publicerede dataudtræk. Der kræves ingen API-nøgler til at åbne den lokalt.
 
-## QuantAtlas 4.0
+## QuantAtlas 7.3 · Jordklode og agentteams
+
+Jordkloden er det centrale arbejdsområde. Under **Detaljer** kan du vælge en samlet detaljegrad uafhængigt af zoom, vælge profil og justere syv uafhængige niveauer for etiketter, markører, ruter, gradnet, atmosfære, satellitdetaljer og bevægelse. Valgene påvirker visningen, ikke de bagvedliggende data. [Se ændringer og test](GLOBE_7_3.md).
+
+Agenternes arbejdsdeling:
+
+- **9 eksisterende drifts- og analyseagenter:** [fælles evidensprotokol og feedback](automation/agents/README.md).
+- **5 defensive sikkerhedsagenter:** [sikkerhedsteam](automation/security/README.md), daglige read-only kontroller og PR-kontrol.
+- **2 produktagenter:** [syntetisk brugertest og backlog-prioritering](automation/product/README.md), ugentlig read-only kørsel.
+- **2 forskningsagenter:** [kildeopdagelse og videnskabelig gennemgang](automation/agents/RESEARCH_QUALITY.md), ugentlige, versionerede rapporter.
+- **1 releasekoordinator:** [samlet evidens- og offentliggørelseskontrol](automation/RELEASE_AUDIT.md) forbinder agenternes resultater og markerer også kontroller, der ikke er kørt.
+
+**Guide** giver genveje til kildestatus, dækning, dataeksport, forskning og Quant Lab. Tastaturnavigation følger globussens placering, og udvidet visning har separate kontroller på små skærme. Under bevægelse bruger kortet en midlertidigt forenklet geometri; den fulde kortgeometri vender tilbage, når bevægelsen stopper. [Guide og kontroller](GLOBE_GUIDE.md).
+
+[Gratis dataværktøjer](FREE_DATA_TOOLS.md) gør kildeoversigt, geografisk dækning, de valgte trafikberegninger og viste landerelaterede serier reproducerbare i CSV.
+
+[Globalt nyhedsoverblik](NEWS-SOURCES.md) viser originale, kildeangivne overskrifter fra dokumenterede flersprogede udgivelser. Brugeraktiveret oversættelse kræver understøttelse i browseren; tomme eller utilgængelige udgaver vises åbent. De nye japanske meddelelser er officielle finansnyheder, ikke uafhængig journalistik.
+
+Den tidligere generelle verdensnyhedsindsamling er sat på pause, hvor genbrugsrettigheder ikke er bekræftet. Den tidligere markedsnyhedsvisning bruger nu kun offentligt tilgængelig EIA-analyse. Georadar viser daterede historiske optællinger, men den aktuelle konfliktindikator er sat på pause; manglende markering er ikke bevis for fravær af hændelser. [Kildeskift og historisk sammenlignelighed](LEGACY-NEWS-RIGHTS.md).
+
+Ingen nye abonnementer, LLM-kald eller API-nøgler er nødvendige. Automatiske kontroller kan ikke bevise sikkerhed, faktisk brugeroplevelse eller fremtidige resultater. Agenterne publicerer ingen nye kilder eller ændrer modeller uden gennemgang. [Driftsbudget og kvotegrænser](REFRESH-BUDGET.md) beskriver konkrete gratis grænser, kildebegrænsninger, pause ved 429 og den interne størrelsesgrænse før publicering.
+
+## QuantAtlas 4.0 · eksisterende værktøjer
+
+Nedenstående beskriver den oprindelige funktionalitet. I 7.3 gælder det dokumenterede kildeskift ovenfor for nyheder og Georadar.
 
 De ti værktøjer over jordkloden åbner i samme udsnit som kortet eller flytter kameraet til deres område. Tryk på et punkt for at vælge det, og brug **×** for at vende tilbage til de almindelige kortlag.
 
@@ -26,9 +50,9 @@ Brug **Del** i analysepanelet. Linket indeholder position, zoom, kortlag, eventu
 ### Trafik og dækning
 
 - Brug **Trafik → Begge → Hent trafik** for et lokalt udsnit. Skibe hentes ved valg af område. Fly kræver et aktivt valg. Med automatisk opdatering tages op til ti målinger med ét minuts mellemrum. Historik og spor findes i den åbne visning og forsvinder, når området eller trafiktypen ændres, eller panelet lukkes. Søg for at finde et fartøj blandt flere end de 300 viste punkter. Valgfri fremskrivning gælder højst 180 sekunder for skibe og 45 sekunder for fly. Positioner fra fremskrivningen indgår aldrig i historikken.
-- **Skibe nu** bruger fire [Open Waters-vektorfelter](https://openwaters.io/api/ais/), med rapporter på højst fem minutter ved dannelsen. Ved lav zoom udelader udbyderen punkter i tætte områder. Kortet henter nye felter hvert 30. sekund i højst ti minutter pr. start. Der er ingen garanti for dækning på åbent hav. [Kildedækningen ændres 1. januar 2027](https://openwaters.io/updates/ais-coverage-is-changing/).
+- **Skibe nu** bruger fire [Open Waters-vektorfelter](https://openwaters.io/api/ais/), med rapporter på højst fem minutter ved dannelsen. Ved lav zoom udelader udbyderen punkter i tætte områder. Kortet henter nye felter hvert 30. sekund i højst ti minutter pr. start. Der er ingen garanti for dækning på åbent hav. [Kildedækningen ændres 1. januar 2027](https://openwaters.io/updates/ais-coverage-is-changing/). Open Waters meddelte 17. december 2026, at AISHub og aisstream.io udgår. Udbyderen angav ikke præcist kl. eller tidszone; QuantAtlas bruger 1. januar 00 UTC som konservativ analyse- og filtergrænse. Kendte AISHub-tags accepteres ikke efter grænsen; aisstream og ukendte tags var allerede udelukket. Andre godkendte tags og fly er uændrede. Historiske optællinger beholdes; skibsændringer på tværs af kildeskiftet vises ikke, og faktisk ændring i dækning eller trafik er ikke påvist.
 - GitHub Actions tager normalt hver tredje time en stikprøve i 16 områder med 100 km radius. De første testmålinger er taget tættere på hinanden. `history/coverage.json` indeholder højst 240 stikprøver. For hvert område står skibe først og fly sidst. Hver post er antal forskellige identifikatorer, medianalder i sekunder og tidspunkt i millisekunder siden 1970 UTC. Null angiver kildefejl eller opbrugt kvote. Nul betyder ingen gyldige positioner, og omfanget af trafikken er derfor ukendt. Kun positioner fra de seneste fem minutter for skibe og det seneste minut for fly med rapporteret højde tæller med. Der lægges ingen rå fly- eller skibspositioner i GitHub.
-- [Open Waters AIS](https://openwaters.io/ais/faq/license/) · Data: [AISHub contributors](https://www.aishub.net/). Indeholder oplysninger fra Open Waters AIS volunteer database og [adsb.lol](https://www.adsb.lol/docs/open-data/api) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). De afledte [optællinger](history/coverage.json) kan hentes under ODbL 1.0. Mulige kilder omfatter [BarentsWatch](https://www.barentswatch.no/en/articles/api-terms-and-conditions/), [Kystverket](https://www.kystverket.no/) under [NLOD 2.0](https://data.norge.no/nlod/en/2.0) og [Fintraffic / Digitraffic](https://www.digitraffic.fi/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [Open Waters AIS](https://openwaters.io/ais/faq/license/) · Data før den anmeldte grænse: [AISHub contributors](https://www.aishub.net/). Indeholder oplysninger fra Open Waters AIS volunteer database og [adsb.lol](https://www.adsb.lol/docs/open-data/api) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). De afledte [optællinger](history/coverage.json) kan hentes under ODbL 1.0. Mulige kilder omfatter [BarentsWatch](https://www.barentswatch.no/en/articles/api-terms-and-conditions/), [Kystverket](https://www.kystverket.no/) under [NLOD 2.0](https://data.norge.no/nlod/en/2.0) og [Fintraffic / Digitraffic](https://www.digitraffic.fi/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Data: [AvioADSB](https://avioadsb.org/) ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)). Fly filtreres og vises på kortet. Den gratis flytjeneste er til personlige projekter, undervisning og forskning, højst 100 anonyme kald pr. netværk pr. UTC-døgn. [Vilkår for flydata](https://avioadsb.org/terms). Kilderne til lokale fly og arkivets optællinger er forskellige.
 
 ### Afvigelser, priser og vejr
@@ -171,6 +195,7 @@ På `main` klargør `pages.yml` data, tester siderne og udgiver til Pages ved æ
 | Aktive britiske PLC-selskaber | Companies House, samlet antal i den offentlige søgning |
 | DK1 i EUR/MWh | Energinet, DayAheadPriceEUR |
 | Amerikansk majspris pr. bushel | USDA ERS, Feed Grains Yearbook tabel 9 |
-| TRACE | [FINRA](https://developer.finra.org/specific-terms-fixed-income-data) kræver særskilt adgang og stiller betingelser for deling. Den offentlige version viser adgangsstatus, når FINRA_CLIENT_PAIR mangler. |
+| TRACE | [FINRA](https://developer.finra.org/specific-terms-fixed-income-data) kræver særskilt adgang og stiller betingelser for deling. Automatisk offentlig hentning er sat på pause, også hvis der findes en nøgle. |
+| International rig count | [Baker Hughes](https://rigcount.bakerhughes.com/rig-count-faqs/) offentliggør månedstal; automatisk hentning er sat på pause efter HTTP 403 og uafklarede genbrugsvilkår. Senest gemte tal og fejl bevares. |
 
-Konfigurér eventuelle nøgler som GitHub Actions-secrets. Koden foretager ét ekstra forsøg ved udvalgte midlertidige fejl. Hvis tjenesten beder om mere end 15 sekunders ventetid, afventes næste planlagte kørsel. De tre manuelt kontrollerede novembertal i `automation/feeds/checked-months.mjs` vises med kilde og kontroldato ved udfald. De ændrer hverken fejlstatus, seneste vellykkede hentning eller signaler. Mislykkede forsøg bevarer tidligere observationer med deres oprindelige datoer og vises særskilt i Kildestatus.
+Se [gennemgangen af de to kilder på pause](MARKET-SOURCE-HOLDS.md). Konfigurér kun eventuelle tilladte og gennemgåede nøgler som GitHub Actions-secrets. Koden foretager ét ekstra forsøg ved udvalgte midlertidige fejl. Hvis tjenesten beder om mere end 15 sekunders ventetid, afventes næste planlagte kørsel. De manuelt kontrollerede novembertal i `automation/feeds/checked-months.mjs` vises med kilde og kontroldato ved udfald. For den nu satte-på-pause rigkilde bevares kun det allerede gemte novembertal. De ændrer hverken fejlstatus, seneste vellykkede hentning eller signaler. Mislykkede forsøg bevarer tidligere observationer med deres oprindelige datoer og vises særskilt i Kildestatus.

@@ -1,0 +1,38 @@
+name: QuantAtlas · kildeopdagelse og videnskabelig gennemgang
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 7 * * 1'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'automation/agents/**'
+      - 'automation/research-quality-agents.test.mjs'
+      - '.github/workflows/research-quality.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24'
+      - run: node --test automation/research-quality-agents.test.mjs
+      - name: Review saved data (no external data downloads)
+        run: |
+          mkdir -p research-quality-reports
+          node automation/agents/data-discovery.mjs > research-quality-reports/data-discovery.json
+          node automation/agents/scientific-review.mjs > research-quality-reports/scientific-review.json
+      - name: Preserve reports for human review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: QuantAtlas-research-quality
+          path: research-quality-reports/*.json
+          if-no-files-found: warn
+          retention-days: 10

@@ -29,6 +29,7 @@ uniform vec2 center;
 uniform float radius;
 uniform vec3 camera; // longitude in turns, sin(latitude), cos(latitude)
 uniform vec4 lamp; // screen-space direction and solar mode flag
+uniform float atmosphere;
 uniform sampler2D earth;
 uniform sampler2D night;
 void main(){
@@ -71,8 +72,8 @@ void main(){
   color+=water*lit*(vec3(0.004,0.088,0.144)*(0.5+0.5*light)
        +vec3(0.11,0.19,0.20)*spec*(0.35+0.65*light));
   color+=vec3(0.009,0.036,0.079)+vec3(0.017,0.046,0.048)*lit;
-  color+=vec3(0.107,0.345,0.59)*haze*(0.52+0.33*lit+0.15*light);
-  color+=vec3(0.40,0.57,0.69)*rim*(0.48+0.52*lit);
+  color+=atmosphere*vec3(0.107,0.345,0.59)*haze*(0.52+0.33*lit+0.15*light);
+  color+=atmosphere*vec3(0.40,0.57,0.69)*rim*(0.48+0.52*lit);
   gl_FragColor=vec4(color*coverage,coverage);
 }`
 function gpu(image){
@@ -112,10 +113,10 @@ function gpu(image){
   blank.width=blank.height=1
   if(!texture(1,blank,gl.LUMINANCE))return null
   gl.uniform1i(gl.getUniformLocation(program,'night'),1)
-  const [center,radius,camera,lamp]=['center','radius','camera','lamp'].map(name=>gl.getUniformLocation(program,name))
+  const [center,radius,camera,lamp,atmosphere]=['center','radius','camera','lamp','atmosphere'].map(name=>gl.getUniformLocation(program,name))
   let lost=false,uploaded=false
   surface.addEventListener('webglcontextlost',()=>{lost=true})
-  return function draw(ctx,w,h,cx,cy,r,lon,lat,light,moving,night){
+  return function draw(ctx,w,h,cx,cy,r,lon,lat,light,moving,night,air=1){
     if(lost||gl.isContextLost())return false
     if(light[3]&&night&&!uploaded){
       // WebGL 1 needs power-of-two dimensions for wrapping and mipmaps.
@@ -133,6 +134,7 @@ function gpu(image){
     gl.uniform1f(radius,r*scale)
     gl.uniform3f(camera,(lon%360)/360,Math.sin(lat*radians),Math.cos(lat*radians))
     gl.uniform4fv(lamp,light)
+    gl.uniform1f(atmosphere,air)
     gl.drawArrays(gl.TRIANGLES,0,3)
     if(gl.isContextLost())return false
     ctx.drawImage(surface,0,0,W/scale,H/scale)
@@ -178,7 +180,7 @@ function software(image){
     return level.data
   }
   let frame,last=''
-  return function draw(ctx,w,h,cx,cy,r,lon,lat,light,moving,night){
+  return function draw(ctx,w,h,cx,cy,r,lon,lat,light,moving,night,airAmount=1){
     const left=Math.max(0,cx-r),top=Math.max(0,cy-r)
     const sw=Math.min(w,cx+r)-left,sh=Math.min(h,cy+r)-top
     const scale=Math.min(1.5,Math.sqrt((moving?90000:540000)/(sw*sh)))
@@ -186,7 +188,7 @@ function software(image){
     if(!frame||frame.width!==W||frame.height!==H){
       surface.width=W;surface.height=H;frame=out.createImageData(W,H)
     }
-    const key=[w,h,cx,cy,r,lon,lat,scale,moving,...light,!!night].join('/')
+    const key=[w,h,cx,cy,r,lon,lat,scale,moving,...light,!!night,airAmount].join('/')
     if(last!==key){
       const width=r*scale<220?1024:r*scale<460?2048:image.naturalWidth
       const height=width/2,pixels=texture(width,night)
@@ -231,7 +233,7 @@ function software(image){
           let spec=Math.max(0,Math.min(1,2*z*sun-lz))
           spec*=spec;spec*=spec;spec*=spec;spec*=spec
           spec*=water*(.35+.65*sun)
-          const sea=water*(.5+.5*sun),air=haze*(.52+.33*lit+.15*sun),edge=rim*(.48+.52*lit)
+          const sea=water*(.5+.5*sun),air=airAmount*haze*(.52+.33*lit+.15*sun),edge=airAmount*rim*(.48+.52*lit)
           dst[d]=pr*red+2+4*lit+27*air+102*edge+59*dusk+1*sea+28*spec+1.65*cities
           dst[d+1]=pg*green+9+12*lit+88*air+145*edge+25*dusk+22*sea+48*spec+1.04*cities
           dst[d+2]=pb*blue+20+12*lit+150*air+176*edge+9*dusk+37*sea+51*spec+.48*cities
@@ -258,15 +260,15 @@ export async function createSphere(onReady){
     onReady?.()
   }
   try{accelerated=gpu(image)}catch{accelerated=null}
-  return function draw(ctx,w,h,cx,cy,r,lon,lat,sunTime,moving=false){
+  return function draw(ctx,w,h,cx,cy,r,lon,lat,sunTime,moving=false,air=1){
     if(!(w>0&&h>0&&r>0))return
     const lamp=Number.isFinite(sunTime)?[...sunDirection(Math.floor(sunTime/1000)*1000,lon,lat),1]:studio
     if(lamp[3]&&!requested)loadNight()
     if(accelerated){
-      try{if(accelerated(ctx,w,h,cx,cy,r,lon,lat,lamp,moving,night))return}catch{}
+      try{if(accelerated(ctx,w,h,cx,cy,r,lon,lat,lamp,moving,night,air))return}catch{}
       accelerated=null
     }
     backup??=software(image)
-    backup(ctx,w,h,cx,cy,r,lon,lat,lamp,moving,night)
+    backup(ctx,w,h,cx,cy,r,lon,lat,lamp,moving,night,air)
   }
 }

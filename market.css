@@ -171,3 +171,10 @@
 #sourceQuality{color:var(--muted);font-size:.86rem;line-height:1.55;border-bottom:1px solid var(--line);padding:12px 0}
 #sourceQuality summary{color:var(--green);font-weight:580;cursor:pointer;width:fit-content}
 #sourceQuality p{max-width:85ch;margin:7px 0}
+
+/* Free source-status inspection and export; the main layout is unchanged. */
+#sourceStatus .sourceAudit{border:1px solid var(--line);border-radius:8px;padding:12px 15px;margin-bottom:12px;background:var(--panel)}
+#sourceStatus .sourceAudit p{font-size:.875rem;line-height:1.55;margin:0 0 4px;overflow-wrap:anywhere}
+#sourceStatus .sourceAudit p:nth-child(2){font-weight:550;color:var(--ink)}
+#sourceStatus #sourceDownload{min-height:44px;white-space:normal;text-align:center}
+@media(max-width:680px){#sourceStatus #sourceDownload{flex:1 1 100%;width:100%}}

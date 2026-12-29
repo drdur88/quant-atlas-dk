@@ -66,3 +66,12 @@ test('A 429 stops further sampling of that provider during the cooldown',async()
   assert.equal(Object.keys(frame.rows).length,sites.length)
   assert.ok(Object.values(frame.rows).every(([ship,air])=>ship[0]===0&&air===null))
 })
+
+test('Shared analysis preserves independently chosen globe presentation without unrelated query data',()=>{
+ const view={layer:'#marked',lat:55.87,lon:12.75,zoom:1.75,mode:'earth'}
+ const href=analysisLink('https://example.org/qa/?token=test#foo',view,'impact',{id:'chokepoint10',market:11,date:'2026-12-15',secret:'mine'},{labels:'off',points:'high',unknown:'secret'})
+ const url=new URL(href)
+ assert.match(url.searchParams.get('detail'),/^[0-4]{7}$/)
+ assert.deepEqual(sharedAnalysis(href).params,{id:'chokepoint10',market:11,date:'2026-12-15'})
+ assert.doesNotMatch(href,/token|mine|unknown|secret/)
+})

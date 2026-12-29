@@ -14,7 +14,7 @@ export async function collectionStatus(db, periods) {
   return Object.fromEntries(keys.map(key => [key, read(rows.results.find(row => row.key === key))]))
 }
 
-export async function refreshCollections(db, run, periods, merge) {
+export async function refreshCollections(db, run, periods, merge, retryPeriods={}) {
   const now = Date.now()
   const jobs = Object.keys(periods).filter(key => run[key])
   const updates = await Promise.all(jobs.map(async key => {
@@ -31,7 +31,7 @@ export async function refreshCollections(db, run, periods, merge) {
     }
     const items = valid.length ? merge(key, old.items, Date.now(), valid) : old.items
     const success = valid.length ? Date.now() : old.success
-    const due = Date.now() + (valid.length ? periods[key] : Math.min(periods[key], hour))
+    const due = Date.now() + (valid.length ? periods[key] : (retryPeriods[key]??Math.min(periods[key], hour)))
     const saved = await db.prepare('UPDATE world_cache SET success=?,due=?,payload=? WHERE key=? AND attempted=?')
       .bind(success, due, JSON.stringify(items), key, now).run()
     return saved.meta.changes ? {key, attempted: now, received: valid.length, stored: items.length} : null

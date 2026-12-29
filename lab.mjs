@@ -1,7 +1,7 @@
 import {runLab} from './lab-engine.mjs'
 import {drawLabChart} from './lab-chart.mjs?v=2'
 
-import {openResearch,closeResearch} from './research.mjs?v=6'
+import {openResearch,closeResearch} from './research.mjs?v=736'
 const $ = selector => document.querySelector(selector)
 const instruments = new Map([
   [15,'BTC/USD · Coinbase'],[92,'ETH/USD · Kraken'],[93,'SOL/USDT · Binance'],

@@ -1,3 +1,4 @@
+import {newsRegime} from './legacy-news-rights.mjs'
 // One observation per UTC day. Frame times are when QuantAtlas had the
 // information, not the dates to which individual measurements refer.
 export const DAY=86400000
@@ -19,7 +20,7 @@ export function coverage(news,at){
     const hits=items.filter(s=>s.region===name&&topic.test(s.title))
     groups[name]=[hits.length,new Set(hits.map(s=>s.source)).size]
   }
-  return {total:items.length,groups,success:news?.success??null}
+  return {total:items.length,groups,success:news?.success??null,...(news?.regime?{regime:news.regime,geoComparable:news.geoComparable===true}:{})}
 }
 function median(values){
   const sorted=values.slice().sort((a,b)=>a-b),mid=sorted.length>>1
@@ -31,7 +32,7 @@ function robust(values,current,floor){
   return {current,typical,scale,z:(current-typical)/scale}
 }
 function eligible(f){
-  return f?.news?.total>=30&&f.news.success>0&&f.news.success<=f.at+60000&&f.at-f.news.success<=6*3600000
+  return f?.news?.geoComparable!==false&&f?.news?.total>=30&&f.news.success>0&&f.news.success<=f.at+60000&&f.at-f.news.success<=6*3600000
 }
 // A one-sided, volume-normalised attention indicator. Neither conflict
 // probability nor causal inference. No current/future frame in the baseline.
@@ -39,13 +40,13 @@ export function newsSignals(frames,at){
   const frame=frames.findLast(f=>f.at<=at)
   if(!frame)return []
   const days=new Map()
-  for(const past of frames)if(past.at>=frame.at-31*DAY&&dateKey(past.at)<dateKey(frame.at)&&eligible(past))days.set(dateKey(past.at),past)
+  for(const past of frames)if(past.at>=frame.at-31*DAY&&dateKey(past.at)<dateKey(frame.at)&&newsRegime(past.news)===newsRegime(frame.news)&&eligible(past))days.set(dateKey(past.at),past)
   const history=[...days.values()].slice(-30)
   return Object.entries(geography).map(([name,[lon,lat]])=>{
     const [count,sources]=frame.news.groups[name]
     const rows=history.filter(f=>f.news.groups[name])
     const total=frame.news.total,share=total?100*count/total:null
-    const base={name,id:name,lon,lat,at:frame.at,total,sources,count,share,days:rows.length,score:null,flag:false}
+    const base={name,id:name,lon,lat,at:frame.at,total,sources,count,share,days:rows.length,score:null,flag:false,regime:newsRegime(frame.news),geoComparable:frame.news.geoComparable!==false}
     if(!eligible(frame)||rows.length<7)return base
     const volume=robust(rows.map(f=>100*f.news.groups[name][0]/f.news.total),share,Math.max(1,100/total))
     const breadth=robust(rows.map(f=>f.news.groups[name][1]),sources,1)

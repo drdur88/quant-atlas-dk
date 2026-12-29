@@ -1,4 +1,5 @@
-import {sharedAnalysis,openShare} from './geo-share.mjs?v=400'
+import {sharedAnalysis,openShare} from './geo-share.mjs?v=750'
+import {sharedPlace} from './globe-places.mjs?v=750'
 
 const tools=[
  ['time','Tidsmaskine','M3 11a9 9 0 1 1 2.8 7M3 5v6h6M12 7v5l3 2'],
@@ -51,7 +52,7 @@ export function setupStudio(map,{load,prepare}){
     if(!registry.has(id))return
     if(id==='terrain'){
       try{
-        const {openTerrain}=await import('./geo-terrain.mjs?v=300')
+        const {openTerrain}=await import('./geo-terrain.mjs?v=739')
         if(!document.querySelector('dialog[open]')&&!$('worldBoard').hidden&&document.body.classList.contains('globe-home'))openTerrain(map.view,view=>map.fly(view))
       }catch{window.toast?.('3D-visningen kunne ikke åbnes. Indlæs siden igen.')}
       return
@@ -83,11 +84,11 @@ export function setupStudio(map,{load,prepare}){
         return r.json()
       }
       const [mod,world,status,history]=await Promise.all([
-        id==='traffic'?import('./geo-traffic.mjs?v=400'):
-        id==='coverage'?import('./geo-coverage.mjs?v=400'):
-        id==='weather'?import('./geo-weather.mjs?v=400'):
-        id==='impact'?import('./geo-impact.mjs?v=400'):
-        id==='flows'||id==='scenario'?import('./geo-flows.mjs?v=400'):import('./geo-lens.mjs?v=400'),
+        id==='traffic'?import('./geo-traffic.mjs?v=749'):
+        id==='coverage'?import('./geo-coverage.mjs?v=751'):
+        id==='weather'?import('./geo-weather.mjs?v=739'):
+        id==='impact'?import('./geo-impact.mjs?v=751'):
+        id==='flows'||id==='scenario'?import('./geo-flows.mjs?v=400'):import('./geo-lens.mjs?v=736'),
         ['flows','scenario','radar','impact'].includes(id)?load():null,
         ['xai','flows','scenario'].includes(id)?window.radarStatus||data('status'):null,
         ['time','radar'].includes(id)?data('history/globe'):['coverage','impact'].includes(id)?data('history/'+id):null
@@ -143,8 +144,14 @@ export function setupStudio(map,{load,prepare}){
   return {close:()=>close(),start(){
     if(started)return
     started=true
-    const id=new URL(location.href).searchParams.get('tool')
+    const params=new URL(location.href).searchParams,id=params.get('tool')
+    if(!registry.has(id))return
     const shared=sharedAnalysis(location.href)
-    if(registry.has(id))open(id,shared?.params||{},shared)
+    // Malformed imported analyses must not fall through to a full live tool
+    // request for an unrelated default location. Plain ?tool= links remain valid.
+    if(params.has('qa')&&!shared||params.has('globe')&&!sharedPlace(location.href)){
+      query('');window.toast?.('Analyselinket er ufuldstændigt eller ugyldigt. Åbn værktøjet manuelt.');return
+    }
+    open(id,shared?.params||{},shared)
   }}
 }

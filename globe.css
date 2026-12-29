@@ -139,3 +139,25 @@
   #globeBox.enlarged #zoomLevel{height:40px}
 }
 @media(prefers-reduced-motion:reduce){#holdRing{animation:none}}
+
+/* A short local polyline is independent of the existing two-pin measurement. */
+#pinPanel[data-mode=path]{grid-template-columns:1fr}
+#pinPanel[data-mode=path] #pinList{max-height:min(132px,22dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#pinPanel[data-mode=path] .pathSegment{display:block;color:#ffdf91;font-size:inherit;white-space:normal;overflow:visible;font-weight:550}
+#pinPanel[data-mode=path] #pinInfo{line-height:1.35}
+#globeDock #pinPathTools button{flex:1 1 43%;min-height:44px;white-space:normal;text-align:center;justify-content:center}
+#globeDock #pinPathTools button:disabled{opacity:.48;cursor:default}
+#globeDock #pinPath,#globeDock #pathAdd{color:#8af5d6}
+@media(max-width:550px){#globeDock #pinPairTools button{min-height:44px;flex:1 1 42%;white-space:normal;text-align:center;justify-content:center}}
+
+@media(max-width:550px){
+  /* On small screens keep one compact, horizontally scrollable point row
+     so the total and all four actions are reachable without dock scrolling. */
+  #globeBox.enlarged #globeDock:has(#pinPanel[data-mode=path]:not([hidden])):not(.collapsed){max-height:min(56dvh,calc(100dvh - 190px))}
+  #globeDock #pinPanel[data-mode=path] #pinList{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(112px,calc(50% - 3px));max-height:none;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+  #globeDock #pinPanel[data-mode=path] #pinList button{scroll-snap-align:start}
+  #globeBox.enlarged:has(#globeDock:not(.collapsed) #pinPanel[data-mode=path]:not([hidden])) #detailScale{visibility:hidden}
+}
+
+#pathListHint{display:none;color:#b9ccdb;font-size:.7rem}
+@media(max-width:550px){#pinPanel[data-mode=path] #pathListHint:not([hidden]){display:block}}

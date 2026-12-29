@@ -10,14 +10,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '24'
       - run: npm ci --prefix automation --ignore-scripts
       - run: node --test automation/*.test.mjs
+      - name: Samlet evidens- og sikkerhedskontrol
+        run: node automation/release-audit.mjs
       - name: Test det gemte udtræk i Chrome
         run: |
           mkdir -p site/quant-atlas-dk
@@ -29,9 +31,14 @@ jobs:
           export CHROME_PATH="$(command -v google-chrome)"
           python3 -m http.server 8123 --directory site --bind 127.0.0.1 &
           node automation/check.mjs
+          node automation/product/check.mjs
       - name: Byg forhåndsvisning uden nøgler eller livekald
         run: node automation/preview.mjs
-      - uses: actions/upload-artifact@v4
+      - name: Test den lokale forhåndsvisning uden netkald
+        run: |
+          export CHROME_PATH="$(command -v google-chrome)"
+          ATLAS_PREVIEW_DIR=automation/preview node automation/preview-browser.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: QuantAtlas
           path: automation/preview/*.html

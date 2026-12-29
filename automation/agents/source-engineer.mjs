@@ -1,3 +1,6 @@
+import {marketSourceHold} from '../../market-source-holds.mjs'
+import {knowledge} from './knowledge.mjs'
+const policy=knowledge.sourceEngineer
 import {relatedProviders} from './source-search.mjs'
 import {alt} from '../feeds/alt.mjs'
 import {cryptoFeeds} from '../feeds/crypto.mjs'
@@ -36,9 +39,9 @@ const hints={
 const singleRead=new Set([1,6,7,15,21,25,26,28,29,30,33,36,49,50,53,83,84,85,86,88,92,93,94,98])
 const transport=new Set(['Tidsgrænse nået','Forbindelsen mislykkedes'])
 function eligible(feed,before,previous,now){
-  return singleRead.has(feed.id)&&!adapters.get(feed.id)?.spec.secret&&!feed.secret&&!feed.publicAlternative&&
+  return !marketSourceHold(feed.id)&&singleRead.has(feed.id)&&!adapters.get(feed.id)?.spec.secret&&!feed.secret&&!feed.publicAlternative&&
     transport.has(feed.reason)&&Number.isSafeInteger(feed.attempted)&&feed.attempted>0&&
-    feed.attempted<=now&&now-feed.attempted<=15*60000&&
+    feed.attempted<=now&&now-feed.attempted<=policy.retryWindowMinutes*60000&&
     (!previous||(Number.isSafeInteger(previous.now)&&feed.attempted>previous.now))&&
     (!before||(before.status==='ok'&&feed.attempted>(before.attempted??0)))
 }
@@ -77,7 +80,7 @@ export async function repairSources({snapshot,previous,now=snapshot?.now,retry,r
     for(const [id,feed] of feeds){
       if(feed?.status==='error'&&eligible(feed,prior.get(id),previous,now))queue.push({id,score:rank(recoveryEstimate,id)})
     }
-    for(const {id} of queue.sort((a,b)=>b.score-a.score).slice(0,2)){
+    for(const {id} of queue.sort((a,b)=>b.score-a.score).slice(0,policy.retryBudget)){
       let success=false
       try{success=await retry(id)===true}catch{/* Never publish callback details. */}
       attempts.set(id,success)
@@ -95,6 +98,12 @@ export async function repairSources({snapshot,previous,now=snapshot?.now,retry,r
     const file=alternative?'public-sources':reader?.file||'engine'
     function report(severity,code,message,action){
       findings.push({agent:'Source Engineer',severity,code,feedId:id,message:name+'. '+message,action})
+    }
+    const hold=marketSourceHold(id)
+    if(hold){
+      if(hold.status==='key')metrics.gated++;else metrics.errors++
+      report('warning','publication_hold',hold.limitation,hold.action)
+      continue
     }
     if(attempts.get(id)){
       metrics.repaired++

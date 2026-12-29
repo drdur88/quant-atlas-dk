@@ -1,3 +1,4 @@
+import {retrievalState} from './energy-presentation.mjs?v=743'
 import {sampleSignal} from './signal-statistics.mjs'
 export const day=86400000
 
@@ -30,7 +31,7 @@ export function score(points,now){
 export function buildModel({groups,fallback,world}){
  const all={}
  for(const [group,g] of Object.entries(groups))for(const a of g.items){
-  if(a.points.length)all[a.id]={...a,group,cached:a.cached||g.attempted>g.success}
+  if(a.points.length)all[a.id]={...a,group,cached:a.cached||g.attempted>g.success,retrieval:retrievalState(g,a.cached)}
  }
  for(const [idx,id,name,unit,source,url] of [
   [11,'WTI','WTI · Cushing','USD/tønde','EIA','https://www.eia.gov/dnav/pet/hist/RWTCD.htm'],
@@ -39,10 +40,10 @@ export function buildModel({groups,fallback,world}){
   [73,'RIG','Borerigge uden for USA og Canada','rigge','Baker Hughes','https://rigcount.bakerhughes.com/']
  ]){
   const r=fallback?.[idx]
-  if(!all[id]&&r?.points?.length)all[id]={id,name,unit,source,url,points:r.points,cached:!!r.error,group:idx===23?'energyPower':idx===11?'energySpot':'supply'}
+  if(!all[id]&&r?.points?.length)all[id]={id,name,unit,source,url,points:r.points,cached:!!r.error,retrieval:retrievalState(r,!!r.error,'serie'),group:idx===23?'energyPower':idx===11?'energySpot':'supply'}
  }
  all.BW=spread(all.Brent,all.WTI,'BW','Brent − WTI')
  all.DK=spread(all.DK2,all.DK1,'DK','DK2 − DK1')
- for(const v of world.volumes.items)if(v.points.length)all[v.id]={...v,group:'vol'}
+ for(const v of world.volumes.items)if(v.points.length)all[v.id]={...v,group:'vol',cached:v.cached||world.volumes.attempted>world.volumes.success,retrieval:retrievalState(world.volumes,v.cached)}
  return all
 }
