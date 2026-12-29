@@ -20,7 +20,7 @@ function publication(raw){
 }
 const thirdParty=/\b(?:Reuters|Associated Press|Agence France-Presse|AFP)\b/i
 export function parseGlobalNews(xml,spec,now=Date.now()){
- if(typeof xml!=='string'||xml.length>3_000_000||/<!DOCTYPE|<!ENTITY/i.test(xml))return []
+ if(typeof xml!=='string'||xml.length>1_000_000||/<!DOCTYPE|<!ENTITY/i.test(xml))return []
  const out=[]
  for(const m of xml.matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi)){
   const item=m[2],title=field(item,'title'),author=field(item,'dc:creator')||field(item,'author')
@@ -46,5 +46,5 @@ export function mergeGlobalNews(spec,before,now,rows){
  }).sort((a,b)=>b.time-a.time).slice(0,20).map(({title,url,time,timeKind,author,lang,sourceId,regions,regionBasis})=>({title,url,time,timeKind,author,lang,sourceId,regions,regionBasis}))
 }
 export const globalNewsPeriods=Object.fromEntries(globalNewsSources.map(s=>[collectionKey(s),s.periodHours*3600000]))
-export const globalNewsJobs=Object.fromEntries(globalNewsSources.map(s=>[collectionKey(s),async get=>parseGlobalNews(await get(s.url,{timeoutMs:8000,redirect:'error'}),s)]))
+export const globalNewsJobs=Object.fromEntries(globalNewsSources.map(s=>[collectionKey(s),async get=>parseGlobalNews(await get(s.url,{timeoutMs:8000,redirect:'error',maxBytes:1_000_000}),s)]))
 export const globalNewsSpecs=Object.fromEntries(globalNewsSources.map(s=>[collectionKey(s),s]))

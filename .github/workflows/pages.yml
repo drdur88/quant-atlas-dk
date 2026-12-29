@@ -24,6 +24,8 @@ jobs:
       - run: node --test automation/*.test.mjs
       - name: Kontrollér tracked kode og data før opdatering
         run: node automation/security/check.mjs --summary
+      - name: Kontrollér nyhedskilder og forventet forespørgselsbudget før opdatering
+        run: node automation/news-maintenance/check.mjs --plan
       - run: node automation/refresh.mjs
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
@@ -36,6 +38,8 @@ jobs:
           USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
       - name: Kontrollér publicerede datastrukturer efter opdatering
         run: node automation/snapshot-schema.mjs
+      - name: Nyhedsteamets kontrol af gemte data
+        run: node automation/news-maintenance/check.mjs
       - name: Samlet evidens- og udgivelseskontrol før publicering
         run: node automation/release-audit.mjs
       - name: Klargør Pages-filer under projektets websti

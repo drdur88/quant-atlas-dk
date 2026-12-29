@@ -1,4 +1,4 @@
-import {globalNewsSources,collectionKey,globalNewsMaxAge,globalNewsLanguages,globalNewsRegions,newsArticleUrl,newsSourceCredit} from './global-news-sources.mjs?v=6'
+import {globalNewsSources,collectionKey,globalNewsMaxAge,globalNewsLanguages,globalNewsRegions,newsArticleUrl,newsSourceCredit} from './global-news-sources.mjs?v=7'
 const $=id=>document.getElementById(id)
 const stamp=t=>Number.isFinite(t)&&t>0?new Date(t).toLocaleString('da-DK',{timeZone:'Europe/Copenhagen',dateStyle:'medium',timeStyle:'short'}):'Ikke endnu'
 const normalized=s=>s.normalize('NFKC').toLowerCase()

@@ -3,8 +3,8 @@ import {exchanges,session} from './world-exchanges.mjs'
 import {distance} from './globe-tools.mjs?v=751'
 import {ranked} from './radar-data.mjs'
 import {qualityOf} from './radar-quality.mjs'
-import {countryNews,countryNewsGroups} from './country-news.mjs'
-import {queueNewsHeadline} from './global-news-ui.mjs?v=6'
+import {countryNews,countryNewsGroups,COUNTRY_NEWS_GROUP_LIMIT,COUNTRY_NEWS_GROUP_CAP,COUNTRY_NEWS_SOURCE_LIMIT} from './country-news.mjs?v=755'
+import {queueNewsHeadline} from './global-news-ui.mjs?v=7'
 import {countrySeriesRows,saveCsv,utc} from './free-data-export.mjs?v=751'
 import {date,esc,line,num,watchlist,toggleWatch} from './radar-common.mjs'
 
@@ -71,7 +71,7 @@ export function countryProfile({country,lon,lat,world,status,now=Date.now()}){
   const identity=codes.get(country)||{},code=identity.code
   const local=exchanges.filter(a=>code&&market[a.id]===code)
   const nearest=local.length?null:exchanges.map(a=>({...a,km:distance({lon,lat},a)})).sort((a,b)=>a.km-b.km)[0]
-  const {stories,available:newsAvailable}=countryNews(world,code,now)
+  const {stories,sources:newsSources,available:newsAvailable}=countryNews(world,code,now)
   const ids=series[code]||[]
   const feeds=new Map((Array.isArray(status?.feeds)?status.feeds:[]).filter(f=>ids.includes(f.id)).map(f=>[f.id,f]))
   const scores=new Map(feeds.size?ranked(status).filter(s=>s.quality.ready).map(s=>[s.id,s]):[])
@@ -91,7 +91,7 @@ export function countryProfile({country,lon,lat,world,status,now=Date.now()}){
     ...lists(world,'euGas').filter(a=>code&&a.id==='gas-eu-'+code.toLowerCase()),
     ...lists(world,'ports').filter(a=>code&&port[a.id]===code)
   ]
-  return {code,local,nearest,measures,stories,newsAvailable,markers}
+  return {code,local,nearest,measures,stories,newsSources,newsAvailable,markers}
 }
 
 function exchangeLabel(a){
@@ -119,21 +119,46 @@ function measureRow({f,time,value,quality,scope,score},watch=false){
     <small>${scope?esc(scope)+' · ':''}${when} · <em class="${score?.flag?'gc-flag':''}">${note}</em></small></span>${arrow}</a>
     ${watch?`<button type="button" data-gc-watch="${f.id}" aria-pressed="${followed}" aria-label="Favorit · ${title}">${followed?'★':'☆'}</button>`:''}</div>`
 }
-function headline(s,index){
+function headline(s,index,country){
   const label=s.matchName?'Navn i overskriften: '+s.matchName:''
   const publisher=s.publisherCountry?'Udgiverens land: '+(places.get(s.publisherCountry)||s.publisherCountry):''
+  const coverage=s.coverageMatch?'Kildens dokumenterede dækningsområde: '+country:''
+  const locality=s.locality?'Udgiverens lokalitet: '+s.locality:''
   const when=({published:'Publiceret',updated:'Opdateret','source-date':'Kildedato'}[s.timeKind]||'Dato')+' '+date(s.time,true)+' DK'
   const rights='<a target="_blank" rel="noopener noreferrer" href="'+esc(s.licenseLink)+'">'+esc(s.license)+'</a>'+(s.licenseLink!==s.rights?' <a target="_blank" rel="noopener noreferrer" href="'+esc(s.rights)+'">Brugsvilkår</a>':'')
-  return `<article class="gc-news-card"><p class="gc-news-basis">${esc([label,publisher].filter(Boolean).join(' · '))}</p>${external(s.url,`<span><b lang="${esc(s.lang)}" dir="auto">${esc(s.title)}</b><small>${esc(s.source)} · ${esc(s.kind)}<br>Sprogudgave: ${esc(s.language)} · <time datetime="${new Date(s.time).toISOString()}">${esc(when)}</time></small></span>`)}<div class="gc-news-credit"><small>${esc(s.credit)}${s.scope?' · Udgiverens regionale fokus: '+esc(s.scope):''} · ${esc(s.status)}</small><div class="gc-news-links">${rights}<a href="#marked/nyheder" data-gc-news="${index}">${s.translateAllowed?'Find i Nyheder · evt. oversæt':'Find i Nyheder · original'} →</a></div></div></article>`
+  return `<article class="gc-news-card"><p class="gc-news-basis">${esc([label,publisher,coverage,locality].filter(Boolean).join(' · '))}</p>${external(s.url,`<span><b lang="${esc(s.lang)}" dir="auto">${esc(s.title)}</b><small>${esc(s.source)} · ${esc(s.kind)}<br>Sprogudgave: ${esc(s.language)} · <time datetime="${new Date(s.time).toISOString()}">${esc(when)}</time></small></span>`)}<div class="gc-news-credit"><small>${esc(s.credit)}${s.scope?' · Udgiverens regionale fokus: '+esc(s.scope):''} · ${esc(s.status)}</small><div class="gc-news-links">${rights}<a href="#marked/nyheder" data-gc-news="${index}">${s.translateAllowed?'Find i Nyheder · evt. oversæt':'Find i Nyheder · original'} →</a></div></div></article>`
 }
-function overview({local,nearest,measures,stories,markers},loaded){
+function overview({local,nearest,measures,stories,markers},loaded,country){
   const nearby=nearest?message('Ingen lokal børs på kortet. Den nærmeste vises her, '+num(nearest.km,0)+' km fra dit punkt.')+exchangeRow(nearest):''
   // The compact overview retains the previous literal-headline semantics.
   // Publisher-only announcements are listed in Nyt, not asserted as local events.
   const named=stories.findIndex(s=>s.matchName)
   return local.map(exchangeRow).join('')+(measures.length?measureRow(measures[0]):'')+
-    markers.map(markerRow).join('')+(named>=0?headline(stories[named],named):'')+
+    markers.map(markerRow).join('')+(named>=0?headline(stories[named],named,country):'')+
     (!loaded?message('Henter landeoplysninger…'):'')+nearby
+}
+const newsGroupLabels={name:'Navn i overskriften',local:'Lokale kilder',editorial:'Redaktionelle kilder',official:'Officielle kilder',other:'Andre kilder'}
+const sourceTime=t=>Number.isFinite(t)&&t>0?date(t,true)+' DK':'Ikke endnu'
+function sourceRow(s,country){
+  const association=[s.publisherMatch?'Udgiverens land: '+country:'',s.coverageMatch?'Dokumenteret dækningsområde: '+country:'',s.locality?'Udgiverens lokalitet: '+s.locality:''].filter(Boolean).join(' · ')
+  return `<li class="gc-news-source"><a target="_blank" rel="noopener noreferrer" href="${esc(s.discovery)}"><b>${esc(s.source)}</b></a>
+    <small>${esc(s.kind)} · ${esc(s.language)} · ${esc(association)}</small>
+    <small>${esc(s.status)} · ${s.accepted} aktuelle i kilden</small>
+    <small>Seneste validerede hentning: ${esc(sourceTime(s.success))}<br>Seneste forsøg: ${esc(sourceTime(s.attempted))}</small>
+    <div class="gc-news-links"><a target="_blank" rel="noopener noreferrer" href="${esc(s.licenseLink)}">${esc(s.license)}</a>${s.licenseLink!==s.rights?'<a target="_blank" rel="noopener noreferrer" href="'+esc(s.rights)+'">Brugsvilkår</a>':''}</div></li>`
+}
+function sourceDetails(sources,country){
+  const count=sources.filter(s=>s.accepted>0).length,publishers=new Set(sources.map(s=>s.publisher)).size
+  return `<details class="gc-news-sources"><summary>Kildestatus <small>${count}/${sources.length} udgaver med overskrifter · ${publishers} udgiver${publishers===1?'':'e'}</small></summary>`+
+    (sources.length?message('Kun kilder med gennemgået udgiverland eller dokumenteret landedækning. Lokal udgiver er ikke national dækning. Tallene er kildens aktuelle accepterede overskrifter, ikke hændelser i landet.')+
+      '<ul class="gc-news-source-list">'+sources.slice(0,COUNTRY_NEWS_SOURCE_LIMIT).map(s=>sourceRow(s,country)).join('')+'</ul>'+
+      (sources.length>COUNTRY_NEWS_SOURCE_LIMIT?'<button type="button" class="gc-more" data-gc-source-more>Vis flere kilder</button>':'')
+      :message('Ingen gennemgået kilde med eksplicit landetilknytning; navnematch fra andre kilder kan stadig forekomme.'))+'</details>'
+}
+function groupSummary(g){return newsGroupLabels[g.kind]+' <small>'+g.items.length+'/'+g.total+' · '+g.publishers+' udgiver'+(g.publishers===1?'':'e')+' · '+g.editions+' udgave'+(g.editions===1?'':'r')+'</small>'}
+function newsGroup(g,stories,country,open){
+  return `<details class="gc-news-section" data-gc-news-group="${g.kind}"${open?' open':''}><summary class="gc-news-group">${groupSummary(g)}</summary><div class="gc-news-items">${g.items.map(s=>headline(s,stories.indexOf(s),country)).join('')}</div>`+
+    (g.total>g.items.length?'<button type="button" class="gc-more" data-gc-news-more="'+g.kind+'">Vis flere overskrifter</button>':'')+'</details>'
 }
 function seriesTab({measures,code},status){
   if(!measures.length)return message(!status?'Målingerne er utilgængelige.':'Ingen måleserier for dette område i det aktuelle udtræk.')+'<a class="gc-more" href="#marked/kildestatus">Se alle kilder →</a>'
@@ -149,7 +174,7 @@ export function mountCountry(root,ctx){
   const country=places.get(ctx.code)||ctx.country||ctx.name||'Valgt sted'
   const city=ctx.code&&ctx.name&&ctx.name!==country?esc(ctx.name)+' · ':''
   let {world,status}=ctx
-  let disposed=false,tab='overblik',profile,loaded=!!(world&&status)
+  let disposed=false,tab='overblik',profile,newsLanguage='',loaded=!!(world&&status)
   root.classList.add('gc-country')
   root.classList.remove('gc-browse')
   root.setAttribute('aria-labelledby','gcTitle')
@@ -165,16 +190,29 @@ export function mountCountry(root,ctx){
     </div><div id="gcBody" class="gc-scroll" tabindex="0" role="region" aria-label="Oplysninger om ${esc(country)}"></div>`
   const body=root.querySelector('.gc-scroll')
   const tabs=[...root.querySelectorAll('[data-gc-tab]')]
+  const currentNews=()=>newsLanguage?profile.stories.filter(s=>s.lang===newsLanguage):profile.stories
+  function languageFilter(){
+    const languages=new Map()
+    for(const s of profile.stories){
+      const entry=languages.get(s.lang)||{label:s.language,count:0}
+      entry.count++;languages.set(s.lang,entry)
+    }
+    if(languages.size<2)return ''
+    return '<label class="gc-news-language">Originalt sprog <select data-gc-news-lang><option value="">Alle ('+profile.stories.length+')</option>'+
+      [...languages].sort((a,b)=>a[1].label.localeCompare(b[1].label,'da')).map(([code,{label,count}])=>'<option value="'+esc(code)+'"'+(code===newsLanguage?' selected':'')+'>'+esc(label)+' ('+count+')</option>').join('')+'</select></label>'
+  }
   function render(){
     for(const button of tabs)button.setAttribute('aria-pressed',String(button.dataset.gcTab===tab))
-    if(tab==='overblik')body.innerHTML=overview(profile,loaded)
+    if(tab==='overblik')body.innerHTML=overview(profile,loaded,country)
     if(tab==='maalinger')body.innerHTML=loaded?seriesTab(profile,status):message('Henter målinger…')
     if(tab==='nyt'){
-      const groups=countryNewsGroups(profile.stories)
-      const titles=groups.filter(g=>g.total).map(g=>`<h3 class="gc-news-group">${g.kind==='name'?'Navn i overskriften':'Udgiverens land · intet navnematch'} <small>Viser ${g.items.length} af ${g.total}</small></h3>${g.items.map(s=>headline(s,profile.stories.indexOf(s))).join('')}`).join('')
-      const intro='Navnematch og udgiverland fastslår ikke hændelsens sted. Gemt, ikke realtid.'
-      const empty=!loaded?'Henter nyheder…':!world?'Nyhederne er utilgængelige.':!profile.newsAvailable?'Ingen validerede overskrifter i det gemte udtræk.':'Ingen navnematch eller udgivere fra landet i dette udtræk.'
-      body.innerHTML=message(intro)+(titles||message(empty+' Det viser ikke, at der ingen hændelser er.'))+(titles?message('Begrænset dækning. Navne kan være flertydige, og sprogudgaver kan gentage historier.'):'')+
+      const groups=countryNewsGroups(currentNews()).filter(g=>g.total)
+      const intro='Navne/kilder fastslår ikke hændelsens sted. Gemt, ikke realtid.'+(loaded&&world?' <button type="button" class="gc-news-source-jump" data-gc-source-jump>Kildestatus ('+profile.newsSources.filter(s=>s.accepted>0).length+'/'+profile.newsSources.length+')</button>':'')
+      const empty=!loaded?'Henter nyheder…':!world?'Nyhederne er utilgængelige.':!profile.newsAvailable?'Ingen validerede overskrifter i det gemte udtræk.':'Ingen navnematch eller kilder med landetilknytning i dette udtræk.'
+      body.innerHTML=message(intro)+languageFilter()+
+        (groups.map((g,i)=>newsGroup(g,profile.stories,country,i===0)).join('')||message(empty+' Det viser ikke, at der ingen hændelser er.'))+
+        (loaded&&world?sourceDetails(profile.newsSources,country):'')+
+        (groups.length?message('Navnematch og kilder med landetilknytning vises adskilt. Begrænset dækning. Navne kan være flertydige. Udgaver kan gentage historier. Seneste pr. udgiver vises først.'): '')+
         '<a class="gc-more" href="#marked/nyheder">Verdensnyheder · filtrér og se evt. oversættelse →</a>'
     }
     body.scrollTop=0
@@ -204,6 +242,34 @@ export function mountCountry(root,ctx){
       button.setAttribute('aria-label',button.title)
       return
     }
+    if(button.hasAttribute('data-gc-source-jump')){
+      const section=body.querySelector('.gc-news-sources')
+      if(section){
+        section.open=true
+        body.scrollTop+=section.getBoundingClientRect().top-body.getBoundingClientRect().top
+        section.querySelector('summary')?.focus({preventScroll:true})
+      }
+      return
+    }
+    if(button.hasAttribute('data-gc-source-more')){
+      const list=body.querySelector('.gc-news-source-list'),old=list.children.length
+      const next=profile.newsSources.slice(old,old+COUNTRY_NEWS_SOURCE_LIMIT)
+      list.insertAdjacentHTML('beforeend',next.map(s=>sourceRow(s,country)).join(''))
+      if(list.children.length>=profile.newsSources.length)button.hidden=true
+      list.children[old]?.querySelector('a')?.focus()
+      return
+    }
+    if(button.hasAttribute('data-gc-news-more')){
+      const kind=button.dataset.gcNewsMore,section=button.closest('details'),list=section.querySelector('.gc-news-items'),old=list.children.length
+      const g=countryNewsGroups(currentNews(),{[kind]:old+COUNTRY_NEWS_GROUP_LIMIT}).find(x=>x.kind===kind)
+      if(!g)return
+      list.insertAdjacentHTML('beforeend',g.items.slice(old).map(s=>headline(s,profile.stories.indexOf(s),country)).join(''))
+      section.querySelector('summary').innerHTML=groupSummary(g)
+      if(g.items.length>=Math.min(g.total,COUNTRY_NEWS_GROUP_CAP))button.hidden=true
+      if(g.total>COUNTRY_NEWS_GROUP_CAP&&g.items.length>=COUNTRY_NEWS_GROUP_CAP)section.insertAdjacentHTML('beforeend','<a class="gc-more" href="#marked/nyheder">Se flere i Verdensnyheder →</a>')
+      list.children[old]?.querySelector('.gc-item')?.focus()
+      return
+    }
     const {gcPoint,gcWatch,gcTab,gcNews}=button.dataset
     if(gcNews!==undefined&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.button===0){
       const story=profile.stories[Number(gcNews)]
@@ -218,6 +284,13 @@ export function mountCountry(root,ctx){
     }
     if(button.hash&&!button.target&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.button===0)close()
   }
+  function change(e){
+    if(!e.target.hasAttribute('data-gc-news-lang'))return
+    const code=e.target.value
+    if(code&&!profile.stories.some(s=>s.lang===code))return
+    newsLanguage=code;render();body.querySelector('[data-gc-news-lang]')?.focus({preventScroll:true})
+  }
+  root.addEventListener('change',change)
   root.addEventListener('click',click)
   update()
   if(!loaded){
@@ -237,5 +310,5 @@ export function mountCountry(root,ctx){
       row.innerHTML=exchangeLabel(venue)
     }
   },30000)
-  return ()=>{disposed=true;clearInterval(ticker);root.removeEventListener('click',click)}
+  return ()=>{disposed=true;clearInterval(ticker);root.removeEventListener('click',click);root.removeEventListener('change',change)}
 }
