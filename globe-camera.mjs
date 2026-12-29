@@ -59,10 +59,8 @@ export function camera(canvas, hooks) {
   function apply(v) {
     view={lon:wrap(v.lon),lat:clamp(v.lat,-90,90),zoom:clamp(v.zoom,minZoom,maxZoom)}
     const s=Number(view.zoom.toFixed(1)).toLocaleString('da-DK')+'×'
-    if (value.textContent!==s) {
-      value.textContent=s
-      level.setAttribute('aria-valuetext',s)
-    }
+    if (value.textContent!==s)value.textContent=s
+    if (level.getAttribute('aria-valuetext')!==s)level.setAttribute('aria-valuetext',s)
     level.value=String(Math.log(view.zoom)/Math.log(maxZoom)*100)
     box.classList.toggle('is-zoomed',view.zoom>1.001)
     hooks.change(view)

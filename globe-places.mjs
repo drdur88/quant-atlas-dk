@@ -253,6 +253,7 @@ export function mountPlaces(map){
       })
       results.append(item)
     }
+    report(hits.length+' viste søgeresultater. Brug pil ned for at gennemgå dem eller Enter for det første.')
     results.scrollTop=0
   }
   function show(){

@@ -151,7 +151,7 @@ export function mountCountry(root,ctx){
   root.classList.remove('gc-browse')
   root.setAttribute('aria-labelledby','gcTitle')
   root.innerHTML=`<div class="gc-head">
-    <div><h2 id="gcTitle" class="gc-title">${esc(country)}</h2><small>${city}${coords(lat,lon)}</small></div>
+    <div><h2 id="gcTitle" class="gc-title" tabindex="-1">${esc(country)}</h2><small>${city}${coords(lat,lon)}</small></div>
     <button type="button" data-gc-fold aria-expanded="true" aria-controls="gcTabs gcBody" aria-label="Fold landepanel sammen" title="Fold landepanel sammen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <button type="button" data-gc-zoom aria-label="Zoom ind på ${esc(country)}" title="Zoom ind"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6m-3 3V7"/></svg></button>
     <button type="button" data-gc-close aria-label="Luk landepanel" title="Luk landepanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>

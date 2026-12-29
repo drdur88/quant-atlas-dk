@@ -1,11 +1,11 @@
 import {reviewedLegacyNews,legacyNewsNotice} from './legacy-news-rights.mjs'
 import {paintGlobalNews} from './global-news-ui.mjs?v=6'
-import {setupStudio} from './geo-studio.mjs?v=749'
-import {mountPlaces} from './globe-places.mjs?v=742'
-import {mountCountry} from './globe-country.mjs?v=748'
+import {setupStudio} from './geo-studio.mjs?v=750'
+import {mountPlaces} from './globe-places.mjs?v=750'
+import {mountCountry} from './globe-country.mjs?v=750'
 import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=744'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=744'
+import {earth} from './earth.mjs?v=750'
 import {showSourceStatus} from './source-status.mjs?v=749'
 import {layers,layerPoints,risks} from './layers.mjs?v=748'
 const atlas=layers()
@@ -52,9 +52,16 @@ function countryInfo(place){
  map.outline(place.country)
  countryPanel.hidden=false
  disposeCountry=mountCountry(countryPanel,{
-   ...place,world:data,status:window.radarStatus,close:closeCountry,
+   ...place,world:data,status:window.radarStatus,close:()=>{
+     const restore=countryPanel.contains(document.activeElement)
+     closeCountry()
+     if(restore)$('#earth').focus({preventScroll:true})
+   },
    zoom:()=>{map.fly({...place,zoom:Math.min(96,Math.max(map.view.zoom*2,4))})}
  })
+ // A keyboard search or L on the canvas leads directly to the selected
+ // country's named heading, not back to an unchanged canvas announcement.
+ if(document.activeElement===$('#earth'))countryPanel.querySelector('#gcTitle')?.focus({preventScroll:true})
 }
 $('#pointSearch').removeAttribute('aria-expanded')
 $('#pointSearch').removeAttribute('aria-controls')
