@@ -2,6 +2,14 @@
 
 Dansk markedsoversigt med interaktiv globus, energi, strategitest, forskning, læringsspor, investorprofiler og datakatalog. Den statiske side bruger publicerede dataudtræk. Der kræves ingen API-nøgler til at åbne den lokalt.
 
+## Udforsk fra jordkloden
+
+Brug **Søg efter land eller by** eller tryk F med fokus på kortet. Vælg et lag til venstre på store skærme. På mobilen åbner knappen med det aktive lag hele listen. **Værktøjer** samler de ti kortværktøjer i en søgbar menu. Under kortet findes også den samlede oversigt, billedarkivet og visningerne Atlas, Satellit og Signaler.
+
+Vælg **Nyt** i stedpanelet for at undersøge udgivernes dækning. Et udgiversted fastslår ikke, hvor en hændelse fandt sted. Vælg **Markeder → Kurser og signaler** for at åbne en serie med observationstid, hentetid, kilde og evt. strategitest i **Quant Lab**. **Bibliotek** samler dokumentation og kilder. **Læring** har egne forløb og materialer.
+
+[Ændringer, menuer og tilbageførsel](docs/explore/README.md) · [Målinger og før/efter-billeder](docs/explore/results.md) · [Produktgennemgang](docs/explore/benchmark.md)
+
 ## QuantAtlas 7.3 · Jordklode og agentteams
 
 Jordkloden er det centrale arbejdsområde. Under **Detaljer** kan du vælge en samlet detaljegrad uafhængigt af zoom, vælge profil og justere syv uafhængige niveauer for etiketter, markører, ruter, gradnet, atmosfære, satellitdetaljer og bevægelse. Valgene påvirker visningen, ikke de bagvedliggende data. [Se ændringer og test](GLOBE_7_3.md).
@@ -29,7 +37,7 @@ Ingen nye abonnementer, LLM-kald eller API-nøgler er nødvendige. Automatiske k
 
 Nedenstående beskriver den oprindelige funktionalitet. I 7.3 gælder det dokumenterede kildeskift ovenfor for nyheder og Georadar.
 
-De ti værktøjer over jordkloden åbner i samme udsnit som kortet eller flytter kameraet til deres område. Tryk på et punkt for at vælge det, og brug **×** for at vende tilbage til de almindelige kortlag.
+De ti værktøjer findes i **Værktøjer** ved jordkloden. Et værktøj kan have data om et andet område end kortets udsnit. Vælg selv, hvornår kortet skal flyttes. Tryk på et punkt for at vælge det, og brug **×** for at vende tilbage til de almindelige kortlag.
 
 | Værktøj | Hvad kan du undersøge? | Datagrundlag og grænser |
 | --- | --- | --- |
