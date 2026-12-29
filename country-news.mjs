@@ -3,10 +3,11 @@ import {newsSnapshot} from './global-news-ui.mjs?v=6'
 import {globalNewsLanguages,newsArticleUrl,newsSourceCredit} from './global-news-sources.mjs?v=6'
 
 // A language edition is not a country. Only the fixed reviewed national
-// publisher property can supply publisher-country context, and only a literal
-// whole name in the original title can supply a name mention. Neither is an
+// publisher property or explicitly reviewed coverageCountries can supply
+// source-country context; only a literal whole name in the original title
+// can supply a name mention. Neither is an
 // event location, editorial inference, completeness claim, or translation.
-const namesByLocale=new Map()
+const namesByLocale=new Map(),titleMentions=new Map()
 const aliases={US:['United States','United States of America','USA'],GB:['Great Britain','United Kingdom'],CN:['China'],KR:['South Korea'],KP:['North Korea'],RU:['Russia'],TW:['Taiwan'],AE:['United Arab Emirates'],HK:['Hong Kong']}
 const abbreviations={US:['US','U.S.','U.S'],GB:['UK','U.K.','U.K'],AE:['UAE']}
 const fold=s=>s.normalize('NFKC').toLowerCase()
@@ -65,26 +66,68 @@ export function literalCountryMentions(title,lang='en'){
  }
  return result
 }
-export const COUNTRY_NEWS_GROUP_LIMIT=4
-export function countryNews(world,code,now=Date.now()){
- const snapshot=newsSnapshot(world,now),available=snapshot.reduce((n,row)=>n+row.items.length,0)
- if(!allowedCode.has(code))return {stories:[],available}
- const byUrl=new Map()
- for(const {s,items,status} of snapshot)for(const article of items){
-  if(!article.title.trim())continue
-  const match=literalCountryMentions(article.title,article.lang).get(code)||null
-  const publisherMatch=s.publisherCountry===code
-  if(!match&&!publisherMatch)continue
-  const url=newsArticleUrl(article.url,s)
-  const row={...article,url,source:s.label,publisher:s.publisher,kind:s.kind,language:globalNewsLanguages[article.lang]||article.lang,
-   credit:newsSourceCredit(s,article),license:s.license,licenseLink:s.licenseUrl||s.rights,rights:s.rights,status,
-   matchName:match,publisherMatch,publisherCountry:s.publisherCountry||null,scope:s.scope||null,translateAllowed:!!s.translateAllowed}
-  if(!byUrl.has(url)||byUrl.get(url).time<row.time)byUrl.set(url,row)
+// A bounded, tab-local cache of public title associations avoids re-scanning
+// every language edition when several countries are explored. Time/rights
+// validation remains in newsSnapshot on every selection.
+function cachedMentions(title,lang){
+ const key=lang+'\0'+title
+ if(!titleMentions.has(key)){
+  if(titleMentions.size>=4096)titleMentions.delete(titleMentions.keys().next().value)
+  titleMentions.set(key,literalCountryMentions(title,lang))
  }
- return {stories:[...byUrl.values()].sort((a,b)=>b.time-a.time||a.url.localeCompare(b.url)),available}
+ return titleMentions.get(key)
 }
-export function countryNewsGroups(stories){
- const named=stories.filter(s=>s.matchName),publisher=stories.filter(s=>!s.matchName&&s.publisherMatch)
- return [{kind:'name',total:named.length,items:named.slice(0,COUNTRY_NEWS_GROUP_LIMIT)},
-  {kind:'publisher',total:publisher.length,items:publisher.slice(0,COUNTRY_NEWS_GROUP_LIMIT)}]
+export const COUNTRY_NEWS_GROUP_LIMIT=4,COUNTRY_NEWS_GROUP_CAP=12,COUNTRY_NEWS_SOURCE_LIMIT=6
+const classes=new Set(['editorial','official'])
+// The explicit classification wins. Legacy reviewed labels are a safe
+// fallback for these existing source types, without claiming independence.
+const sourceClass=s=>classes.has(s.sourceClass)?s.sourceClass:s.kind?.startsWith('Officiel')?'official':s.kind==='Borgermedie'?'editorial':'other'
+const sourceAssociation=(s,code)=>({publisherMatch:s.publisherCountry===code,coverageMatch:Array.isArray(s.coverageCountries)&&s.coverageCountries.includes(code)})
+const sourceMeta=s=>({sourceId:s.id,source:s.label,publisher:s.publisher,kind:s.kind,sourceClass:sourceClass(s),language:globalNewsLanguages[s.lang]||s.lang,
+ publisherCountry:allowedCode.has(s.publisherCountry)?s.publisherCountry:null,scope:typeof s.scope==='string'?s.scope:null,locality:[s.publisherLocality,s.locality].find(x=>typeof x==='string'&&x.trim())?.trim()||null,license:s.license,licenseLink:s.licenseUrl||s.rights,rights:s.rights})
+// Consumes the same reviewed/validated snapshot as the global news page; this
+// function is separately testable with synthetic, deliberately local metadata.
+export function countryNewsFromSnapshot(snapshot,code){
+ const available=snapshot.reduce((n,row)=>n+row.items.length,0)
+ if(!allowedCode.has(code))return {stories:[],sources:[],available}
+ const byUrl=new Map(),sources=[]
+ for(const {s,g,items,status} of snapshot){
+  const association=sourceAssociation(s,code),meta=sourceMeta(s)
+  if(association.publisherMatch||association.coverageMatch){
+   sources.push({...meta,...association,status,accepted:items.length,success:g?.success,attempted:g?.attempted,discovery:s.discovery})
+  }
+  for(const article of items){
+   if(!article.title.trim())continue
+   const match=cachedMentions(article.title,article.lang).get(code)||null
+   if(!match&&!association.publisherMatch&&!association.coverageMatch)continue
+   const url=newsArticleUrl(article.url,s)
+   if(!url)continue
+   const row={...article,...meta,...association,url,credit:newsSourceCredit(s,article),status,
+    matchName:match,translateAllowed:!!s.translateAllowed}
+   if(!byUrl.has(url)||byUrl.get(url).time<row.time)byUrl.set(url,row)
+  }
+ }
+ return {stories:[...byUrl.values()].sort((a,b)=>b.time-a.time||a.url.localeCompare(b.url)),sources:sources.sort((a,b)=>Number(!!b.locality)-Number(!!a.locality)||a.publisher.localeCompare(b.publisher,'da')||a.source.localeCompare(b.source,'da')),available}
+}
+export function countryNews(world,code,now=Date.now()){
+ return countryNewsFromSnapshot(newsSnapshot(world,now),code)
+}
+// First show at most one recent headline per publisher, then the remaining
+// headlines in date order. Editions of one publisher cannot monopolize the
+// compact preview; no semantic story merging or ranking is implied.
+function diverseOrder(stories){
+ const seen=new Set(),first=[],rest=[]
+ for(const story of stories){
+  if(seen.has(story.publisher))rest.push(story)
+  else {seen.add(story.publisher);first.push(story)}
+ }
+ return [...first,...rest]
+}
+export function countryNewsGroups(stories,limits={}){
+ const named=stories.filter(s=>s.matchName),associated=stories.filter(s=>!s.matchName&&(s.publisherMatch||s.coverageMatch))
+ const local=associated.filter(s=>s.locality),national=associated.filter(s=>!s.locality)
+ return [['name',named],['local',local],['editorial',national.filter(s=>s.sourceClass==='editorial')],['official',national.filter(s=>s.sourceClass==='official')],['other',national.filter(s=>!classes.has(s.sourceClass))]].map(([kind,rows])=>{
+  const limit=Math.max(COUNTRY_NEWS_GROUP_LIMIT,Math.min(COUNTRY_NEWS_GROUP_CAP,Number.isInteger(limits[kind])?limits[kind]:COUNTRY_NEWS_GROUP_LIMIT))
+  return {kind,total:rows.length,publishers:new Set(rows.map(s=>s.publisher)).size,editions:new Set(rows.map(s=>s.sourceId)).size,items:diverseOrder(rows).slice(0,limit)}
+ })
 }

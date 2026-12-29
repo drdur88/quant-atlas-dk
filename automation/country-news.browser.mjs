@@ -29,10 +29,16 @@ try{
    if(expanded&&width<551)assert.ok(await page.locator('#globeCountry').evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('#globeActions').getBoundingClientRect().top+1),'Country panel must clear the mobile action row')
    return expected
   }
+  async function revealCard(card){
+   const section=card.locator('xpath=ancestor::details[1]')
+   if(await section.count()&&!(await section.evaluate(el=>el.open)))await section.locator('summary').click()
+   await card.waitFor()
+  }
   // Use actual saved Japanese MOF originals. Their association is the
   // publisher's country, not inferred from language, title or event location.
   const jp=await country('Japan','JP',width===320)
-  const card=page.locator('#gcBody .gc-news-card').first(),title=card.locator('.gc-item b')
+  const card=page.locator('#gcBody .gc-news-card').filter({hasText:'財務省 · 日本語'}).first(),title=card.locator('.gc-item b')
+  await revealCard(card)
   const original=await title.textContent(),expected=jp.stories.find(a=>a.title===original)
   assert.ok(expected?.publisherMatch&&expected.sourceId==='mof_ja')
   assert.match(await card.locator('.gc-news-basis').textContent(),/Udgiverens land: Japan/)
@@ -48,6 +54,7 @@ try{
   await country('Japan','JP',width===320)
   // The keyboard link leads to the existing news filter, not an external
   // request, a translation attempt, a private location or URL query state.
+  await revealCard(card)
   const link=card.locator('[data-gc-news]');await link.focus();await link.press('Enter')
   await page.waitForFunction(title=>document.querySelector('#globalNewsQuery')?.value===title,original)
   assert.equal(new URL(page.url()).hash,'#marked/nyheder');assert.equal(new URL(page.url()).search,'')
@@ -66,22 +73,25 @@ try{
    if(process.env.ATLAS_SCREENSHOTS)await page.screenshot({path:process.env.ATLAS_SCREENSHOTS+'/country-news-embedded-320.png'})
    const titleBounds=await page.locator('#gcBody .gc-news-card .gc-item b').first().evaluate(el=>({titleTop:el.getBoundingClientRect().top,bodyBottom:document.querySelector('#gcBody').getBoundingClientRect().bottom,panelHeight:document.querySelector('#globeCountry').getBoundingClientRect().height,cap:getComputedStyle(document.querySelector('#globeCountry')).maxHeight}))
    console.log('320px embedded title '+JSON.stringify(titleBounds))
-   assert.ok(titleBounds.titleTop<titleBounds.bodyBottom,'The first original headline should begin within the compact open Nyt panel')
+   if(!await page.locator('[data-gc-news-lang]').isVisible())assert.ok(titleBounds.titleTop<titleBounds.bodyBottom,'The first original headline should begin within the compact single-language Nyt panel')
+   else {await revealCard(card);await card.locator('.gc-item b').scrollIntoViewIfNeeded()}
   }
   if(width===1440){
    const cn=await country('Kina','CN'),es=page.locator('#gcBody .gc-news-card').filter({hasText:'Global Voices · Español'}).first()
+   if(await page.locator('[data-gc-news-lang]').isVisible())await page.locator('[data-gc-news-lang]').selectOption('es')
+   await revealCard(es)
    assert.ok(cn.stories.some(s=>s.matchName&&s.lang==='es'))
    assert.match(await es.locator('.gc-news-basis').textContent(),/Navn i overskriften: China/)
    assert.doesNotMatch(await es.locator('.gc-news-basis').textContent(),/Udgiverens land/)
    assert.match(await es.textContent(),/CC BY 3.0/);assert.match(await es.textContent(),/Global Voices/)
    const us=await country('USA','US'),other=us.stories.find(s=>s.matchName&&s.publisherCountry&&s.publisherCountry!=='US')
-   if(other){const row=page.locator('#gcBody .gc-news-card').filter({hasText:other.title}).first();assert.match(await row.locator('.gc-news-basis').textContent(),/Navn i overskriften:.*Udgiverens land:/)}
+   if(other){const row=page.locator('#gcBody .gc-news-card').filter({hasText:other.title}).first();if(await row.count())assert.match(await row.locator('.gc-news-basis').textContent(),/Navn i overskriften:.*Udgiverens land:/)}
    const dk=await country('Danmark','DK');if(!dk.stories.length)assert.match(await page.locator('#gcBody').textContent(),/Ingen navnematch.*ikke, at der ingen hændelser er/)
   }
   if(width===390){
-   const au=await country('Australien','AU'),rba=page.locator('#gcBody .gc-news-card').first();assert.ok(au.stories.some(s=>s.publisherMatch))
+   const au=await country('Australien','AU'),rba=page.locator('#gcBody .gc-news-card').filter({hasText:'Reserve Bank of Australia'}).first();assert.ok(au.stories.some(s=>s.publisherMatch));await revealCard(rba)
    assert.match(await rba.textContent(),/Source: Reserve Bank of Australia 2026/);assert.match(await rba.locator('.gc-news-basis').textContent(),/Udgiverens land: Australien/)
-   const nz=await country('New Zealand','NZ'),nzCard=page.locator('#gcBody .gc-news-card').first();assert.ok(nz.stories.some(s=>s.publisherMatch));assert.match(await nzCard.locator('.gc-news-basis').textContent(),/Udgiverens land: New Zealand/)
+   const nz=await country('New Zealand','NZ'),nzCard=page.locator('#gcBody .gc-news-card').filter({hasText:'NZ Beehive'}).first();assert.ok(nz.stories.some(s=>s.publisherMatch));await revealCard(nzCard);assert.match(await nzCard.locator('.gc-news-basis').textContent(),/Udgiverens land: New Zealand/)
    assert.match(await nzCard.locator('[data-gc-news]').textContent(),/original/)
    const nzTitle=await nzCard.locator('.gc-item b').textContent();await nzCard.locator('[data-gc-news]').click()
    await page.waitForFunction(title=>document.querySelector('#globalNewsQuery')?.value===title,nzTitle)

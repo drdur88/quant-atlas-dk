@@ -60,8 +60,18 @@
 .gc-country:has([data-gc-fold][aria-expanded=false]) .gc-head{padding-bottom:10px}
 
 /* A country headline is a bounded text/publisher association, never a pin. */
-.gc-country .gc-news-group{font-size:.84rem;margin:0;padding:9px 7px 3px;color:var(--gc-mint)}
-.gc-country .gc-news-group small{display:inline;margin-left:4px;font-size:.72rem}
+.gc-country :is(.gc-news-group,.gc-news-sources>summary){font-size:.84rem;margin:0;padding:7px;min-height:36px;color:var(--gc-mint);cursor:pointer;line-height:1.35}
+.gc-country :is(.gc-news-sources,.gc-news-section)>summary:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.gc-country :is(.gc-news-group,.gc-news-sources>summary) small{display:inline;margin-left:4px;font-size:.72rem}
+.gc-country .gc-news-source-jump{display:inline-flex;align-items:center;color:var(--gc-mint);text-decoration:underline;min-height:32px;font-size:inherit;padding:0 4px}
+.gc-country .gc-news-language{display:flex;align-items:center;gap:6px;padding:4px 7px;font-size:.76rem;min-width:0;color:var(--gc-faint)}
+.gc-country .gc-news-language select{flex:1;min-width:0;max-width:100%;font:inherit;color:#f0f7ff;background:#18384e;border:1px solid #52738a;border-radius:6px;min-height:36px;padding:4px 6px}
+.gc-country .gc-news-language select:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+.gc-country .gc-news-source-list{list-style:none;padding:0 7px;margin:0}
+.gc-country .gc-news-source{padding:9px 0;border-top:1px solid var(--gc-line);min-width:0;overflow-wrap:anywhere}
+.gc-country .gc-news-source>a{display:inline-flex;align-items:center;color:var(--gc-mint);min-height:34px;text-decoration:underline}
+.gc-country .gc-news-items>.gc-news-card+.gc-news-card{border-top:1px solid var(--gc-line)}
+@media(max-width:700px){.gc-country :is(.gc-news-group,.gc-news-sources>summary){min-height:40px}}
 .gc-country .gc-news-card{padding:7px;min-width:0}
 .gc-country .gc-news-basis{font-size:.72rem;color:var(--gc-mint);margin:0 0 2px;line-height:1.35}
 .gc-country .gc-news-card .gc-item{padding:4px 0;align-items:flex-start}
@@ -86,6 +96,7 @@
 
 @media(max-width:550px) and (max-height:740px) and (orientation:portrait){
   .gc-country:has([data-gc-tab=nyt][aria-pressed=true]) .gc-message{padding-block:5px}
-  .gc-country .gc-news-group{padding-block:5px 2px}
+  .gc-country :is(.gc-news-group,.gc-news-sources>summary){padding-block:5px 2px;min-height:40px}
+  .gc-country .gc-news-source-jump{min-height:30px}
   .gc-country .gc-news-card{padding-top:4px}
 }
