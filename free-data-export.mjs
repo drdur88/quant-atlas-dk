@@ -43,6 +43,48 @@ export function sourceStatusRows(entries,snapshot,{cached=false}={}){
   return [id,record[0],record[1],feed?.label||'',feed?.unit||'',feed?.status||'missing',feed?.seriesType||'',q?.state||'Uden serie',utc(point?.[0]),point?.[1]??'',utc(feed?.attempted),utc(feed?.success),utc(at),Number.isFinite(q?.age)&&q.age>=0?q.age:'',q?.frequency||'',q?.successes??'',q?.attempts??'',q?.gaps??'',safeUrl(feed?.sourceUrl)||safeUrl(record[7]),feed?.attribution||'',safeUrl(feed?.licenseUrl),cached?'senest_indlaeste_snapshot':'indlaest_snapshot',heldSourceReason(feed),marketSourceHold(feed?.id)?.limitation||'',marketSourceHold(feed?.id)?'ja':'']
  })]
 }
+// Export only the latest already-rendered country series, not private view
+// coordinates, local names, news, marker details, tracks or previous values.
+// The stored date/time key is not a claim about publication time.
+const countryPointBasis={
+ 23:'offentliggjort_leveringspris',70:'offentliggjort_leveringspris',
+ 84:'modelprognose_ikke_observeret_vind',88:'arkiveret_prognose_ikke_observeret_temperatur',
+ 85:'reanalyseret_ikke_direkte_stationsmaaling',86:'satellitscene_skydaekke',
+ 10:'faktor_merafkast',64:'faktor_maanedsafkast',65:'faktor_maanedsafkast',66:'faktorafkast',
+ 36:'bnpskoen_ikke_realiseret_bnp',68:'implicit_risikopraemie_ikke_realiseret_afkast'
+}
+function countryTimeBasis(id,quality){
+ if([23,70].includes(id))return 'leveringsstart_utc'
+ if([84,88].includes(id))return 'prognosens_gyldighedstid_utc'
+ if(id===85)return 'reanalyseret_utc_doegn'
+ if(id===33)return 'registreret_dato_tokyo_kl17_lokal_tid'
+ return ['daily','weekly','monthly','quarterly','annual'].includes(quality?.period)?'registreret_periodedato_ikke_udgivelsestid':'kildens_registrerede_tidsnoegle'
+}
+export const countrySeriesColumns=['land_iso2','kilde_id','kilde','udgiver','serie','enhed','geografisk_afgraensning','punkt_type','tidsnoegle_type','seneste_gemte_tidsnoegle_utc','seneste_gemte_vaerdi','snapshot_utc','seneste_hentningsforsoeg_utc','seneste_vellykket_hentning_utc','observation_alder_ms_ved_snapshot','kildestatus','kvalitetsstatus','estimeret_observationsfrekvens','kilde_url','tilskrivning','brugsbetingelser_url','brugsbetingelser_status','eksport_status','begraensning']
+export function countrySeriesRows(profile,snapshot,catalogue=[]){
+ const at=snapshot?.now,code=profile?.code
+ if(!/^[A-Z]{2}$/.test(code??'')||!Array.isArray(profile?.measures)||!utc(at))return [countrySeriesColumns]
+ const rows=[]
+ for(const m of profile.measures){
+  const f=applyMarketSourceHold(m.f),p=f?.points?.at(-1)
+  if(!Number.isInteger(f?.id)||!Array.isArray(p)||!utc(p[0])||p[0]>at||!Number.isFinite(p[1])||p[0]!==m.time||p[1]!==m.value)continue
+  const q=qualityOf(f,snapshot)
+  if(q.state==='Ugyldige observationer')continue
+  const record=Array.isArray(catalogue?.[f.id])?catalogue[f.id]:[]
+  const hold=marketSourceHold(f.id),held=!!hold||f.refreshHeld===true
+  const rights=safeUrl(f.licenseUrl),source=safeUrl(f.sourceUrl)||safeUrl(record[7])
+  rows.push([code,f.id,record[0]||'',record[1]||'',f.label||'',f.unit||'',
+    m.scope||'Afgrænsning: se serietitel og kildedefinition; ikke automatisk nationalstatistik.',
+    countryPointBasis[f.id]||'dateret_kildevaerdi',countryTimeBasis(f.id,q),
+    held?'':utc(p[0]),held?'':p[1],utc(at),utc(f.attempted),utc(f.success),held?'':number(q.age)??'',
+    f.status||'ukendt',q.state,q.frequency,source,f.attribution||'',rights,rights?'henvisning_i_udtraek':'ikke_dokumenteret',
+    held?'vaerdi_tilbageholdt':'gemt_raavaerdi',
+    'Udvalgt landerelateret serie, ikke samlet national måling. Tidsnøglen er ikke nødvendigvis offentliggørelsestid. '+
+      (held?(hold?.limitation||'Ny deling sat på pause; tal udeladt.'):'Lokalt udtræk af allerede viste data, ikke ny tilladelse til viderebrug. '+(rights?'Kontrollér de angivne brugsvilkår.':'Brugsvilkår ikke dokumenteret i udtrækket; kontrollér kilden.'))])
+ }
+ return [countrySeriesColumns,...rows]
+}
+
 export function sourceSummary(entries,snapshot){
  const result={total:entries.length,series:0,ready:0,reference:0,review:0,missing:0}
  for(const {feed} of entries){

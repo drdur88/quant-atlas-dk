@@ -1,6 +1,6 @@
 import {sites,archive,coveragePair,coverageFreshness,AIS_CHANGE_NOTICE,AIS_REGIME_BEFORE,coverageRegime} from './coverage-model.mjs?v=749'
 import {shippingMap} from './globe-vessels.mjs?v=749'
-import {coverageRows,coverageSummary,saveCsv} from './free-data-export.mjs?v=749'
+import {coverageRows,coverageSummary,saveCsv} from './free-data-export.mjs?v=751'
 
 const stamp=at=>new Date(at).toLocaleString('da-DK',{timeZone:'Europe/Copenhagen',month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})
 const number=n=>n.toLocaleString('da-DK')

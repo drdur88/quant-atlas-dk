@@ -1,5 +1,5 @@
 import {retrievalState,retrievalText,displayedIntervalCoverage,deliveryCoverage,energyCsvRows} from './energy-presentation.mjs?v=743'
-import {saveCsv} from './free-data-export.mjs?v=749'
+import {saveCsv} from './free-data-export.mjs?v=751'
 import {publicSourceURL,energySourceURL} from './public-source-link.mjs?v=748'
 import {reviewedLegacyNews} from './legacy-news-rights.mjs'
 import {plot} from './energy-plot.mjs?v=2'

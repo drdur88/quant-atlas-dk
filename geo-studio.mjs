@@ -85,9 +85,9 @@ export function setupStudio(map,{load,prepare}){
       }
       const [mod,world,status,history]=await Promise.all([
         id==='traffic'?import('./geo-traffic.mjs?v=749'):
-        id==='coverage'?import('./geo-coverage.mjs?v=750'):
+        id==='coverage'?import('./geo-coverage.mjs?v=751'):
         id==='weather'?import('./geo-weather.mjs?v=739'):
-        id==='impact'?import('./geo-impact.mjs?v=749'):
+        id==='impact'?import('./geo-impact.mjs?v=751'):
         id==='flows'||id==='scenario'?import('./geo-flows.mjs?v=400'):import('./geo-lens.mjs?v=736'),
         ['flows','scenario','radar','impact'].includes(id)?load():null,
         ['xai','flows','scenario'].includes(id)?window.radarStatus||data('status'):null,

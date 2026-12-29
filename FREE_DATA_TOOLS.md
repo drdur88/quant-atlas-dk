@@ -1,6 +1,6 @@
 # Gratis dataværktøjer i QuantAtlas
 
-Tre forbedringer til eksisterende kort- og kildevisninger med lokal CSV-download. De kræver ingen nye API-nøgler, servere eller abonnementer. De bruger de dataudtræk, der allerede er indlæst i browseren, og foretager ingen ekstra kildeforespørgsler. Download er et arbejdsredskab, ikke ny tilladelse til at videregive udbydernes data.
+Fire forbedringer til eksisterende kort- og kildevisninger med lokal CSV-download. De kræver ingen nye API-nøgler, servere eller abonnementer. De bruger de dataudtræk, der allerede er indlæst i browseren, og foretager ingen ekstra kildeforespørgsler. Download er et arbejdsredskab, ikke ny tilladelse til at videregive udbydernes data.
 
 ## 1. Kildestatus: filtreret kvalitetsoversigt og eksport
 
@@ -17,6 +17,12 @@ Open Waters AIS volunteer database og adsb.lol bidrager til arkivet; se kildehen
 ## 3. Trafikanalyse: reproducerbar statistisk afvigelse
 
 Fra **Globus → Trafikanalyse → Forklar afvigelsen → Hent ugegrundlag (CSV)** kan den valgte uge og dens 12 forudgående, adskilte referenceuger eksporteres. Medtagne felter er ugestart/-slut, dage med offentliggjorte tal, total og kategorier (hvor de findes), referencegennemsnit, stikprøvestandardafvigelse, z-score og markeringsgrænse. Beregningen bruger samme model som kortet (`geo-impact-model.mjs`). Ufuldstændige blokke eller manglende kategorier er tomme. Tal er passager, ikke unikke skibe. Scoren er historisk beskrivende, ikke en prognose, årsag eller finansielt råd. Den samvarierende markedsserie eksporteres ikke her, så PortWatch-ugedata kan vurderes separat.
+
+## 4. Landepanel: viste landerelaterede serier
+
+Fra **Globus → vælg et land → Målinger → Hent viste serier (CSV)** kan man hente ét lokalt øjebliksbillede af de valgte, allerede viste serier. Udtrækket indeholder landekode, kilde/udgiver, enhed, geografisk afgrænsning, punkt- og tidsnøgletype, senest gemte registrerede tidsnøgle og rå værdi, dataudtrækkets tidspunkt, hentningsstatus og kendt kildehenvisning/brugsvilkår. Det er ikke en samlet national måling: fx kan en prognose gælde København, en elpris DK1 og en valuta en kursretning. En tidsnøgle er ikke nødvendigvis offentliggørelsestidspunktet. Ukendte værdier og metadata er tomme eller tydeligt markeret. Ved en eksplicit kildepause er tal og måletid udeladt, kun metadata medtages. Ingen brugerkoordinater, noter, nyheder eller individuelle trafikpositioner eksporteres. Lokal download giver ikke ny tilladelse til viderebrug. Udtrækket foretager ingen ekstra kildeforespørgsler.
+
+Test: `node --test automation/country-series-export.test.mjs`; `CHROME_PATH=/path/to/chrome node automation/country-series-export.browser.mjs` tester faktiske lokale downloads på desktop og mobil.
 
 ## Brug CSV og test lokalt
 

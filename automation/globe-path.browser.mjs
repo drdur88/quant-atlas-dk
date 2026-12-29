@@ -29,7 +29,7 @@ try{
   assert.deepEqual(await list.locator('.pathSegment').allTextContents(),['1 → 2 · ca. 111,2 km','2 → 3 · ca. 111,2 km'])
   assert.equal(await page.locator('#pinPairTools').isVisible(),false)
   if(width<551){
-   assert.ok(await page.locator('#pinPathTools').evaluate(el=>{const box=document.querySelector('#globeDock').getBoundingClientRect();return [...el.querySelectorAll('button')].every(b=>{const r=b.getBoundingClientRect();return r.top>=box.top&&r.bottom<=box.bottom+1&&r.height>=44})}),'All four path actions should fit in the mobile dock')
+   assert.ok(await page.locator('#pinPathTools').evaluate(el=>{const box=document.querySelector('#globeDock').getBoundingClientRect();return [...el.querySelectorAll('button:not([hidden])')].every(b=>{const r=b.getBoundingClientRect();return r.top>=box.top&&r.bottom<=box.bottom+1&&r.height>=44})}),'All four path actions should fit in the mobile dock')
    assert.equal(await page.locator('#detailScale').evaluate(el=>getComputedStyle(el).visibility),'hidden')
   }
   if(process.env.ATLAS_SCREENSHOTS)await page.screenshot({path:process.env.ATLAS_SCREENSHOTS+'/path-'+width+'.png'})

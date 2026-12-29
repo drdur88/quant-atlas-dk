@@ -1,10 +1,11 @@
 import {countries} from './globe-gazetteer.mjs'
 import {exchanges,session} from './world-exchanges.mjs'
-import {distance} from './globe-tools.mjs?v=740'
+import {distance} from './globe-tools.mjs?v=751'
 import {ranked} from './radar-data.mjs'
 import {qualityOf} from './radar-quality.mjs'
 import {countryNews,countryNewsGroups} from './country-news.mjs'
 import {queueNewsHeadline} from './global-news-ui.mjs?v=6'
+import {countrySeriesRows,saveCsv,utc} from './free-data-export.mjs?v=751'
 import {date,esc,line,num,watchlist,toggleWatch} from './radar-common.mjs'
 
 // A click selects a country, rather than a nearby map marker. Use the same
@@ -137,7 +138,9 @@ function overview({local,nearest,measures,stories,markers},loaded){
 function seriesTab({measures,code},status){
   if(!measures.length)return message(!status?'Målingerne er utilgængelige.':'Ingen måleserier for dette område i det aktuelle udtræk.')+'<a class="gc-more" href="#marked/kildestatus">Se alle kilder →</a>'
   const compare=comparisons[code]
-  return (compare?`<a class="gc-more" href="#radar/sammenlign/${compare[0]}">${compare[1]} →</a>`:'')+
+  return '<button type="button" class="gc-more" data-gc-export>Hent viste serier (CSV) ↓</button>'+
+    message('Gemt, landerelateret udsnit. Se kildevilkår i CSV.')+
+    (compare?`<a class="gc-more" href="#radar/sammenlign/${compare[0]}">${compare[1]} →</a>`:'')+
     measures.map(row=>measureRow(row,true)).join('')+message('Dette er udvalgte landerelaterede serier, ikke en samlet national måling. Prognoser, markedspriser og delområder er adskilt i titlerne. Afvigelsen måler de seneste fem ændringers usædvanlighed for den enkelte serie, ikke for landet. Stjernen gemmer serien i dine favoritter.')
 }
 
@@ -187,6 +190,12 @@ export function mountCountry(root,ctx){
     if(!button)return
     if(button.hasAttribute('data-gc-close'))return close()
     if(button.hasAttribute('data-gc-zoom'))return zoom()
+    if(button.hasAttribute('data-gc-export')){
+      if(!loaded||!profile.code||!profile.measures.length)return
+      const rows=countrySeriesRows(profile,status,typeof data==='undefined'?[]:data)
+      if(rows.length>1)saveCsv('QuantAtlas-land-'+profile.code+'-'+(utc(status?.now).slice(0,10)||'ukendt')+'.csv',rows)
+      return
+    }
     if(button.hasAttribute('data-gc-fold')){
       body.hidden=root.querySelector('#gcTabs').hidden=!body.hidden
       if(!body.hidden)root.classList.remove('gc-browse')

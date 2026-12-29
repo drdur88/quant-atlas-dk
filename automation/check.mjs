@@ -617,6 +617,7 @@ await import('./globe-assets.browser.mjs')
 
 // Multi-point great-circle measurement (local user-defined vertices only).
 await import('./globe-path.browser.mjs')
+await import('./globe-area.browser.mjs')
 
 // User-local track/share privacy and validation before any live request.
 await import('./share-privacy.browser.mjs')
@@ -637,3 +638,6 @@ await import('./country-news.browser.mjs')
 
 // Announced January AIS source boundary and conservative known-tag guard.
 await import('./ais-regime.browser.mjs')
+
+// Local country series provenance CSV, held values and mobile reachability.
+await import('./country-series-export.browser.mjs')

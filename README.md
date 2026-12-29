@@ -16,7 +16,7 @@ Agenternes arbejdsdeling:
 
 **Guide** giver genveje til kildestatus, dækning, dataeksport, forskning og Quant Lab. Tastaturnavigation følger globussens placering, og udvidet visning har separate kontroller på små skærme. Under bevægelse bruger kortet en midlertidigt forenklet geometri; den fulde kortgeometri vender tilbage, når bevægelsen stopper. [Guide og kontroller](GLOBE_GUIDE.md).
 
-[Gratis dataværktøjer](FREE_DATA_TOOLS.md) gør kildeoversigt, geografisk dækning og de valgte trafikberegninger reproducerbare i CSV.
+[Gratis dataværktøjer](FREE_DATA_TOOLS.md) gør kildeoversigt, geografisk dækning, de valgte trafikberegninger og viste landerelaterede serier reproducerbare i CSV.
 
 [Globalt nyhedsoverblik](NEWS-SOURCES.md) viser originale, kildeangivne overskrifter fra dokumenterede flersprogede udgivelser. Brugeraktiveret oversættelse kræver understøttelse i browseren; tomme eller utilgængelige udgaver vises åbent. De nye japanske meddelelser er officielle finansnyheder, ikke uafhængig journalistik.
 
