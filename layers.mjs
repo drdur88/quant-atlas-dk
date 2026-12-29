@@ -3,6 +3,7 @@ import {layerSourceURL} from './public-source-link.mjs?v=748'
 import {mapScores} from './radar-data.mjs'
 import {modeNow,placeTools} from './map-modes.mjs?v=744'
 import {change,onDate} from './insights.mjs'
+import {newsMapPoints} from './news-map.mjs?v=1'
 const $=s=>document.querySelector(s)
 const day=86400000
 const fmt=(n,d=1)=>n.toLocaleString('da-DK',{maximumFractionDigits:d})
@@ -10,6 +11,7 @@ const when=d=>new Date(d).toLocaleDateString('da-DK',{timeZone:'Europe/Copenhage
 const blue='#78daff',gold='#ffd07e',mint='#72ffda',coral='#ffab99'
 const specs={
  marked:['Børser','M3 21h18M5 18V10m5 8V10m4 8V10m5 8V10M2 7l10-5 10 5Z',[-17,29]],
+ nyhedskort:['Nyhedskort','M4 4h16v16H4zM7 8h10M7 12h10M7 16h6',[-17,29],'Nyhedskort','Vælg en blå landemarkør, en grøn bymarkør eller et andet land på kortet.','Markørerne angiver gennemgåede udgiversteder, aldrig hændelsens koordinater. Vælg Find sted for at undersøge andre byer.'],
  skibsruter:['Skibsruter','M2 19q2 3 5 0 2 3 5 0 2 3 5 0 3 3 5 0M5 16l-2-5 9-3 9 3-2 5M6 9V5h12v4M12 5V2m0 7v7',[45,17],'Skibspassager','Antal passager på syv dage sammenlignet med ugen før.','Linjerne viser udvalgte, skematiske sejlruter. Punkterne tæller skibspassager i begge retninger. Samme skib kan indgå ved flere passager. PortWatch bygger på AIS-data og offentliggøres med forsinkelse.'],
  forsyning:['Forsyningskæder','M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M8 5l9 5',[97,20],'Havneimport','Estimeret import i ton over syv dage sammenlignet med ugen før.','IMF PortWatch estimerer losset gods fra skibsdata for udvalgte havne. Et fald kan skyldes sæson, efterspørgsel eller forsinkelser og dokumenterer ikke i sig selv en flaskehals.'],
  energi:['Energilagre','M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0M4 6v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',[-96,38,1.65],'Energilagre','Lagerbeholdning i USA sammenlignet med ugen før.','EIA opgør olie i millioner tønder og naturgas i milliarder kubikfod. Punkterne repræsenterer rapporteringsområder. Landstal og delområder overlapper og må ikke lægges sammen.'],
@@ -41,13 +43,13 @@ const diff=a=>a.unit==='%'?sign(a.value-a.previous)+' pp.':delta(a)==null?'–':
 const source=k=>({oil:'EIA',gas:'EIA',euGas:'KYOS',ports:'IMF PortWatch',passages:'IMF PortWatch',banks:'Centralbanken',news:'Nyhedskilder'})[k]
 export function layerPoints(data){
  const groups={afvigelser:'afvigelser',passages:'skibsruter',ports:'forsyning',oil:'energi',gas:'energi',euGas:'energi',banks:'centralbanker',news:'geopolitik'}
- return Object.entries(groups).flatMap(([k,layer])=>{
+ return [...newsMapPoints(data).map(a=>({id:a.id,name:a.name+' · Nyhedskort',layer:'Nyhedskort',tags:a.code+' '+a.name,hash:'#marked/nyhedskort',choice:0})),...Object.entries(groups).flatMap(([k,layer])=>{
   const rows=k==='afvigelser'?mapScores(window.radarStatus):data?.[k]?.items||[]
   return (k==='news'?[]:rows).map(a=>({
    id:a.id,name:a.name,layer:specs[layer][0],tags:[a.id,a.country,bankNames[a.id],source(k),a.detail].filter(Boolean).join(' '),
    hash:'#marked/'+layer,choice:k==='euGas'?2:k==='gas'?1:0
   }))
- })
+ })]
 }
 export function layers(){
  const nav=$('#layers'),panel=$('#layerPanel'),list=$('#layerList'),legend=$('.earth-key'),original=legend.innerHTML
@@ -101,6 +103,20 @@ export function layers(){
  function render(data){
   if(!enabled())return
   cache=data
+  if(key==='nyhedskort'){
+    const all=newsMapPoints(data),old=list.scrollTop,focus=document.activeElement?.dataset.point
+    items=all.filter(a=>!choice||(choice===1?a.newsPlace==='country':a.newsPlace==='city'))
+    $('#layerTitle').textContent='Nyhedskort';$('#layerSummary').textContent=specs[key][4]
+    $('#layerFilters').innerHTML=['Alle steder','Lande','Byer'].map((s,i)=>'<button data-choice="'+i+'" aria-pressed="'+(choice===i)+'">'+s+'</button>').join('')
+    $('#timeStrip').hidden=true
+    map.update(items)
+    legend.innerHTML='<span class="atlasDot" style="--tone:#8fc9ff">Udgiverland</span><span class="atlasDot" style="--tone:#84f1d0">Lokal udgiverby</span>'
+    $('#layerCount').textContent=items.length+' udgiversteder'
+    list.innerHTML=items.map((a,i)=>'<button data-point="'+i+'" data-globe-id="'+esc(a.id)+'" aria-pressed="'+(selected===a.id)+'"><span>'+esc(a.name)+'<small>'+ (a.newsPlace==='city'?'Lokal udgiver':'National udgiver')+' · '+a.publisherCount+' udgiver'+(a.publisherCount===1?'':'e')+' · '+a.editions+' udgave'+(a.editions===1?'':'r')+'</small></span><strong style="color:'+a.color+'">'+(data?a.value:'—')+'<small>overskrifter</small></strong></button>').join('')||'<p class="venue-none">Ingen gennemgåede udgiversteder i dette udvalg.</p>'
+    list.scrollTop=old;if(focus!=null)list.children[+focus]?.focus({preventScroll:true})
+    $('#layerNote').textContent='Gemt udtræk · lokale og nationale kilder. Punkterne er udgiversteder, ikke hændelser. Manglende markør betyder ikke ingen nyheder.'
+    return
+  }
   if(key==='afvigelser'){
     const status=window.radarStatus
     const points=mapScores(status,['all','all','fast','slow'][choice])
@@ -166,8 +182,13 @@ export function layers(){
   else map.holdView()
   render(cache);$('#layerFilters').children[choice].focus({preventScroll:true})
  }
- function open(id){
+ function open(id,move=true){
   const a=items.find(a=>a.id===id);if(!a)return
+  if(key==='nyhedskort'){
+    stop(false);selected=id;if(move)map.focus(a)
+    for(const b of list.children)b.setAttribute('aria-pressed',String(items[b.dataset.point]?.id===id))
+    map.inspect(a);return
+  }
   const k=dataset()
   stop(false);selected=id;map.focus(a)
   for(const b of list.children)b.setAttribute('aria-pressed',String(items[b.dataset.point]?.id===id))

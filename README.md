@@ -12,13 +12,14 @@ Agenternes arbejdsdeling:
 - **5 defensive sikkerhedsagenter:** [sikkerhedsteam](automation/security/README.md), daglige read-only kontroller og PR-kontrol.
 - **2 produktagenter:** [syntetisk brugertest og backlog-prioritering](automation/product/README.md), ugentlig read-only kørsel.
 - **2 forskningsagenter:** [kildeopdagelse og videnskabelig gennemgang](automation/agents/RESEARCH_QUALITY.md), ugentlige, versionerede rapporter.
+- **6 automatiske nyhedsroller:** [nyhedsteam](automation/news-maintenance/README.md) kontrollerer drift, datastruktur, rettigheder, budget, URL-afgrænsning og koordination før og efter den eksisterende opdatering.
 - **1 releasekoordinator:** [samlet evidens- og offentliggørelseskontrol](automation/RELEASE_AUDIT.md) forbinder agenternes resultater og markerer også kontroller, der ikke er kørt.
 
 **Guide** giver genveje til kildestatus, dækning, dataeksport, forskning og Quant Lab. Tastaturnavigation følger globussens placering, og udvidet visning har separate kontroller på små skærme. Under bevægelse bruger kortet en midlertidigt forenklet geometri; den fulde kortgeometri vender tilbage, når bevægelsen stopper. [Guide og kontroller](GLOBE_GUIDE.md).
 
 [Gratis dataværktøjer](FREE_DATA_TOOLS.md) gør kildeoversigt, geografisk dækning, de valgte trafikberegninger og viste landerelaterede serier reproducerbare i CSV.
 
-[Globalt nyhedsoverblik](NEWS-SOURCES.md) viser originale, kildeangivne overskrifter fra dokumenterede flersprogede udgivelser. Brugeraktiveret oversættelse kræver understøttelse i browseren; tomme eller utilgængelige udgaver vises åbent. De nye japanske meddelelser er officielle finansnyheder, ikke uafhængig journalistik.
+[Nyhedskortet](https://drdur88.github.io/quant-atlas-dk/#marked/nyhedskort) åbner nyhedspanelet ved valg af land eller udgiverby; øvrige byer findes via den lokale stedsøgning. Udgiversteder er ikke hændelsespositioner. [Globalt nyhedsoverblik](NEWS-SOURCES.md) viser originale, kildeangivne overskrifter fra dokumenterede flersprogede udgivelser. Brugeraktiveret oversættelse kræver understøttelse i browseren; tomme eller utilgængelige udgaver vises åbent. Kataloget rummer 30 gennemgåede udgaver fra 14 udgivere med 16 sprogmærkater, herunder kommunale kilder fra Helsinki og Bar-le-Duc. Officielle udmeldinger er ikke uafhængig journalistik; udgivelser på flere sprog tælles ikke som flere udgivere.
 
 Den tidligere generelle verdensnyhedsindsamling er sat på pause, hvor genbrugsrettigheder ikke er bekræftet. Den tidligere markedsnyhedsvisning bruger nu kun offentligt tilgængelig EIA-analyse. Georadar viser daterede historiske optællinger, men den aktuelle konfliktindikator er sat på pause; manglende markering er ikke bevis for fravær af hændelser. [Kildeskift og historisk sammenlignelighed](LEGACY-NEWS-RIGHTS.md).
 

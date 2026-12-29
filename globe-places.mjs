@@ -1,4 +1,5 @@
 import {countries,cities} from './globe-gazetteer.mjs'
+import {extraNewsCities} from './news-map.mjs?v=1'
 import {archiveDates} from './globe-imagery.mjs?v=739'
 import {encodeDetail,decodeDetail,identifyMasterLevel,masterLevels,identifyPreset} from './globe-detail-model.mjs?v=731'
 
@@ -7,7 +8,7 @@ const modes={atlas:'Atlas',earth:'Earth',intel:'Intelligence'}
 const layers={
   '#marked':'Børser','#marked/skibsruter':'Skibsruter','#marked/forsyning':'Forsyningskæder',
   '#marked/energi':'Energilagre','#marked/centralbanker':'Centralbanker',
-  '#marked/geopolitik':'Geopolitik','#marked/afvigelser':'Afvigelser'
+  '#marked/geopolitik':'Geopolitik','#marked/afvigelser':'Afvigelser','#marked/nyhedskort':'Nyhedskort'
 }
 const danish=Intl.DisplayNames?new Intl.DisplayNames('da',{type:'region',style:'short',fallback:'none'}):null
 const aliases={US:'usa united states amerika',GB:'uk storbritannien det forenede kongerige',FO:'faroes faroe islands',
@@ -58,7 +59,7 @@ function geography(){
       code,lat,lon,name:labelByCode.get(code),kind:'Land eller område',
       zoom:['AU','CA','CN','US','BR','IN','RU','AQ'].includes(code)?1.9:['DK','XK','AL','LK'].includes(code)?8:4
     },code,en,aliases[code]))
-    for(const [local,code,lat,lon,en] of cities){
+    for(const [local,code,lat,lon,en] of [...cities,...extraNewsCities]){
       const name=Object.hasOwn(translated,local)?translated[local]:local
       index.push(entry({name,code,lat,lon,kind:'By · '+labelByCode.get(code),zoom:12},code,local,en,otherNames[en||local]))
     }

@@ -50,7 +50,8 @@ export async function get(url,opts={}){
  }
 }
 async function request(url,opts={}){
- const {binary,linesMatching,timeoutMs=timeout,...init}=opts;
+ const {binary,linesMatching,timeoutMs=timeout,maxBytes=8*1024*1024,...init}=opts;
+ if(!Number.isSafeInteger(maxBytes)||maxBytes<1||maxBytes>8*1024*1024)throw Error('size')
  if(new URL(url).protocol!=='https:')throw Error('https')
  const h=new Headers(init.headers);
  if(!h.has('User-Agent'))h.set('User-Agent','QuantAtlas/1.0 (+https://drdur88.github.io/quant-atlas-dk/)');
@@ -74,7 +75,7 @@ async function request(url,opts={}){
   return keep.join('\n')
  }
  let total=0,parts=[];while(true){let {value,done}=await reader.read();if(done)break;
- if((total+=value.byteLength)>8*1024*1024){await reader.cancel();throw Error('size')}parts.push(value)}
+ if((total+=value.byteLength)>maxBytes){await reader.cancel();throw Error('size')}parts.push(value)}
  let bytes=new Uint8Array(total),offset=0;for(let part of parts){bytes.set(part,offset);offset+=part.length}
  return binary?bytes:new TextDecoder().decode(bytes)
  }finally{clearTimeout(timer)}

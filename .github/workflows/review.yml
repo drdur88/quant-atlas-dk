@@ -18,6 +18,10 @@ jobs:
           node-version: '24'
       - run: npm ci --prefix automation --ignore-scripts
       - run: node --test automation/*.test.mjs
+      - name: Nyhedsteamets lokalkontrol (ingen leverandørkald)
+        run: |
+          node automation/news-maintenance/check.mjs --plan
+          node automation/news-maintenance/check.mjs
       - name: Samlet evidens- og sikkerhedskontrol
         run: node automation/release-audit.mjs
       - name: Test det gemte udtræk i Chrome

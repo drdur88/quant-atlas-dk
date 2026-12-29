@@ -1,4 +1,4 @@
-import {placeLink,sharedPlace} from './globe-places.mjs?v=750'
+import {placeLink,sharedPlace} from './globe-places.mjs?v=756'
 import {encodeDetail,normalizeDetail} from './globe-detail-model.mjs?v=731'
 
 // A shared analysis is a public view, never a dump of preferences, storage or API responses.
