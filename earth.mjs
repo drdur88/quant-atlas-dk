@@ -1,6 +1,6 @@
 import {setupGlobeDetail} from './globe-detail.mjs?v=750'
 import {thinPoints,gridLines} from './globe-detail-model.mjs?v=731'
-import {camera} from './globe-camera.mjs?v=750'
+import {camera} from './globe-camera.mjs?v=753'
 import {globeTools} from './globe-tools.mjs?v=751'
 import {createMotion} from './globe-motion.mjs?v=730'
 import {countryLookup,displayName} from './globe-locations.mjs?v=31'
@@ -338,9 +338,11 @@ export function earth(canvas,select,countryInfo){
    archive:imagery.archive,
    update(items,lines=[]){rows=items;routes=lines;schedule()},
    focus(a){focusId=a.id;nav.moveTo(a.lon,a.lat,Math.max(zoom,1.55))},
-   region(a,b,z=1,preservePinnedView=false){
+   holdView(){focusId='';nav.cancel();schedule()},
+   setHome(lon,lat,zoom=1,options){
      focusId=''
-     nav.region(a,b,z,preservePinnedView&&tools.pins.length>0)
+     nav.setHome(lon,lat,zoom,options)
+     schedule()
    },
    resume(){visible=true;schedule()},
    close(){

@@ -331,10 +331,13 @@ export function camera(canvas, hooks) {
     get view(){return view},
     get moving(){return !!animation||!!pointers.size},
     setFrame(cx,cy,radius){frame={cx,cy,radius}},
-    region(lon,lat,zoom=1,stay=false){
+    setHome(lon,lat,zoom=1,{recenter=false}={}){
+      // A layer's reset target is independent of the current camera.
+      // Clear active gestures, pending taps and rotation without applying a
+      // new camera position unless the caller explicitly requests it.
       home={lon,lat,zoom}
-      if(!stay)reset()
-      else {stop();hooks.leave()}
+      cancel()
+      if(recenter)reset()
     }
   }
 }

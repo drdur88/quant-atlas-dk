@@ -5,9 +5,9 @@ import {mountPlaces} from './globe-places.mjs?v=750'
 import {mountCountry} from './globe-country.mjs?v=752'
 import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=744'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=751'
+import {earth} from './earth.mjs?v=753'
 import {showSourceStatus} from './source-status.mjs?v=751'
-import {layers,layerPoints,risks} from './layers.mjs?v=748'
+import {layers,layerPoints,risks} from './layers.mjs?v=753'
 const atlas=layers()
 const $=s=>document.querySelector(s)
 const dk='Europe/Copenhagen',minute=60000
@@ -153,12 +153,9 @@ $('#venueSwitch').onclick=e=>{
  if(!e.target.dataset.status)return
  marketState=e.target.dataset.status
  for(const b of $('#venueSwitch').children)b.setAttribute('aria-pressed',String(marketState===b.dataset.status))
- rows.scrollTop=0;clockBoard()
- if(marketState==='open'){
-   const a=venues.find(a=>a.state==='open'&&(!region.value||a.region===region.value));if(a)map.region(a.lon,a.lat)
- }
+ rows.scrollTop=0;map.holdView();clockBoard()
 }
-region.onchange=()=>{rows.scrollTop=0;clockBoard();map.region(...(regionCenter[region.value]||[-17,29]))}
+region.onchange=()=>{rows.scrollTop=0;map.setHome(...(regionCenter[region.value]||[-17,29]));clockBoard()}
 $('#venueHelp').onclick=()=>show(`<h2 id="modalTitle">Børsur og globus</h2><p>Træk i globussen, eller brug piletasterne. Klik på et punkt for at se åbningstider og børsens eget link. New York har to børser på samme punkt.</p>
 <h3>Planlagte åbningstider</h3><p>Uret følger ordinær aktiehandel, lokale tidszoner, sommertid, planlagte pauser og særlige lukkedage. Åbning og lukning vises i dansk tid. Før- og eftermarked samt uventede handelsstop er ikke med.</p>
 <p>Kalenderen dækker 2026 og for de fleste børser også 2027. For Dubai, Mumbai, Singapore og Shanghai slutter den i 2026. En stjerne markerer et skøn uden for kalenderen.</p>

@@ -51,7 +51,7 @@ export function layerPoints(data){
 }
 export function layers(){
  const nav=$('#layers'),panel=$('#layerPanel'),list=$('#layerList'),legend=$('.earth-key'),original=legend.innerHTML
- let key='marked',map,cache,items=[],choice=0,selected='',error=false
+ let key='marked',map,cache,items=[],choice=0,selected='',error=false,activated=false
  const enabled=()=>key!=='marked'
  let timer=null
  const slider=$('#dayIndex'),play=$('#playDays')
@@ -85,8 +85,11 @@ export function layers(){
   if(changed){
     choice=0;selected='';list.scrollTop=0
     const [lon,lat,zoom]=specs[key][2]
-    map.region(lon,lat,zoom,true)
+    // An initial direct layer link may use its default view. Once the globe
+    // has been entered, switching data layers never changes the current camera.
+    map.setHome(lon,lat,zoom,{recenter:!activated})
   }
+  activated=true
   $('#mapLayers').value=key
   for(const a of nav.children)if(a.dataset.layer===key)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')
   panel.hidden=!enabled();$('#exchangePanel').hidden=enabled()
@@ -159,8 +162,9 @@ export function layers(){
  $('#layerFilters').onclick=e=>{
   if(e.target.dataset.choice==null)return
   choice=+e.target.dataset.choice;list.scrollTop=0;selected=''
-  const center=choice===2&&key==='energi'?[12,50,2.1]:specs[key][2]
-  map.region(...center);render(cache);$('#layerFilters').children[choice].focus({preventScroll:true})
+  if(key==='energi')map.setHome(...(choice===2?[12,50,2.1]:specs[key][2]))
+  else map.holdView()
+  render(cache);$('#layerFilters').children[choice].focus({preventScroll:true})
  }
  function open(id){
   const a=items.find(a=>a.id===id);if(!a)return
@@ -201,7 +205,7 @@ export function layers(){
  return {activate,render,enabled,open,stop,reveal(id,index){
    stop()
    choice=index
-   if(key==='energi')map.region(...(choice===2?[12,50,2.1]:specs[key][2]))
+   if(key==='energi')map.setHome(...(choice===2?[12,50,2.1]:specs[key][2]))
    render(cache);open(id)
    const row=list.querySelector('[aria-pressed=true]')
    if(row)list.scrollTop=row.offsetTop-list.offsetTop
