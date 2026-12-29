@@ -16,8 +16,8 @@ const base=process.env.ATLAS_URL,server=base?null:await servePublic(),url=base||
 let browser
 try{
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
- for(const width of [1440,390]){
-  const context=await browser.newContext({viewport:{width,height:width>500?900:844},isMobile:width<500,hasTouch:width<500,reducedMotion:'reduce',acceptDownloads:true})
+ for(const width of [1440,390,320]){
+  const context=await browser.newContext({viewport:{width,height:width>500?900:width<360?568:844},isMobile:width<500,hasTouch:width<500,reducedMotion:'reduce',acceptDownloads:true})
   try{
    await context.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort())
    await context.route('**/history/coverage.json',r=>r.fulfill({json:fixture}))
@@ -30,6 +30,8 @@ try{
    await area.waitFor()
    const notice=page.locator('[data-cov=source-change]')
    assert.equal(await notice.locator('a').getAttribute('href'),AIS_CHANGE_NOTICE)
+   // Keep the CSV disclosure ahead of the long notice, especially at 320px.
+   assert.equal(await notice.evaluate(el=>Boolean(document.querySelector('[data-cov=archive]').compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)),true)
    assert.match(await notice.innerText(),/faktisk ændring er ikke verificeret/)
    assert.match(await notice.innerText(),/00 UTC, ikke bekræftet skiftetid/)
    const selectFrame=async i=>slider.evaluate((el,i)=>{el.value=i;el.dispatchEvent(new Event('input',{bubbles:true}))},i)
@@ -59,6 +61,14 @@ try{
    assert.equal(out[2].aendring_modtagne_positioner,'')
    assert.equal(out[3].aendring_modtagne_positioner,'-2')
    assert.equal(out[4].aendring_modtagne_positioner,'2')
+   // The other mode must keep the same evidence link and uncertainty note.
+   // Network interception above aborts the four remote map tile requests.
+   await page.locator('[data-cov=now]').click()
+   await notice.waitFor()
+   assert.equal(await notice.locator('a').getAttribute('href'),AIS_CHANGE_NOTICE)
+   assert.match(await notice.innerText(),/faktisk ændring er ikke verificeret/)
+   await page.locator('[data-cov=samples]').click()
+   assert.equal(await notice.locator('a').getAttribute('href'),AIS_CHANGE_NOTICE)
    assert.deepEqual(errors,[])
    console.log(width+'px announced AIS transition, zero/missing, ship delta suppression and unaffected aircraft/CSV PASS')
   }finally{await context.close()}
