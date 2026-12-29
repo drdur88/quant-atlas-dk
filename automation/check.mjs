@@ -623,6 +623,7 @@ await import('./share-privacy.browser.mjs')
 
 // Actual first-use framing and control accessibility at short portrait sizes.
 await import('./globe-first-use.browser.mjs')
+await import('./globe-accessibility.browser.mjs')
 
 // Measurement freshness, null/zero, delivery provenance and signed CSV numbers.
 await import('./saved-freshness.browser.mjs')

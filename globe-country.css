@@ -18,7 +18,7 @@
 .gc-country .gc-tabs{padding:0 12px;gap:4px;border-bottom:1px solid var(--gc-line)}
 .gc-country .gc-tabs button{font-size:.8rem;flex:1 1 auto;gap:4px;color:var(--gc-faint);font-weight:550;min-height:38px;border-bottom:2px solid transparent}
 .gc-country .gc-tabs button[aria-pressed=true]{color:var(--gc-mint);border-bottom-color:currentColor}
-.gc-country :is(button,a,.gc-scroll):focus-visible{outline-offset:-3px}
+.gc-country :is(button,a,.gc-scroll,.gc-title):focus-visible{outline-offset:-3px}
 .gc-country .gc-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#567890 transparent;scrollbar-width:thin;padding:0 9px 7px}
 .gc-country .gc-item,.gc-country .gc-more{padding:10px 7px;text-align:left;width:100%;border-radius:8px;white-space:normal;min-width:0;line-height:1.36;min-height:42px}
 .gc-country .gc-item{justify-content:space-between;gap:5px;color:inherit}
