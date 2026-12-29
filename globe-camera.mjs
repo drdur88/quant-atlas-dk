@@ -65,7 +65,9 @@ export function camera(canvas, hooks) {
     box.classList.toggle('is-zoomed',view.zoom>1.001)
     hooks.change(view)
   }
-  function stop() {
+  function stop({keepTap=false}={}) {
+    clearTimeout(inspectTimer)
+    if(!keepTap)tap=null
     cancelAnimationFrame(animation)
     animation=0
     wheelTarget=null
@@ -78,6 +80,7 @@ export function camera(canvas, hooks) {
     }
   }
   function animate(step) {
+    cancelAnimationFrame(animation)
     let last=performance.now(), start=last
     function tick(now) {
       animation=0
@@ -145,7 +148,7 @@ export function camera(canvas, hooks) {
   }
   for(const [button,direction] of [[$('zoomIn'),1],[$('zoomOut'),-1]]){
     button.onpointerdown=e=>{
-      if(e.button!==0||pressing)return
+      if(e.button!==0||pressing||pointers.size)return
       e.preventDefault()
       button.setPointerCapture(e.pointerId)
       pressing={id:e.pointerId,button}
@@ -211,8 +214,8 @@ export function camera(canvas, hooks) {
   canvas.oncontextmenu=e=>e.preventDefault()
   canvas.onpointerdown=e=>{
     if(e.button!==0 || !frame.radius || pressing || pointers.size>=2)return
-    stop()
-    clearTimeout(inspectTimer)
+    // Only another canvas touch can complete the previous double tap.
+    stop({keepTap:true})
     hooks.leave()
     canvas.setPointerCapture(e.pointerId)
     const p=local(e)
@@ -312,8 +315,7 @@ export function camera(canvas, hooks) {
     stop();endPress();cancelHold()
     for(const id of pointers.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
     pointers.clear()
-    clearTimeout(inspectTimer)
-    gesture=tap=null
+    gesture=null
     canvas.style.cursor='grab'
     hooks.leave()
   }

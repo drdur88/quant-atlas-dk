@@ -30,6 +30,16 @@ try{
     assert.deepEqual(frame.obscured,[],JSON.stringify(frame))
     assert.equal(frame.overflow,0)
     assert.ok(frame.diameter>=({1440:680,390:350,320:250})[width])
+    if(width===320){
+      // Short portrait viewport with the browser bars visible.
+      await p.setViewportSize({width,height:480})
+      assert.ok(await p.evaluate(()=>{
+        const rect=s=>document.querySelector(s).getBoundingClientRect()
+        return rect('#earth').bottom<=rect('#earthControls').top+1&&
+          rect('#earthControls').bottom<=rect('header nav').top&&scrollY===0
+      }),'Portrait zoom row must fit above the dock')
+      await p.setViewportSize({width,height})
+    }
     await el('#openTools').press('Enter')
     assert.equal(await el('#drawerResults [type=button]').count(),12)
     await el('#drawerSearch').fill('umuligt søgeresultat')
@@ -119,6 +129,28 @@ try{
       assert.equal(await tapAndReadZoom(),0)
       const near=await tapAndReadZoom('zoomIn'),far=await tapAndReadZoom('zoomOut')
       assert.ok(near>0&&far<near&&await tapAndReadZoom('zoomLevel')>far,label)
+      assert.equal(await tapAndReadZoom('homeEarth'),0)
+      // Open panels must leave both control groups reachable by touch.
+      async function checkPanel(selector){
+        const panel=p.locator(selector)
+        await panel.waitFor()
+        const fits=await panel.evaluate(el=>{
+          const b=el.getBoundingClientRect(),rect=s=>document.querySelector(s).getBoundingClientRect()
+          return b.left>=rect('#openPlaces').right&&b.right<=rect('#earthControls').left&&
+            b.top>=rect('header').bottom&&b.bottom<=rect('header nav').top&&el.scrollWidth<=el.clientWidth+1
+        })
+        assert.ok(fits,label+' '+selector)
+      }
+      await tapAndReadZoom('detailToggle')
+      await checkPanel('#detailPanel')
+      await tapAndReadZoom('detailClose')
+      await tapAndReadZoom('openPlaces')
+      await p.locator('#placesSearch').fill('Helsinki')
+      await p.locator('#placesSearch').press('Enter')
+      await checkPanel('#globeCountry')
+      await p.locator('[data-gc-tab=nyt]').tap()
+      await checkPanel('#globeCountry')
+      await p.locator('[data-gc-close]').tap()
       assert.equal(await tapAndReadZoom('homeEarth'),0)
       await tapAndReadZoom('openLayers')
       const active=await p.locator('#layers [aria-current=true]').textContent()

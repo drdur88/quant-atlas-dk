@@ -187,7 +187,8 @@
   .globe-home .qa-group>button{height:50px}
   .globe-home #worldBoard .geoBar{gap:4px 8px;padding-top:5px}
   .globe-home #worldBoard .geoBar button,.globe-home #worldBoard .geoBar #openPlaces{min-height:40px}
-  .globe-home #worldTop{--planet:clamp(269px,calc(100svh - var(--bar) - var(--dock) - 184px),105vw)}
+  /* Reserve the zoom row above the dock, including when browser bars are open. */
+  .globe-home #worldTop{--planet:clamp(150px,calc(100svh - var(--bar) - var(--dock) - 184px),105vw)}
   .globe-home #worldBoard #geoField:not(.gs-active) #globeBox:not(.enlarged) .earth-controls{top:calc(var(--planet) + 40px);height:48px}
   .globe-home #worldBoard #geoField:not(.gs-active) #globeBox:not(.enlarged) #earth{top:40px}
   .globe-home #worldBoard #geoField:not(.gs-active) #globeBox:not(.enlarged) :is(#foldTools,#detailToggle){top:0;height:40px;min-height:40px}
@@ -215,7 +216,8 @@
   .globe-home #worldTop{
     --board:calc(100dvh - var(--bar) - var(--dock));
     --edge:max(clamp(8px,1.6vw,18px),env(safe-area-inset-left),env(safe-area-inset-right));
-    --side:clamp(164px,25vw,222px);
+    --map-side:clamp(164px,25vw,222px);
+    --side:var(--map-side);
     --gap:clamp(4px,calc((var(--board) - 224px)/6),14px);
     --tap:clamp(36px,calc((var(--board) - 60px)/4),44px)
   }
@@ -238,7 +240,7 @@
   .globe-home #worldBoard #geoField:not(.gs-active) #globeBox:not(.enlarged){
     --inset:calc(var(--edge) + var(--side) + 6px);
     height:var(--board);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;
-    & #earth{position:absolute;top:0;left:var(--inset);width:calc(100% - 2 * var(--inset));height:100%}
+    & #earth{--inset:calc(var(--edge) + var(--map-side) + 6px);position:absolute;top:0;left:var(--inset);width:calc(100% - 2 * var(--inset));height:100%}
     & :is(#earthTip,#geoBelowHint,#globeCoords){display:none}
     & #detailToggle{
       left:auto;right:calc(var(--edge) + 48px);top:var(--gap);width:calc(var(--side) - 48px);
@@ -274,8 +276,32 @@
     }
     & .earth-key{justify-content:flex-start;gap:3px 6px;margin-block:5px var(--gap);padding:0}
     & #layerContext b{display:none}
-    & #detailPanel{top:4px;left:var(--inset);right:auto;max-height:calc(100% - 8px);width:min(330px,calc(100% - var(--inset) - var(--edge)))}
-    & #globeCountry{left:var(--inset);right:auto;bottom:4px;max-height:calc(100% - 8px);width:min(340px,calc(100% - var(--inset) - var(--edge)))}
+    & :is(#detailPanel,#globeCountry,#satBar){max-width:calc(100% - 2 * var(--inset));max-height:calc(100% - 8px)}
+    & :is(#detailPanel,#globeCountry){left:var(--inset);right:auto}
+    & #detailPanel{top:4px;width:330px}
+    & #globeCountry{bottom:4px;width:340px}
+    & #satBar{top:4px;overflow:auto;overscroll-behavior:contain}
+    & #satSplit{width:100%}
+    @media (max-width:760px),(max-height:340px){
+      & .gc-head{padding:5px 5px 0 11px}
+      & .gc-head button{width:34px;height:36px}
+      & .gc-head .gc-title{font-size:1rem}
+      & .gc-head small{font-size:.71rem;margin-top:1px;text-wrap:balance}
+      & .gc-tabs{padding:0 4px;gap:2px}
+      & .gc-tabs button{min-height:36px;font-size:.75rem;gap:2px}
+    }
+    @media (max-width:720px){
+      & #satBar{padding:6px 7px;font-size:.72rem}
+      & #satBar:has(#satEnd:not([hidden])){padding-right:40px}
+      & #satSplit{display:grid;grid-template-columns:1fr 1fr;gap:0 5px;font-size:.68rem}
+      & #satDivider{grid-area:2/1/3/3;width:100%;margin:0}
+    }
+    @media (max-width:550px),(max-height:300px){
+      & .gc-head .gc-title{font-size:.9rem;line-height:1.15}
+      & .gc-head>div{max-height:calc(var(--board) - 102px);overflow-y:auto;overscroll-behavior:contain}
+      & .gc-head .gc-title:focus-visible{outline-offset:-2px}
+      & .gc-head small{line-height:1.25}
+    }
     @media (max-width:839px),(max-height:315px){
       & #globeActions button span{position:absolute;clip-path:inset(100%)}
     }
@@ -283,6 +309,20 @@
       & #detailScale{display:none}
       & :is(.earth-key,#layerContext){font-size:.68rem;line-height:1.14}
       & .earth-key{margin-top:3px;gap:1px 5px}
+    }
+  }
+  /* Make space for a readable panel while keeping the map projection fixed. */
+  @media (max-width:640px){
+    .globe-home #worldBoard:not(:has(.gs-active)):has(#globeBox:not(.enlarged) :is(#globeCountry,#detailPanel,#satBar:not([hidden]) #satEnd):not([hidden])){
+      --side:clamp(116px,calc(50vw - var(--edge) - 146px),164px);
+      & .geoBar #openPlaces{white-space:normal;text-wrap:balance}
+      & .geoBar #openTools svg,& #detailToggle :is(svg,b){display:none}
+      & .geoBar :is(#openTools,#togglePlaces){padding:0 1px}
+      & .geoBar #openTools{font-size:.68rem}
+      & #globeBox #earthControls{grid-template-columns:36px 1fr 36px}
+      & #globeBox #earthControls button{width:36px}
+      & #globeBox #detailPanel{padding:9px}
+      & .detailRow{grid-template-columns:1fr 47%;gap:4px;overflow-wrap:anywhere}
     }
   }
   .globe-home #worldBoard #geoList{top:4px;max-height:calc(var(--board) - 8px)}
