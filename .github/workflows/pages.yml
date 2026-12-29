@@ -34,6 +34,8 @@ jobs:
           COMPANIES_HOUSE_API_KEY: ${{ secrets.COMPANIES_HOUSE_API_KEY }}
           ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
           USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
+      - name: Kontrollér publicerede datastrukturer efter opdatering
+        run: node automation/snapshot-schema.mjs
       - name: Samlet evidens- og udgivelseskontrol før publicering
         run: node automation/release-audit.mjs
       - name: Klargør Pages-filer under projektets websti

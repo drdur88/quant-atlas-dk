@@ -1,12 +1,12 @@
 import {setupGlobeDetail} from './globe-detail.mjs?v=750'
 import {thinPoints,gridLines} from './globe-detail-model.mjs?v=731'
-import {camera} from './globe-camera.mjs?v=750'
+import {camera} from './globe-camera.mjs?v=754'
 import {globeTools} from './globe-tools.mjs?v=751'
 import {createMotion} from './globe-motion.mjs?v=730'
 import {countryLookup,displayName} from './globe-locations.mjs?v=31'
 import {mapSignal} from './insights.mjs'
 import {geoOrthographic,geoPath,geoGraticule10,feature,mesh} from './globe-geo.mjs'
-import {simplifyTopology} from './globe-render-geometry.mjs'
+import {simplifyTopology,projectedPathCache} from './globe-render-geometry.mjs?v=754'
 
 const rad=Math.PI/180
 const palette={open:'#60f6c9',break:'#ffbf64',closed:'#b2c6db'}
@@ -15,6 +15,7 @@ import {createImagery} from './globe-imagery.mjs?v=739'
 export function earth(canvas,select,countryInfo){
  const ctx=canvas.getContext('2d'),box=canvas.parentElement
  const projection=geoOrthographic().precision(.5),path=geoPath(projection,ctx)
+ const cachedPath=projectedPathCache((item,out)=>geoPath(projection,out)(item))
  const grids={low:gridLines(30),medium:geoGraticule10(),high:gridLines(5)}
  let w,h,r,cx,cy,lon=-17,lat=29,zoom=1,land,borders,rows=[],routes=[],targets=[],focusId='',frame=0
  let overlay=null,previewLand,previewBorders
@@ -100,6 +101,10 @@ export function earth(canvas,select,countryInfo){
  // Canvas retains its current path after stroke. Reuse identical projected
  // geometry for outline/halo passes; this does not change coordinates or style.
  function restroke(color,bold){ctx.strokeStyle=color;ctx.lineWidth=bold;ctx.stroke()}
+ function strokeCached(item,saved,color,bold){
+   if(!saved)return stroke(item,color,bold)
+   ctx.strokeStyle=color;ctx.lineWidth=bold;ctx.stroke(saved)
+ }
  function paint(){
    if(!visible||!w||!h)return
    cx=w*.5;cy=h*.49;r=Math.min(h*.467,w*.47)*zoom
@@ -115,14 +120,18 @@ export function earth(canvas,select,countryInfo){
    // derivative of the same coastline. The settled frame restores full detail.
    const preview=moving&&r<=1800&&previewLand&&previewBorders
    const drawLand=preview?previewLand:land,drawBorders=preview?previewBorders:borders
+   const key=[cx,cy,r,lon,lat]
+   const coast=(view!=='earth'||!sphere||tools.borders)?cachedPath(drawLand,key,moving):null
+   const boundaries=tools.borders?cachedPath(drawBorders,key,moving):null
    if(view==='earth'&&sphere){
     sphere(ctx,w,h,cx,cy,r,lon,lat,tools.sunTime,moving,d.atmosphere)
     imagery.paint(ctx,{w,h,cx,cy,r,lon,lat,zoom,moving,solar:tools.sunTime!=null,tileMinZoom:d.settings.imagery==='high'?3:d.settings.imagery==='low'?15:5,showTiles:d.settings.imagery!=='off'})
     if(d.grid!=='off')stroke(grids[d.grid],d.grid==='high'?'#b7eeff60':d.grid==='low'?'#b7eeff24':'#b7eeff40',.75)
     if(tools.borders&&borders){
-      stroke(drawLand,'#bcf0ff8c',.85)
-      stroke(drawBorders,'#102134ab',2.1)
-      restroke('#d7f3ffdc',.9)
+      strokeCached(drawLand,coast,'#bcf0ff8c',.85)
+      strokeCached(drawBorders,boundaries,'#102134ab',2.1)
+      if(boundaries)strokeCached(drawBorders,boundaries,'#d7f3ffdc',.9)
+      else restroke('#d7f3ffdc',.9)
     }
    }else{
    const sea=ctx.createRadialGradient(cx-.32*r,cy-.5*r,0,cx,cy,r)
@@ -132,9 +141,11 @@ export function earth(canvas,select,countryInfo){
    if(land){
      const fill=ctx.createLinearGradient(cx,cy-r,cx,cy+r)
      fill.addColorStop(0,'#62b2bf');fill.addColorStop(.46,'#318796');fill.addColorStop(1,'#154d66')
-     ctx.beginPath();path(drawLand);ctx.fillStyle=intel?'#16405a':fill;ctx.fill()
-     ctx.strokeStyle=intel?'#5ea1cb99':'#7ed6d9a6';ctx.lineWidth=.75;ctx.stroke()
-     if(tools.borders)stroke(drawBorders,'#092b4694',.85)
+     ctx.beginPath();if(!coast)path(drawLand);ctx.fillStyle=intel?'#16405a':fill
+     if(coast)ctx.fill(coast);else ctx.fill()
+     ctx.strokeStyle=intel?'#5ea1cb99':'#7ed6d9a6';ctx.lineWidth=.75
+     if(coast)ctx.stroke(coast);else ctx.stroke()
+     if(tools.borders)strokeCached(drawBorders,boundaries,'#092b4694',.85)
    }
    const shade=ctx.createRadialGradient(cx-.32*r,cy-.38*r,.4*r,cx,cy,r)
    shade.addColorStop(0,'#0c234300');shade.addColorStop(.87,'#061a3291');shade.addColorStop(1,'#5db8ec35')
@@ -338,9 +349,11 @@ export function earth(canvas,select,countryInfo){
    archive:imagery.archive,
    update(items,lines=[]){rows=items;routes=lines;schedule()},
    focus(a){focusId=a.id;nav.moveTo(a.lon,a.lat,Math.max(zoom,1.55))},
-   region(a,b,z=1,preservePinnedView=false){
+   holdView(){focusId='';nav.cancel();schedule()},
+   setHome(lon,lat,zoom=1,options){
      focusId=''
-     nav.region(a,b,z,preservePinnedView&&tools.pins.length>0)
+     nav.setHome(lon,lat,zoom,options)
+     schedule()
    },
    resume(){visible=true;schedule()},
    close(){
