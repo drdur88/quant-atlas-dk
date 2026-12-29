@@ -1,41 +1,41 @@
 {
   "version": 1,
-  "at": 1798566459687,
+  "at": 1798580718346,
   "approved": true,
-  "ok": 71,
+  "ok": 72,
   "total": 74,
   "held": 2,
   "guard": {
     "feeds": 74,
-    "points": 6097,
+    "points": 6112,
     "stale": 0,
     "gaps": 0,
     "revised": 0,
     "missing": 0,
-    "models": 35
+    "models": 37
   },
   "source": {
     "checked": 74,
-    "errors": 2,
+    "errors": 1,
     "gated": 1,
     "retried": 0,
     "repaired": 0,
-    "recovered": 0,
+    "recovered": 1,
     "alternatives": 6
   },
   "quant": {
-    "signals": 52,
+    "signals": 53,
     "energyScores": 18,
-    "comparisons": 2,
+    "comparisons": 1,
     "backtests": 18,
     "ridgeForecasts": 446,
-    "ridgeMaeBps": 33.897,
-    "zeroMaeBps": 29.539
+    "ridgeMaeBps": 33.186,
+    "zeroMaeBps": 28.804
   },
   "chief": {
-    "examples": 1229,
+    "examples": 1230,
     "estimates": 65,
-    "cleared": 0
+    "cleared": 1
   },
   "active": [
     {
@@ -47,7 +47,7 @@
       "action": "Afklar FINRA TRACE-adgang og efterlevelse af delingsvilkår for offentlig JSON/CSV i automation/feeds/derivs.mjs. Tilføj ikke adgangsnøgle før dette er afklaret.",
       "key": "Source Engineer/publication_hold/52/",
       "since": 1798528064883,
-      "runs": 5,
+      "runs": 6,
       "priority": 2
     },
     {
@@ -59,21 +59,18 @@
       "action": "Afklar Baker Hughes’ gældende genbrugsvilkår før ny hentning i automation/feeds/alt.mjs. Bevar de daterede observationer og undgå alternative adgangsveje ved afvisning.",
       "key": "Source Engineer/publication_hold/73/",
       "since": 1798528064883,
-      "runs": 5,
-      "priority": 2
-    },
-    {
-      "agent": "Source Engineer",
-      "severity": "warning",
-      "code": "transport",
-      "feedId": 13,
-      "message": "Danmark · forbrugerprisindeks. Forbindelsen mislykkedes.",
-      "action": "Afvent næste planlagte hentning. Kontrollér tjenestens drift ved gentagne fejl. Sammenlign PRIS01 med OECD, alle varer og tjenester, 2025 = 100. Se automation/feeds/macro.mjs.",
-      "key": "Source Engineer/transport/13/",
-      "since": 1798563766081,
-      "runs": 3,
+      "runs": 6,
       "priority": 2
     }
   ],
-  "events": []
+  "events": [
+    {
+      "agent": "Source Engineer",
+      "severity": "info",
+      "code": "recovered",
+      "feedId": 13,
+      "message": "Danmark · forbrugerprisindeks. Kilden leverer data igen.",
+      "action": "Følg næste planlagte hentning."
+    }
+  ]
 }
