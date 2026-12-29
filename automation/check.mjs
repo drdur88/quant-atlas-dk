@@ -626,3 +626,13 @@ await import('./globe-first-use.browser.mjs')
 
 // Measurement freshness, null/zero, delivery provenance and signed CSV numbers.
 await import('./saved-freshness.browser.mjs')
+
+// Defensive source-link and inert text fixtures; country/comparison semantics.
+await import('./browser-guard-review.browser.mjs')
+await import('./country-comparison.browser.mjs')
+
+// Reviewed multilingual country headlines, exact original context and translation handoff.
+await import('./country-news.browser.mjs')
+
+// Announced January AIS source boundary and conservative known-tag guard.
+await import('./ais-regime.browser.mjs')

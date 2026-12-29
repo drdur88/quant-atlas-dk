@@ -1,6 +1,6 @@
 import {setTimeout as wait} from 'node:timers/promises'
 import {readFile,writeFile} from 'node:fs/promises'
-import {sites,channels,archive} from '../coverage-model.mjs'
+import {sites,channels,archive,allowedAISSource} from '../coverage-model.mjs'
 
 const rad=Math.PI/180
 function inArea(site,lat,lon){
@@ -19,7 +19,7 @@ export function summarize(site,kind,data,now){
   for(const row of rows){
     const p=air?row:row?.properties
     if(!p||(!air&&p.kind!=='vessel'))continue
-    if(air?!Number.isFinite(p.alt_baro):!['aishub','station','udp','digitraffic','kystverket','barentswatch'].includes(p.source?.split(':')[0]))continue
+    if(air?!Number.isFinite(p.alt_baro):!allowedAISSource(p.source,time))continue
     const id=air?p.hex:p.mmsi
     if(!(air?/^~?[a-f0-9]{6}$/i:/^\d{9}$/).test(id))continue
     const [lon,lat]=air?[p.lon,p.lat]:row.geometry?.coordinates||[]

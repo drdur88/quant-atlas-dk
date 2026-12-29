@@ -1,13 +1,13 @@
 import {reviewedLegacyNews,legacyNewsNotice} from './legacy-news-rights.mjs'
-import {paintGlobalNews} from './global-news-ui.mjs?v=5'
-import {setupStudio} from './geo-studio.mjs?v=747'
+import {paintGlobalNews} from './global-news-ui.mjs?v=6'
+import {setupStudio} from './geo-studio.mjs?v=749'
 import {mountPlaces} from './globe-places.mjs?v=742'
-import {mountCountry} from './globe-country.mjs?v=745'
+import {mountCountry} from './globe-country.mjs?v=748'
 import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=744'
 import {exchanges,session} from './world-exchanges.mjs'
 import {earth} from './earth.mjs?v=744'
-import {showSourceStatus} from './source-status.mjs?v=747'
-import {layers,layerPoints,risks} from './layers.mjs?v=744'
+import {showSourceStatus} from './source-status.mjs?v=749'
+import {layers,layerPoints,risks} from './layers.mjs?v=748'
 const atlas=layers()
 const $=s=>document.querySelector(s)
 const dk='Europe/Copenhagen',minute=60000

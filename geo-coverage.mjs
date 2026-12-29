@@ -1,20 +1,24 @@
-import {sites,archive,coverageReading,coverageFreshness} from './coverage-model.mjs?v=743'
-import {shippingMap} from './globe-vessels.mjs'
-import {coverageRows,coverageSummary,saveCsv} from './free-data-export.mjs?v=747'
+import {sites,archive,coveragePair,coverageFreshness,AIS_CHANGE_NOTICE,AIS_REGIME_BEFORE,coverageRegime} from './coverage-model.mjs?v=749'
+import {shippingMap} from './globe-vessels.mjs?v=749'
+import {coverageRows,coverageSummary,saveCsv} from './free-data-export.mjs?v=749'
 
 const stamp=at=>new Date(at).toLocaleString('da-DK',{timeZone:'Europe/Copenhagen',month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})
 const number=n=>n.toLocaleString('da-DK')
 const mint='#64f7d0',gold='#ffd080',grey='#b4c6d6'
-const credits=`<small><a target="_blank" rel="noopener" href="https://openwaters.io/ais/">Open Waters AIS</a> · Data: <a href="https://www.aishub.net/" target="_blank" rel="noopener">AISHub contributors</a></small>
+const credits=`<small><a target="_blank" rel="noopener" href="https://openwaters.io/ais/">Open Waters AIS</a> · Data: <a href="https://www.aishub.net/" target="_blank" rel="noopener">AISHub contributors</a> (kilderegime før 1. januar 2027)</small>
   <details><summary>Kilder og brug</summary>
   <p>Indeholder data fra <a href="https://openwaters.io/ais/faq/license/">Open Waters AIS volunteer database</a> og <a href="https://www.adsb.lol/">adsb.lol</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. <a href="./history/coverage.json">Hent optællingerne</a>.</p>
   <p>Mulige bidrag til skibskortet fra <a href="https://www.digitraffic.fi/">Fintraffic / digitraffic.fi</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), <a href="https://www.barentswatch.no/en/articles/api-terms-and-conditions/">BarentsWatch</a> og <a href="https://www.kystverket.no/">Kystverket</a> (<a href="https://data.norge.no/nlod/en/2.0">NLOD 2.0</a>).</p></details>`
-function reading(sample,previous,name){
-  const r=coverageReading(sample,previous)
-  if(r.state==='unavailable')return '<div><span>'+name+'</span><b>Ingen måling</b><small>Ingen valideret stikprøve; trafikniveau ukendt.</small></div>'
+const notice='<small class="gs-note" data-cov="source-change"><a href="'+AIS_CHANGE_NOTICE+'" target="_blank" rel="noopener">Kildeskift 1. januar 2027 (Open Waters, 17. december 2026):</a> AISHub og aisstream.io udgår. Andre kilder fortsætter. Færre positioner er muligt; faktisk ændring er ikke verificeret. Arkivgrænse: 00 UTC, ikke bekræftet skiftetid.</small>'
+function reading(sample,previous,name,kind,frameAt,previousAt){
+  const r=coveragePair(kind,sample,previous,frameAt,previousAt)
+  const regime=r.regime?'<small>'+ (r.regime.id===AIS_REGIME_BEFORE?'Kilderegime før 1. januar 2027.':'Anmeldt kilderegime fra 1. januar 2027; faktisk kildeindhold ikke verificeret.')+'</small>':''
+  const transition=r.comparison==='ikke_sammenlignelig_kildeskift'?'<small>Ingen ændring beregnet på tværs af kildeskiftet.</small>':''
+
+  if(r.state==='unavailable')return '<div><span>'+name+'</span><b>Ingen måling</b><small>Ingen valideret stikprøve; trafikniveau ukendt.</small>'+regime+transition+'</div>'
   const explanation=r.count===0?'0 friske positioner modtaget · trafikniveau ukendt.':'Medianalder '+r.age+' sek. ved stikprøven'
   return '<div><span>'+name+'</span><strong>'+number(r.count)+'</strong><small>'+explanation+'</small>'+
-    (r.delta===null?'':'<small>'+(r.delta>0?'+':'')+number(r.delta)+' modtagne positioner siden sidst</small>')+'</div>'
+    regime+transition+(r.delta===null?'':'<small>'+(r.delta>0?'+':'')+number(r.delta)+' modtagne positioner siden sidst</small>')+'</div>'
 }
 export function mountCoverage(root,api){
   const saved=archive(api.history),frames=saved.frames
@@ -26,7 +30,7 @@ export function mountCoverage(root,api){
   let timer,controller,play,remaining=20
   root.classList.add('gs-stack')
   root.innerHTML=`<div class="cov-tabs"><button data-cov="samples">16 områder</button><button data-cov="now">Skibe nu</button></div>
-    <div class="gs-stack" data-cov="body"></div>${credits}`
+    ${notice}<div class="gs-stack" data-cov="body"></div>${credits}`
   const el=k=>root.querySelector('[data-cov="'+k+'"]'),body=el('body')
   function halt(){
     clearTimeout(timer);clearInterval(play);play=null
@@ -47,14 +51,14 @@ export function mountCoverage(root,api){
     el('area').value=site.id
     el('time').value=index
     el('time').setAttribute('aria-valuetext',stamp(frame.at))
-    el('measures').innerHTML=reading(row[0],last?.[0],'Skibe')+reading(row[1],last?.[1],'Fly i luften')
+    el('measures').innerHTML=reading(row[0],last?.[0],'Skibe','ship',frame.at,prev?.at)+reading(row[1],last?.[1],'Fly i luften','plane',frame.at,prev?.at)
     el('impact').hidden=!site.passage
     el('check').textContent=row.some(r=>!r?.[0])?'Uden friske positioner er trafikniveauet ukendt.':'Optælling af modtagne positioner. Dækningen kan variere.'
-    if(prev)el('check').textContent+=' Ændringer er i forhold til '+stamp(prev.at)+'.'
+    if(prev)el('check').textContent+=' Viste ændringer er i forhold til '+stamp(prev.at)+'.'
     const cooldowns=Object.entries(saved.retryUntil||{}).filter(([,at])=>at>Date.now())
     if(cooldowns.length)el('check').textContent+=' Kildebegrænsning: '+cooldowns.map(([kind,at])=>(kind==='ship'?'Skibe':'Fly')+' tidligst nyt forsøg '+stamp(at)).join(' · ')+'.'
     const totals=coverageSummary(api.history,site.id)
-    el('archiveSummary').textContent=totals.map(t=>(t.kind==='ship'?'Skibe':'Fly')+': '+t.positions+' med positioner, '+t.zero+' uden friske positioner, '+t.unavailable+' uden valideret måling').join(' · ')
+    el('archiveSummary').textContent=totals.map(t=>(t.kind==='ship'?'Skibe':'Fly')+': '+t.positions+' med positioner, '+t.zero+' uden friske positioner, '+t.unavailable+' uden valideret måling').join(' · ')+(new Set(frames.map(f=>coverageRegime('ship',f.rows[site.id][0],f.at)?.id)).size>1?' · Arkivet spænder over det anmeldte skibskildeskift.':'')
     el('archiveCount').textContent=frames.length+' stikprøver for '+site.name+'.'
     const points=sites.map(p=>{
       const ok=frame.rows[p.id].filter(r=>r?.[0]).length
@@ -70,7 +74,7 @@ export function mountCoverage(root,api){
       <p data-cov="archiveCount"></p><p data-cov="archiveSummary"></p>
       <button class="gs-action" type="button" data-cov="exportArea">Hent valgt område (CSV)</button>
       <button class="gs-action" type="button" data-cov="exportAll">Hent alle områder (CSV)</button>
-      <small>Optællinger, UTC-tider, positionernes alder, aldersgrænse, kilde og licens. Referencetiden er lokal hentetid for skibe og udbyderens svartid for fly, ikke et individuelt fartøjs positionstid. Nul friske positioner er ikke dokumentation for ingen trafik; manglende valideret måling er tom i CSV.</small></details>
+      <small>Optællinger, UTC-tider, positionernes alder, aldersgrænse, kilde og licens. CSV markerer det anmeldte skibskildeskift; skibsændringer beregnes ikke på tværs af grænsen. Referencetiden er lokal hentetid for skibe og udbyderens svartid for fly, ikke et individuelt fartøjs positionstid. Nul friske positioner er ikke dokumentation for ingen trafik; manglende valideret måling er tom i CSV.</small></details>
       <div class="gs-panel"><small data-cov="when"></small><small data-cov="freshness" role="status"></small><div data-cov="measures" class="cov-counts" aria-live="polite"></div><small data-cov="check"></small></div>
       <div class="cov-replay" ${frames.length<2?'hidden':''}><input data-cov="time" type="range" min="0" max="${frames.length-1}" aria-label="Gemte stikprøver"><button data-cov="play">Afspil</button></div>
       <button class="gs-action" data-cov="go">Åbn skibe og fly her →</button>

@@ -1,4 +1,5 @@
-import {legacyNewsNotice} from './legacy-news-rights.mjs'
+import {legacyNewsNotice,validReviewedLegacyHeadline} from './legacy-news-rights.mjs'
+import {layerSourceURL} from './public-source-link.mjs?v=748'
 import {mapScores} from './radar-data.mjs'
 import {modeNow,placeTools} from './map-modes.mjs?v=744'
 import {change,onDate} from './insights.mjs'
@@ -170,7 +171,7 @@ export function layers(){
   if(a.rows){
     html+='<p>'+specs[key][5]+'</p>'+a.rows.map(r=>'<a class="layer-story" href="#radar/afvigelser/'+r.id+'"><small>'+when(r.time)+' · '+r.quality.frequency+' · '+fmt(r.score)+' / 100</small>'+esc(r.label)+' →</a>').join('')
   }else if(a.stories){
-   html+='<p>'+specs[key][4]+' '+specs[key][5]+'</p>'+a.stories.map(s=>'<a class="layer-story" target="_blank" rel="noopener noreferrer" href="'+esc(s.url)+'"><small>'+esc(s.source)+' · '+new Date(s.time).toLocaleString('da-DK',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Copenhagen'})+' dansk tid</small>'+esc(s.title)+'</a>').join('')
+   html+='<p>'+specs[key][4]+' '+specs[key][5]+'</p>'+a.stories.filter(validReviewedLegacyHeadline).map(s=>'<a class="layer-story" target="_blank" rel="noopener noreferrer" href="'+esc(s.url)+'"><small>'+esc(s.source)+' · '+new Date(s.time).toLocaleString('da-DK',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Copenhagen'})+' dansk tid</small>'+esc(s.title)+'</a>').join('')
   }else{
    html+='<p class="sub">'+source(k)+' · '+when(a.date)+(a.cached?' · Tidligere gemt':'')+'</p>'
    if(k==='banks')html+='<h3>'+esc(a.title)+'</h3><p>'+esc(a.detail)+'</p>'
@@ -183,7 +184,8 @@ export function layers(){
     }
     html+='<dl><div><dt>'+(a.periodEnd?'Valgt dag':sea?'Seneste syv dage':'Beholdning')+'</dt><dd>'+fmt(a.value,sea?0:2)+unit+'</dd></div><div><dt>'+(a.periodEnd?'Samme ugedag ugen før':'Ugen før')+'</dt><dd>'+fmt(a.previous,sea?0:2)+unit+'</dd></div><div><dt>Ændring</dt><dd>'+diff(a)+'</dd></div></dl>'
    }
-   html+='<p>'+(k==='euGas'?'Fyldningsgrad pr. land. Ændringen vises i procentpoint i forhold til ugen før.':specs[key][5])+'</p><div class="detailbuttons"><a class="primary" target="_blank" rel="noopener noreferrer" href="'+esc(a.url)+'">'+(k==='banks'?'Læs beslutningen':'Se hos '+source(k))+'</a></div>'
+   const url=layerSourceURL(k,a.id,a.url)
+   html+='<p>'+(k==='euGas'?'Fyldningsgrad pr. land. Ændringen vises i procentpoint i forhold til ugen før.':specs[key][5])+'</p>'+(url?'<div class="detailbuttons"><a class="primary" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+(k==='banks'?'Læs beslutningen':'Se hos '+source(k))+'</a></div>':'<p class="sub">Kildelinket kunne ikke valideres.</p>')
   }
   if(['passages','ports','oil','gas','euGas'].includes(k))
     html+='<div class="detailbuttons"><a class="primary" href="#radar/netvaerk/'+encodeURIComponent(id)+'">Simulér et scenarie →</a></div>'

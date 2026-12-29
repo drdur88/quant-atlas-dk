@@ -2,7 +2,7 @@ import {reviewedLegacyNews} from './legacy-news-rights.mjs'
 import {date,esc,line,num,read,save,signed,toggleWatch,watchlist} from './radar-common.mjs'
 import {isFast} from './radar-quality.mjs'
 import {ALERT_SCORE} from './radar-models.mjs'
-import {supportsComparison} from './radar-sammenlign.mjs'
+import {supportsComparison} from './radar-sammenlign.mjs?v=748'
 
 const key='dashboards-v1'
 const panels={markets:'Markeder og favoritter',agents:'Agentanalyser',news:'Verdensnyheder'}

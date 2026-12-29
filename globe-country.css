@@ -58,3 +58,34 @@
 }
 .gc-country [data-gc-fold][aria-expanded=false] svg{transform:rotate(180deg)}
 .gc-country:has([data-gc-fold][aria-expanded=false]) .gc-head{padding-bottom:10px}
+
+/* A country headline is a bounded text/publisher association, never a pin. */
+.gc-country .gc-news-group{font-size:.84rem;margin:0;padding:9px 7px 3px;color:var(--gc-mint)}
+.gc-country .gc-news-group small{display:inline;margin-left:4px;font-size:.72rem}
+.gc-country .gc-news-card{padding:7px;min-width:0}
+.gc-country .gc-news-basis{font-size:.72rem;color:var(--gc-mint);margin:0 0 2px;line-height:1.35}
+.gc-country .gc-news-card .gc-item{padding:4px 0;align-items:flex-start}
+.gc-country .gc-news-card .gc-item b{overflow-wrap:anywhere;white-space:normal}
+.gc-country .gc-news-credit small{margin:0;line-height:1.4}
+.gc-country .gc-news-links{display:flex;flex-wrap:wrap;gap:4px 9px;margin-top:3px}
+.gc-country .gc-news-links a{display:inline-flex;align-items:center;color:var(--gc-mint);text-decoration:underline;font-size:.72rem;min-height:34px;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:700px){.gc-country .gc-news-links a{min-height:40px}}
+
+/* The scale belongs to the canvas; never let it overlay inspector text. */
+#globeBox:has(#globeCountry:not([hidden])) #detailScale{visibility:hidden}
+@media(max-width:550px){
+  #globeBox:has(#globeCountry:not([hidden])) :is(.earth-key,#geoBelowHint){visibility:hidden}
+  #globeBox.enlarged .gc-country{bottom:max(68px,calc(61px + env(safe-area-inset-bottom)))}
+}
+@media(max-width:550px) and (max-height:740px) and (orientation:portrait){
+  /* The first-use globe fits above the dock, but its action rail extends below
+     it. Keep the unfolded country inspector itself above fixed navigation. */
+  .globe-home #geoField:not(.gs-active) #globeBox:not(.enlarged):not(.tools-folded) .gc-country{bottom:max(86px,calc(79px + env(safe-area-inset-bottom)))}
+  .globe-home #geoField:not(.gs-active) #globeBox:not(.enlarged):not(.tools-folded) .gc-country:has([data-gc-tab=nyt][aria-pressed=true]){max-height:min(56%,calc(100% - var(--mobile-rail-height) - 134px),260px)}
+}
+
+@media(max-width:550px) and (max-height:740px) and (orientation:portrait){
+  .gc-country:has([data-gc-tab=nyt][aria-pressed=true]) .gc-message{padding-block:5px}
+  .gc-country .gc-news-group{padding-block:5px 2px}
+  .gc-country .gc-news-card{padding-top:4px}
+}
