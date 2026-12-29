@@ -66,7 +66,7 @@
     <div class="qa-crumb"></div>
     <div class="qa-tools">
       <a id="goGlobe" href="${home}#marked" title="Åbn jordkloden" aria-label="Åbn jordkloden">${globeIcon}<span>Globus</span></a>
-      <button id="omni" type="button" aria-label="Søg i hele QuantAtlas" title="Søg i hele QuantAtlas" aria-keyshortcuts="Control+k Meta+k">${search}<span>Søg i QuantAtlas</span><span class="shortcut">Ctrl K</span></button>
+      <button id="omni" type="button" title="Søg i hele QuantAtlas" aria-keyshortcuts="Control+k Meta+k">${search}<span>Søg i QuantAtlas</span><span class="shortcut">Ctrl K</span></button>
       <a class="qa-saved" data-nav="gemte" href="${home}#gemte" aria-label="Gemte" title="Se alt det gemte">${bookmark}<span class="saved-count"></span></a>
       <button id="qaTheme" type="button"></button>
       <button id="qaSettings" type="button" aria-haspopup="dialog" aria-label="Indstillinger og niveau">${settings}<span></span></button>
@@ -166,6 +166,7 @@
     color.setAttribute('aria-label',color.title)
     by('qaSettings').querySelector('span').textContent = levels[prefs.level]
     by('qaSettings').title = 'Indstillinger · '+levels[prefs.level]
+    by('qaSettings').setAttribute('aria-label',levels[prefs.level]+' · Indstillinger')
     by('qaStart').value = prefs.start
     by('qaColor').value = prefs.theme
     dialog.querySelector('input[value="'+prefs.level+'"]').checked = true

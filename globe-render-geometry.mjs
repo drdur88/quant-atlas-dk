@@ -31,3 +31,18 @@ export function simplifyTopology(topology,tolerance=.12){
   }
   return {...topology,arcs:topology.arcs.map(simplify)}
 }
+
+// One exact settled projection, not a second simplified dataset. Object identity
+// and the full camera/viewport key invalidate all paths; no rounded coordinates.
+// A moving frame uses the original direct painter to avoid allocation churn.
+export function projectedPathCache(build, Path=globalThis.Path2D){
+  let key='',cache=new WeakMap()
+  return (item,view,moving=false)=>{
+    if(moving||typeof Path!=='function'||!item)return null
+    const next=view.join(',')
+    if(key!==next){key=next;cache=new WeakMap()}
+    let saved=cache.get(item)
+    if(!saved){saved=new Path();build(item,saved);cache.set(item,saved)}
+    return saved
+  }
+}

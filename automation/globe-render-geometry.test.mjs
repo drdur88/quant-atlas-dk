@@ -23,3 +23,23 @@ test('preview simplifies only the arcs and preserves topology endpoints, closed 
  assert.equal(mesh(simplified,simplified.objects.countries,(a,b)=>a!==b).type,'MultiLineString')
  console.log('Geometry: '+original+' -> '+reduced+' vertices')
 })
+
+test('settled geometry cache keeps exact view and object identities, bypasses movement and falls back without Path2D',async()=>{
+ const {projectedPathCache}=await import('../globe-render-geometry.mjs')
+ class FixturePath{}
+ let calls=0
+ const cache=projectedPathCache((item,out)=>{calls++;out.item=item},FixturePath)
+ const land={},borders={},view=[100,90,82,12.5,55.6]
+ assert.equal(cache(land,view,true),null)
+ const first=cache(land,view),second=cache(borders,view)
+ assert.equal(cache(land,[...view]),first)
+ assert.equal(cache(borders,view),second)
+ assert.equal(calls,2)
+ assert.equal(cache(land,[...view.slice(0,3),12.500001,55.6],true),null)
+ const p=cache(land,[...view.slice(0,3),12.500001,55.6])
+ assert.notEqual(p,first)
+ assert.equal(calls,3)
+ assert.notEqual(cache(land,view),first)
+ assert.equal(calls,4)
+ assert.equal(projectedPathCache(()=>{throw Error('must not build')},null)(land,view),null)
+})

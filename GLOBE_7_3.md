@@ -94,3 +94,35 @@ In the local multi-point path, select three to twelve distinct vertices in bound
 The model is a sphere of mean radius 6,371.0088 km, not a land survey, terrain surface, road route or navigation-grade measure. The interior is the bounded smaller region formed by the short great-circle sides, not its complementary exterior. To avoid ambiguous giant regions, all vertices must be within 85° of their normalized mean vector; some otherwise valid hemisphere polygons are therefore deliberately rejected. Near-coincident vertices (within 1 m), effectively collinear consecutive turns, self-intersections, touching or overlapping nonadjacent sides, and negligible signed spherical area (at most about 41 m²) are rejected rather than shown as zero. A gnomonic chart maps the accepted short arcs to straight lines for intersection checks; signed spherical triangle solid angles give area, including concave simple boundaries.
 
 Unit checks: `node --test automation/globe-area.test.mjs` (analytic octant, date line rotation, reversed/cyclic order, concave triangle partition and rejection cases). Actual browser: `ATLAS_URL=http://127.0.0.1:8123/quant-atlas-dk/ node automation/globe-area.browser.mjs`, which uses local coordinates, keyboard, touch-sized dock controls, old pair, explicit invalid status and local-only links at 1440, 390 and 320 px with all external requests blocked. No network service, dependency or charge is added.
+
+### Exact settled-path reuse (Dec 29 refinement)
+
+When the camera is stationary, the coastline and country-border paths are
+projected once onto the current logical canvas coordinate system. `Path2D`
+reuses that exact geometry on subsequent redraws. Camera or viewport changes
+invalidate the cache; while moving, the existing direct-paint path and temporary
+simplification remain unchanged. Country lookup, selected outlines, pins, area
+measurements and displayed observations still use their original geometry.
+A browser without `Path2D` keeps the direct paint path. No new runtime package
+or external tile request is needed.
+
+The local `automation/globe-cache.browser.mjs` compares the actual app against
+its direct-paint fallback with external requests blocked, verifies that the
+source topology loaded, checks no new cache builds during repeated stationary
+redraws, and compares exact rendered canvas pixels at 1440, 390 and 320 px,
+plus Earth mode with borders and DPR 2. A local Chromium run observed Atlas
+median callback durations of about 134–243 ms with direct drawing versus
+2.6–9.3 ms with the cached geometry; Earth at 390 px/DPR 2 was about 365 vs
+99 ms. These are isolated callback timings on this specific test computer and
+workload, not promised frame rates, actual device speedups or tile coverage.
+The existing movement, selected-object and measurement browser checks remain
+required. No source geometry has been replaced or downloaded.
+
+
+## Independent camera and data layers
+
+The active globe camera (longitude, latitude, zoom) is independent of the selected data layer and of the layer's Home/reset target. Switching layers via the navigation links, fullscreen selector, or browser back/forward changes the displayed dataset, markers and legend but retains the camera, with or without pins. A layer switch cancels ongoing rotation, inertia and pending gestures at the current position. It does not create camera storage or a new network request.
+
+Initial direct layer links without explicit coordinates still open that layer's default view. Home (button or keyboard) moves to the current layer's start view. Status, regional and energy filters retain the camera; regional/energy filters may set a different Home target, while data state changes respect the selected filters. Explicit named-place and marker searches, saved views and valid shared links may move the camera as before. Pins and measurements remain local to the tab, and manual layer changes do not clear them. If the selected layer has no marks in the current viewport, that is not missing global source coverage; zoom out or select Home to see its broader default region.
+
+Browser regression: `ATLAS_URL=http://127.0.0.1:8123/quant-atlas-dk/ node automation/globe-camera-layer.browser.mjs` checks exact serialized camera coordinates across the date line, all seven normal links, expanded dropdown, browser history, filters, spin stop, pin/no-pin, explicit Home, direct and shared links, saved place and cross-layer point search at 1440, 390 and 320 px with external requests blocked.

@@ -32,6 +32,8 @@ jobs:
           python3 -m http.server 8123 --directory site --bind 127.0.0.1 &
           node automation/check.mjs
           node automation/product/check.mjs
+          node automation/accessibility.browser.mjs
+          node automation/globe-cache.browser.mjs
       - name: Byg forhåndsvisning uden nøgler eller livekald
         run: node automation/preview.mjs
       - name: Test den lokale forhåndsvisning uden netkald
