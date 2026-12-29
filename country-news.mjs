@@ -1,6 +1,8 @@
 import {countries} from './globe-gazetteer.mjs'
 import {newsSnapshot} from './global-news-ui.mjs?v=7'
 import {globalNewsLanguages,newsArticleUrl,newsSourceCredit} from './global-news-sources.mjs?v=7'
+import {cities} from './globe-gazetteer.mjs'
+import {extraNewsCities} from './news-map.mjs?v=1'
 
 // A language edition is not a country. Only the fixed reviewed national
 // publisher property or explicitly reviewed coverageCountries can supply
@@ -124,10 +126,31 @@ function diverseOrder(stories){
  return [...first,...rest]
 }
 export function countryNewsGroups(stories,limits={}){
- const named=stories.filter(s=>s.matchName),associated=stories.filter(s=>!s.matchName&&(s.publisherMatch||s.coverageMatch))
+ const cityLocal=stories.filter(s=>s.cityLocal),cityNamed=stories.filter(s=>s.cityMatch&&!s.cityLocal)
+ const ordinary=stories.filter(s=>!s.cityLocal&&!s.cityMatch)
+ const named=ordinary.filter(s=>s.matchName),associated=ordinary.filter(s=>!s.matchName&&(s.publisherMatch||s.coverageMatch))
  const local=associated.filter(s=>s.locality),national=associated.filter(s=>!s.locality)
- return [['name',named],['local',local],['editorial',national.filter(s=>s.sourceClass==='editorial')],['official',national.filter(s=>s.sourceClass==='official')],['other',national.filter(s=>!classes.has(s.sourceClass))]].map(([kind,rows])=>{
+ return [...(cityLocal.length||cityNamed.length?[['city-local',cityLocal],['city-name',cityNamed]]:[]),['name',named],['local',local],['editorial',national.filter(s=>s.sourceClass==='editorial')],['official',national.filter(s=>s.sourceClass==='official')],['other',national.filter(s=>!classes.has(s.sourceClass))]].map(([kind,rows])=>{
   const limit=Math.max(COUNTRY_NEWS_GROUP_LIMIT,Math.min(COUNTRY_NEWS_GROUP_CAP,Number.isInteger(limits[kind])?limits[kind]:COUNTRY_NEWS_GROUP_LIMIT))
   return {kind,total:rows.length,publishers:new Set(rows.map(s=>s.publisher)).size,editions:new Set(rows.map(s=>s.sourceId)).size,items:diverseOrder(rows).slice(0,limit)}
  })
+}
+
+// A city is a chosen public gazetteer place, not inferred article coordinates.
+// Name matching is restricted to already country-associated stories; local
+// sources require the same reviewed publisher locality and country.
+export function cityNewsFromCountry(profile,code,city){
+ const normalize=s=>fold(s??'').trim()
+ const place=[...cities,...extraNewsCities].find(c=>c[1]===code&&[c[0],c[4]].some(n=>normalize(n)===normalize(city)))
+ const names=[city,...(place?[place[0],place[4]]:[])].filter(n=>typeof n==='string'&&n.trim().length>=3)
+ const unique=[...new Set(names.map(normalize))]
+ const local=s=>s.publisherCountry===code&&s.locality&&unique.includes(normalize(s.locality))
+ const pattern=unique.map(escapeRegex).sort((a,b)=>b.length-a.length).join('|')
+ const regex=pattern?new RegExp('(?:^|[^\\p{L}\\p{N}\\p{M}])('+pattern+')(?!'+boundary+')','iu'):null
+ const stories=profile.stories.flatMap(s=>{
+  const cityLocal=!!local(s),cityMatch=regex?.exec(s.title.normalize('NFKC'))?.[1]||null
+  // Names remain a literal mention. An unrelated local publisher is not a city source.
+  return cityLocal||cityMatch?[{...s,cityLocal,cityMatch}]:[]
+ })
+ return {stories,sources:profile.sources.filter(local),available:profile.available}
 }

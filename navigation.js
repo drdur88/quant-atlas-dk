@@ -127,7 +127,7 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()})
   function mark(){
     const path = people ? 'people' : location.hash.slice(1)
-    const onGlobe=/^marked(?:$|\/(skibsruter|forsyning|energi|centralbanker|afvigelser|geopolitik)$)/.test(path)
+    const onGlobe=/^marked(?:$|\/(skibsruter|forsyning|energi|centralbanker|afvigelser|geopolitik|nyhedskort)$)/.test(path)
     document.body.classList.toggle('globe-home',onGlobe)
     const items = Array.from(header.querySelectorAll('[data-nav]'))
     const best = items.filter(a=>path===a.dataset.nav || path.startsWith(a.dataset.nav+'/'))

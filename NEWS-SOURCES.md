@@ -61,3 +61,5 @@ The forward-only transition described in [LEGACY-NEWS-RIGHTS.md](LEGACY-NEWS-RIG
 `node --test automation/global-news.test.mjs`
 
 For Chromium integration, serve the repository (or the standard staging directory) at `ATLAS_URL`, set `CHROME_PATH` to an installed browser, run `node automation/global-news-browser.mjs`. Fixtures are synthetic test data; the mock translation verifies wiring only, not the linguistic quality or real native model availability. Tests use desktop 1440 and mobile 390/320 widths, source/language/search filtering, exact original link, click-only translation once, unsupported-browser fallback, empty edition and overview navigation.
+
+The interactive [news map](https://drdur88.github.io/quant-atlas-dk/#marked/nyhedskort) uses only reviewed publisher-country and publisher-locality anchors, never article/event coordinates or military positions. Its city scope separates exact reviewed city sources or explicitly labelled title mentions from broader country context. Other cities can be selected using local gazetteer search; absence of local data is shown rather than replaced with unrelated headlines. No additional provider requests.

@@ -637,6 +637,7 @@ await import('./country-comparison.browser.mjs')
 // Reviewed multilingual country headlines, exact original context and translation handoff.
 await import('./country-news.browser.mjs')
 await import('./country-news-expansion.browser.mjs')
+await import('./news-map.browser.mjs')
 
 // Announced January AIS source boundary and conservative known-tag guard.
 await import('./ais-regime.browser.mjs')

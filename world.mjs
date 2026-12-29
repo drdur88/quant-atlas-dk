@@ -1,13 +1,13 @@
 import {reviewedLegacyNews,legacyNewsNotice} from './legacy-news-rights.mjs'
 import {paintGlobalNews} from './global-news-ui.mjs?v=7'
-import {setupStudio} from './geo-studio.mjs?v=754'
-import {mountPlaces} from './globe-places.mjs?v=750'
-import {mountCountry} from './globe-country.mjs?v=755'
+import {setupStudio} from './geo-studio.mjs?v=756'
+import {mountPlaces} from './globe-places.mjs?v=756'
+import {mountCountry} from './globe-country.mjs?v=756'
 import {setupModes,modeNow,highlights,placeTools} from './map-modes.mjs?v=744'
 import {exchanges,session} from './world-exchanges.mjs'
-import {earth} from './earth.mjs?v=754'
+import {earth} from './earth.mjs?v=756'
 import {showSourceStatus} from './source-status.mjs?v=751'
-import {layers,layerPoints,risks} from './layers.mjs?v=754'
+import {layers,layerPoints,risks} from './layers.mjs?v=756'
 const atlas=layers()
 const $=s=>document.querySelector(s)
 const dk='Europe/Copenhagen',minute=60000
@@ -52,7 +52,7 @@ function countryInfo(place){
  map.outline(place.country)
  countryPanel.hidden=false
  disposeCountry=mountCountry(countryPanel,{
-   ...place,world:data,status:window.radarStatus,close:()=>{
+   ...place,initialNews:location.hash==='#marked/nyhedskort',world:data,status:window.radarStatus,close:()=>{
      const restore=countryPanel.contains(document.activeElement)
      closeCountry()
      if(restore)$('#earth').focus({preventScroll:true})
@@ -291,7 +291,7 @@ window.switchWorld=(on,section)=>{
    if(!map){
     map=earth($('#earth'),(id,g)=>{
       closeCountry()
-      if(atlas.enabled())atlas.open(id)
+      if(atlas.enabled())atlas.open(id,!g)
       else showVenue(id,g)
     },countryInfo)
     studio=setupStudio(map,{load:async()=>{if(!data)await read();return data},prepare:()=>{closeCountry();showList(false);atlas.stop()}})
@@ -315,7 +315,7 @@ function hint(){
  const el=$('#signalHint')
  el.hidden=modeNow()!=='intel'
  const k=location.hash.split('/')[1]
- el.textContent=({afvigelser:'Større ringe viser en højere afvigelsesscore.',centralbanker:'Større ringe viser nyere rentebeslutninger.',geopolitik:'Aktuel geopolitisk omtale er sat på pause; manglende markering er ikke bevis for fravær af hændelser.',skibsruter:'Ringstørrelsen viser ændringen i antal passager.',forsyning:'Ringstørrelsen viser ændringen i havneimport.',energi:'Større ringe viser større lagerændringer.'})[k]||'Tid til næste åbning, pause eller lukning. Større ringe viser kortere tid.'
+ el.textContent=({afvigelser:'Større ringe viser en højere afvigelsesscore.',centralbanker:'Større ringe viser nyere rentebeslutninger.',nyhedskort:'Markørerne viser udgiversteder, ikke hændelser. Ingen størrelsesbaseret risikovurdering.',geopolitik:'Aktuel geopolitisk omtale er sat på pause; manglende markering er ikke bevis for fravær af hændelser.',skibsruter:'Ringstørrelsen viser ændringen i antal passager.',forsyning:'Ringstørrelsen viser ændringen i havneimport.',energi:'Større ringe viser større lagerændringer.'})[k]||'Tid til næste åbning, pause eller lukning. Større ringe viser kortere tid.'
 }
 function tick(){
  if(!active||document.hidden)return

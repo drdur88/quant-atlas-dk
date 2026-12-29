@@ -1,4 +1,4 @@
-import {setupGlobeDetail} from './globe-detail.mjs?v=750'
+import {setupGlobeDetail} from './globe-detail.mjs?v=756'
 import {thinPoints,gridLines} from './globe-detail-model.mjs?v=731'
 import {camera} from './globe-camera.mjs?v=754'
 import {globeTools} from './globe-tools.mjs?v=751'
@@ -202,8 +202,8 @@ export function earth(canvas,select,countryInfo){
     const x=cx+r*cos*Math.sin(delta),y=cy-r*(sin*cosLat-forward*sinLat)
     if(x<0||y<0||x>w||y>h)continue
     const a=overlay?{...point,name:point.label||point.name,city:point.label||point.name,color:point.color||'#76f2d1'}:point
-    const signal=overlay?{label:a.label||a.name||'',level:0}:a.rows?{label:a.city+' · '+Math.round(a.value),level:a.value/100}:intel?mapSignal(a,now):{label:a.city,level:0}
-    const order=overlay?(a.selected||a.id===tools.hovered?-120:1):intel?10-9*signal.level:a.color?10:priority.indexOf(a.id)
+    const signal=a.newsPlace?{label:a.city,level:0}:overlay?{label:a.label||a.name||'',level:0}:a.rows?{label:a.city+' · '+Math.round(a.value),level:a.value/100}:intel?mapSignal(a,now):{label:a.city,level:0}
+    const order=a.newsPlace?(a.newsPlace==='city'?-90:1):overlay?(a.selected||a.id===tools.hovered?-120:1):intel?10-9*signal.level:a.color?10:priority.indexOf(a.id)
     pts.push({a,x,y,...signal,order:overlay?order:a.id===focusId?-100:order<0?99:order,color:a.color||palette[a.state]})
    }
    pts.sort((a,b)=>a.order-b.order)
@@ -255,7 +255,11 @@ export function earth(canvas,select,countryInfo){
        ctx.restore()
        continue
      }
-     if(intel){
+     if(a.newsPlace){
+      const size=a.newsPlace==='city'?6:4.5
+      dot(x,y,size+4,color+'35');dot(x,y,size+1.5,'#06182c');dot(x,y,size,color)
+      if(a.newsPlace==='city'){ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,size+5,0,Math.PI*2);ctx.stroke()}
+     }else if(intel){
       const size=7+13*p.level
       dot(x,y,size,color+'22')
       ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.strokeStyle=color+'a6';ctx.lineWidth=1.2;ctx.stroke()
