@@ -82,8 +82,15 @@
   function drawPulse() {
     pulse.hidden = !home()
     if (terminal?.render({enabled:desktop.matches && !pulse.hidden,ids:focusIds,problem,snapshot})) return
+    // Keep the globe at its final width during the desktop import. If the
+    // module fails, release the space and draw the original strip immediately.
+    let pending=!terminal && loadingTerminal && desktop.matches && !pulse.hidden
+    if (pending) {
+      try { pending=JSON.parse(localStorage.getItem('qa-radar-terminal-v1'))?.open!==false } catch {}
+    }
+    if (!terminal) pulse.classList.toggle('qa-terminal',!!pending)
     if (pulse.hidden) return
-    if (!feedRows.length) {
+    if (pending || !feedRows.length) {
       pulse.innerHTML = problem
         ? '<button class="pulseMessage" id="pulseRetry">Målingerne kunne ikke hentes. Prøv igen ↻</button>'
         : '<span class="pulseMessage" role="status">Henter de seneste målinger…</span>'
@@ -210,16 +217,15 @@
     </article>`).join('')
   }
   function update() {
-    drawPulse()
     if (desktop.matches && home() && !terminal && !loadingTerminal) {
-      // The original strip remains usable during loading and on import failure.
       loadingTerminal=true
       const request=offline?import('qa/terminal.mjs'):import('./terminal.mjs?v=810')
       request.then(({mountTerminal})=>{
         terminal=mountTerminal(pulse,{labels,redraw:drawPulse,source:openWhenReady})
         drawPulse()
-      }).catch(()=>{loadingTerminal=false})
+      }).catch(()=>{loadingTerminal=false;drawPulse()})
     }
+    drawPulse()
     if(home())window.refreshPulse(false)
     showDesk()
     // Keep the selected tab visible when arriving via a deep link on mobile.

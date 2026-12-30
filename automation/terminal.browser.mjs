@@ -156,6 +156,14 @@ try{
   await metrics.first().waitFor()
   assert.equal(await el('#pulseRetry').count(),0)
   assert.equal(await metrics.count(),4)
+  // A blocked module must still allow use of the original market overview.
+  await context.route('**/terminal.mjs*',r=>r.abort())
+  await page.reload()
+  await el('#pulseStrip:not(.qa-terminal) .pulseItem').first().waitFor()
+  assert.equal(await el('#pulseStrip .pulseItem').count(),4)
+  await el('#pulseEdit').click()
+  await el('#pulseChoices').waitFor()
+  await page.keyboard.press('Escape')
   assert.deepEqual(errors,[])
   console.log('Desktop terminal: chart, comparison, focus, Radar sync, source, preferences, camera, responsive layout and retry PASS')
 }finally{await browser?.close();await server.close()}

@@ -9,7 +9,8 @@ body:not(.globe-home) #termToggle,body:has(.gs-active,.enlarged) #termToggle,
     .qa-top .qa-tools #termToggle span{display:none}
     .qa-top .qa-tools #termToggle{padding:0}
   }
-  .globe-home #worldSpace:has(>#pulseStrip.qa-terminal):not(:has(.gs-active,.enlarged)){
+  /* Reserve the column before the first globe paint while atlas.js is loading. */
+  .globe-home #worldSpace:has(>#pulseStrip:is(:empty,.qa-terminal)):not(:has(.gs-active,.enlarged)){
     --desk-width:clamp(320px,24.5vw,418px);
     --edge:clamp(14px,1.35vw,25px);
     & #geoField{margin-right:var(--desk-width)}
@@ -20,6 +21,8 @@ body:not(.globe-home) #termToggle,body:has(.gs-active,.enlarged) #termToggle,
       width:calc(100% - 279px - 2 * var(--edge));height:100%
     }
     & #globeBox #earthTip,& #globeBox #globeCoords{right:calc(50% - 74px)}
+    /* Leave the search and detail controls clear on both sides of the archive. */
+    & #globeBox #satBar{top:76px;left:calc(50% + 118px);max-width:calc(100% - 402px)}
     @media(max-width:1250px){
       & #globeBox #earthTip{display:none}
       & #globeBox #globeCoords{right:50%}
@@ -45,6 +48,7 @@ body:not(.globe-home) #termToggle,body:has(.gs-active,.enlarged) #termToggle,
       & #layers{width:min(100%,920px)}
       & #worldBoard .geoBar{top:0;width:calc(100% - var(--desk-width))}
       & #globeBox #earth{left:72px;width:calc(100% - 144px)}
+      & #globeBox #satBar{left:50%;max-width:calc(100% - 144px)}
       & #globeBox #earthTip,& #globeBox #globeCoords{right:50%}
     }
   }
