@@ -22,6 +22,13 @@ try{
    console.log(JSON.stringify({width,state,version:result.testEngine.version,violations:result.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)})),manualReview:result.incomplete.map(v=>({id:v.id,nodes:v.nodes.length}))}))
   }
   await audit('initial-globe')
+  if(width===1440){
+    await page.locator('#termExpand').click()
+    await page.locator('#termFocus[open]').waitFor()
+    await audit('terminal-chart')
+    await page.keyboard.press('Escape')
+    await page.locator('#pulseStrip #termExpand').waitFor()
+  }
   await page.locator('#openTools').click();await audit('tools');await page.keyboard.press('Escape')
   await page.locator('#openPlaces').click();await page.locator('#placesSearch').fill('Helsinki');await page.locator('#placesSearch').press('Enter')
   await page.locator('[data-gc-tab=nyt]').click();await audit('city-news');await page.locator('[data-gc-close]').click()
@@ -30,5 +37,5 @@ try{
   await page.locator('#geoTools [data-tool=coverage]').click();await page.locator('[data-cov=area]').waitFor({state:'visible'});await audit('coverage-archive')
   assert.deepEqual(errors,[]);await context.close()
  }
- console.log(JSON.stringify({violations,needsReview,states:18}));if(violations)process.exitCode=1
+ console.log(JSON.stringify({violations,needsReview,states:19}));if(violations)process.exitCode=1
 }finally{await browser?.close();await server.close()}
