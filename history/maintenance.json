@@ -1,18 +1,18 @@
 {
   "version": 1,
-  "at": 1798650397208,
+  "at": 1798674139453,
   "approved": true,
-  "ok": 71,
+  "ok": 72,
   "total": 74,
   "held": 2,
   "guard": {
     "feeds": 74,
-    "points": 6132,
-    "stale": 1,
+    "points": 6145,
+    "stale": 0,
     "gaps": 0,
-    "revised": 99,
+    "revised": 7,
     "missing": 0,
-    "models": 37
+    "models": 39
   },
   "source": {
     "checked": 74,
@@ -24,18 +24,18 @@
     "alternatives": 6
   },
   "quant": {
-    "signals": 52,
+    "signals": 54,
     "energyScores": 18,
-    "comparisons": 1,
+    "comparisons": 2,
     "backtests": 21,
     "ridgeForecasts": 468,
-    "ridgeMaeBps": 33.811,
-    "zeroMaeBps": 30.38
+    "ridgeMaeBps": 34.77,
+    "zeroMaeBps": 31.74
   },
   "chief": {
-    "examples": 1268,
+    "examples": 1278,
     "estimates": 66,
-    "cleared": 0
+    "cleared": 1
   },
   "active": [
     {
@@ -47,7 +47,7 @@
       "action": "Afklar FINRA TRACE-adgang og efterlevelse af delingsvilkår for offentlig JSON/CSV i automation/feeds/derivs.mjs. Tilføj ikke adgangsnøgle før dette er afklaret.",
       "key": "Source Engineer/publication_hold/52/",
       "since": 1798528064883,
-      "runs": 13,
+      "runs": 14,
       "priority": 2
     },
     {
@@ -59,19 +59,7 @@
       "action": "Afklar Baker Hughes’ gældende genbrugsvilkår før ny hentning i automation/feeds/alt.mjs. Bevar de daterede observationer og undgå alternative adgangsveje ved afvisning.",
       "key": "Source Engineer/publication_hold/73/",
       "since": 1798528064883,
-      "runs": 13,
-      "priority": 2
-    },
-    {
-      "agent": "Data Guardian",
-      "severity": "warning",
-      "code": "stale_series",
-      "message": "Serien er markeret som forældet eller har overskredet sin aldersgrænse.",
-      "action": "Sammenhold seneste observation med udgivelseskalenderen.",
-      "feedId": 11,
-      "key": "Data Guardian/stale_series/11/",
-      "since": 1798609349050,
-      "runs": 4,
+      "runs": 14,
       "priority": 2
     }
   ],
