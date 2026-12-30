@@ -103,7 +103,21 @@ export function mountTerminal(panel,{labels,redraw,source}){
     if(selected==null){study.replaceChildren();return}
     const s=inspect(selected)
     if(!s.ready){
-      study.innerHTML=`<h3 id="termTitle">${esc(name(s))}</h3><p>${esc(s.reason)}</p><a href="#marked/kildestatus/${s.id}">Se kildestatus →</a>`
+      // Only a valid, dated series which has aged out gets a last-observation
+      // explanation. A successful fetch alone cannot make its price current.
+      const stale=s.reason==='Forældet'&&s.feed.points.length
+      let note=''
+      if(stale){
+        const last=s.feed.points.at(-1)[0],limit=s.feed.maxAge
+        const days=Number.isSafeInteger(limit)&&limit>0&&window.radarStatus.now-last>limit*86400000
+        const fetched=s.feed.success
+        note=`<p>Seneste observation · <time datetime="${new Date(last).toISOString()}">${esc(observation(s.feed,last))}</time></p>
+        ${Number.isSafeInteger(fetched)&&fetched>0&&fetched<=window.radarStatus.now?`<p>Senest hentet · ${esc(date(fetched,true))} DK</p>`:''}
+        <p>${days?`Målingen er ældre end ${limit} ${limit===1?'dag':'dage'}.`:'Målingen er for gammel.'} Graf og ændring vises igen, når der er en ny gyldig måling.</p>`
+      }
+      study.innerHTML=`<div class="term-head"><h3 id="termTitle">${esc(name(s))}</h3></div>
+        <div class="term-state" role="status"><strong>${esc(s.reason)}</strong>${note}</div>
+        <div class="term-actions"><a href="#marked/kildestatus/${s.id}">Se kildestatus ${forward}</a></div>`
       return
     }
     const candidates=peersFor(s,feedRows,window.radarStatus)

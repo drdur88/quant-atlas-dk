@@ -68,7 +68,7 @@
     const change = value - prev
     const tone = !hasChange || change === 0 ? '#b1c7d8' : change > 0 ? '#64e5c4' : '#ff999f'
     // Rates move in percentage points. For non-positive baselines use the absolute difference.
-    const delta = !available ? (problem?'Ikke opdateret':'Tjek status') : !hasChange ? '–'
+    const delta = !available ? (problem?'Ikke opdateret':r.status==='stale'?'Forældet':'Tjek status') : !hasChange ? '–'
       : r.unit==='%' || prev<=0 || value<0 ? (change>0?'+':'')+number.format(change)+(r.unit==='%'?' pp':'')
       : percent.format(change/prev)
     const intra = ts%86400000 || r.kind==='close' || id===23 || id===70
@@ -219,7 +219,7 @@
   function update() {
     if (desktop.matches && home() && !terminal && !loadingTerminal) {
       loadingTerminal=true
-      const request=offline?import('qa/terminal.mjs'):import('./terminal.mjs?v=810')
+      const request=offline?import('qa/terminal.mjs'):import('./terminal.mjs?v=811')
       request.then(({mountTerminal})=>{
         terminal=mountTerminal(pulse,{labels,redraw:drawPulse,source:openWhenReady})
         drawPulse()

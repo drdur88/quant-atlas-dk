@@ -67,7 +67,11 @@ export function setupGlobeDetail(box,redraw,view){
   // Prevent a panel click from accidentally becoming a map gesture; Esc closes
   // this panel before the expanded-map handler receives it.
   box.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();e.stopPropagation();open(false,true)}})
-  document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!controls.contains(e.target))open(false)})
+  // The non-modal sheet can cover the previous controls in tab order.
+  // Leave focus on the new target when the user exits with Tab or Shift+Tab.
+  const dismissOutside=e=>{if(!panel.hidden&&!controls.contains(e.target))open(false)}
+  document.addEventListener('pointerdown',dismissOutside)
+  document.addEventListener('focusin',dismissOutside)
   render()
   return {
     settings:()=>normalizeDetail(state),set:settings=>{state=normalizeDetail(settings);persist()},resolve:settings=>resolveDetail(state,settings),

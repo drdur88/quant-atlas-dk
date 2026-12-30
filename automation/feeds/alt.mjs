@@ -2,6 +2,8 @@
 // Only public provider endpoints are used. No intermediary credentials are forwarded.
 import {fetchQuarterPower} from './power.mjs'
 import { gdelt } from './gdelt.mjs'
+import {clean} from './analysis.mjs'
+import {parseWtiTable,spotMaxAge,wtiSourceURL} from './energy-prices.mjs'
 const day=86400000, iso=t=>new Date(t).toISOString(), ymd=t=>iso(t).slice(0,10),
   ago=d=>ymd(Date.now()-d*day), compact=d=>ago(d).replaceAll('-',''),
   pad=n=>String(n).padStart(2,'0'), month=(y,m,d=1)=>y+'-'+pad(m)+'-'+pad(d),
@@ -20,21 +22,23 @@ function excelDate(v) {
 }
 async function oil({get,excel}){
   // EIA's open spot-price workbook offers the same RWTC data without a v2 key.
+  let points=[];
   try{
     const r=excel(await get('https://www.eia.gov/dnav/pet/hist_xls/RWTCd.xls',bin),1);
-    const a=last(r.slice(-160).map(v=>[excelDate(v[0]),n(v[1])]));
-    if(a.length)return a;
-  }catch{}
-  const html=await get('https://www.eia.gov/dnav/pet/hist/RWTCD.htm');
-  let out=[];
-  for(const row of html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)?.slice(-45)||[]){
-    const cells=Array.from(row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi),m=>m[1].replace(/<[^>]+>|&nbsp;|&#160;/gi,' ').trim());
-    const a=cells[0]?.match(/(\d{4})\s+([A-Za-z]{3})-\s*(\d{1,2})\s+to/i);
-    if(!a||cells.length<6)continue;
-    const t=Date.UTC(+a[1],march.indexOf(a[2].toUpperCase()),+a[3]);
-    for(let k=0;k<5;k++)out.push([ymd(t+k*day),n(cells[k+1])]);
+    points=clean(r.slice(-160).map(v=>[excelDate(v[0]),v[1]]),Date.now());
+  }catch(error){
+    if(error?.message==='HTTP 429')throw error;
   }
-  return last(out);
+  const newest=points.at(-1)?.[0];
+  if(!points.length||Date.now()-newest>spotMaxAge*day){
+    try{
+      const table=parseWtiTable(await get(wtiSourceURL),Date.now());
+      if(table.length&&(!points.length||table.at(-1)[0]>newest))points=clean([...points,...table],Date.now());
+    }catch(error){
+      if(!points.length)throw error;
+    }
+  }
+  return points.slice(-120).map(([time,value])=>[ymd(time),value]);
 }
 async function jodi({get,csv}){
   // Filter annual primary-table rows before materialising a potentially large CSV.
@@ -125,7 +129,9 @@ async function wiki({get}){
 }
 export const alt={
   9:gdelt,
-  11:{label:'WTI-spotpris i Cushing',unit:'USD/tønde',ttl:360,maxAge:8,run:oil},
+  11:{label:'WTI-spotpris i Cushing',unit:'USD/tønde',ttl:360,maxAge:spotMaxAge,run:oil,
+    attribution:'U.S. Energy Information Administration (EIA). Daglig spotpris for WTI i Cushing, Oklahoma (RWTC).',
+    sourceUrl:wtiSourceURL},
   21:{label:'Største søgetrend i USA · nedre skøn',unit:'søgninger',ttl:60,maxAge:1,run:async({get})=>{
     const rss=await get('https://trends.google.com/trending/rss?geo=US');
     const counts=Array.from(rss.matchAll(/<ht:approx_traffic>\s*([\d,.]+)\s*([KMB]?)\+?\s*<\/ht:approx_traffic>/gi),m=>n(m[1])*({K:1e3,M:1e6,B:1e9}[m[2].toUpperCase()]||1)).filter(Number.isFinite);
