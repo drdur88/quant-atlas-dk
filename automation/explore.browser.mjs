@@ -51,6 +51,30 @@ try{
     assert.equal(await p.evaluate(()=>document.activeElement.id),'openTools')
     const rowCount=await el('#venueRows button').count()
     assert.ok(rowCount>0)
+    await el('#detailToggle').press('Enter')
+    await p.keyboard.press('Tab')
+    assert.equal(await p.evaluate(()=>document.activeElement.id),'detailClose')
+    await p.keyboard.press('Escape')
+    assert.equal(await p.evaluate(()=>document.activeElement.id),'detailToggle')
+    await p.keyboard.press('Enter')
+    for(let i=0;i<6;i++){
+      await p.keyboard.press('Shift+Tab')
+      assert.equal(await el('#detailPanel').isVisible(),false)
+      assert.ok(await p.evaluate(()=>{
+        const n=document.activeElement,r=n.getBoundingClientRect()
+        return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+      }),'Focus must remain visible behind the dismissed Details sheet')
+    }
+    // The map underneath can change from dark sea to white cloud cover.
+    assert.ok(await el('#detailScale').evaluate(n=>{
+      const {backgroundColor,color}=getComputedStyle(n)
+      const luminance=rgb=>rgb.match(/\d+/g).slice(0,3).reduce((sum,v,i)=>{
+        const c=Number(v)/255
+        return sum+[.2126,.7152,.0722][i]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
+      },0)
+      const [dark,light]=[luminance(backgroundColor),luminance(color)].sort((a,b)=>a-b)
+      return backgroundColor.startsWith('rgb(')&&(light+.05)/(dark+.05)>=4.5
+    }),'Scale must have an opaque backing and at least 4.5:1 contrast')
     await el('#detailToggle').click()
     for(const preset of ['light','research','auto']){
       await el('[data-preset='+preset+']').click()

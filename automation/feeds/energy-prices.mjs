@@ -1,8 +1,11 @@
 // Daily physical spot assessments. The existing feed 11 only retains a short
 // WTI window. Here the two crudes have the same lookback for matched spreads.
 const day=86400000
+const wti=['WTI','WTI · Cushing','pet/hist/RWTCD.htm','DCOILWTICO',/WTI Spot Price/i]
+export const wtiSourceURL='https://www.eia.gov/dnav/'+wti[2]
+export const spotMaxAge=8
 const markets=[
-  ['WTI','WTI · Cushing','pet/hist/RWTCD.htm','DCOILWTICO',/WTI Spot Price/i],
+  wti,
   ['Brent','Brent · Europa','pet/hist/RBRTED.htm','DCOILBRENTEU',/Brent Spot Price/i],
   ['HH','Henry Hub · Naturgas','ng/hist/RNGWHHDd.htm','DHHNGSP',/Henry Hub Natural Gas Spot Price/i]
 ]
@@ -32,6 +35,9 @@ function eia(text,check,today){
   }
   return parsed(rows,today)
 }
+export function parseWtiTable(text,now){
+  return eia(text,wti[4],Math.floor(now/day)*day)
+}
 function fred(text,key,today){
   const [header,...lines]=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/)
   if(!['observation_date,'+key,'DATE,'+key].includes(header))return []
@@ -44,14 +50,15 @@ function fred(text,key,today){
   }
   return parsed(rows,today)
 }
-async function load(get,[id,name,path,key,check],today){
+async function load(get,[id,name,path,key,check],now){
+  const today=Math.floor(now/day)*day
   const unit=id==='HH'?'USD/MMBtu':'USD/tønde'
   const url='https://www.eia.gov/dnav/'+path
   const opts={timeoutMs:10000}
   let points=[]
   try{points=eia(await get(url,opts),check,today)}catch{}
   const newest=points.at(-1)?.[0]
-  if(points.length<400||newest<today-8*day){
+  if(points.length<400||now-newest>spotMaxAge*day){
     try{
       const other=fred(await get('https://fred.stlouisfed.org/graph/fredgraph.csv?id='+key,opts),key,today)
       if(other.length&&(!points.length||other.at(-1)[0]>newest||(other.at(-1)[0]===newest&&other.length>points.length))){
@@ -62,8 +69,8 @@ async function load(get,[id,name,path,key,check],today){
   if(points.length)return {id,name,unit,source:'EIA',url,points}
 }
 export async function fetchPrices(get){
-  const today=Math.floor(Date.now()/day)*day
-  const rows=(await Promise.all(markets.map(m=>load(get,m,today)))).filter(Boolean)
+  const now=Date.now()
+  const rows=(await Promise.all(markets.map(m=>load(get,m,now)))).filter(Boolean)
   if(!rows.length)throw Error('Ingen gyldige spotpriser fra EIA eller FRED')
   return rows
 }

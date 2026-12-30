@@ -24,7 +24,17 @@ export function layerSourceURL(group,id,value){
  return hosts?publicSourceURL(value,hosts):''
 }
 const energyHosts={energySpot:['www.eia.gov'],energyFutures:['finance.yahoo.com'],energyPower:['www.energidataservice.dk'],energyGrid:['www.energidataservice.dk'],energyMonthly:['www.worldbank.org'],vol:['finance.yahoo.com']}
+// Exact fallback pages emitted by automation/feeds/energy-prices.mjs.
+const fredSpot=new Map([
+ ['WTI','https://fred.stlouisfed.org/series/DCOILWTICO'],
+ ['Brent','https://fred.stlouisfed.org/series/DCOILBRENTEU'],
+ ['HH','https://fred.stlouisfed.org/series/DHHNGSP']
+])
 export function energySourceURL(series){
+ if(series?.group==='energySpot'&&series.source==='EIA via FRED'){
+  const expected=fredSpot.get(series.id)
+  return expected&&series.url===expected?publicSourceURL(expected,['fred.stlouisfed.org']):''
+ }
  const hosts=series?.group==='supply'?(series.id==='SA'?['www.jodidata.org']:series.id==='RIG'?['rigcount.bakerhughes.com']:null):Object.hasOwn(energyHosts,series?.group)?energyHosts[series.group]:null
  return hosts?publicSourceURL(series.url,hosts):''
 }

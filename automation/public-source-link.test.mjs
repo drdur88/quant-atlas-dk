@@ -25,3 +25,19 @@ test('Known energy provider is verified per group, including source fallback IDs
  assert.equal(energySourceURL({group:'supply',id:'RIG',url:'https://rigcount.bakerhughes.com/'}),'https://rigcount.bakerhughes.com/')
  assert.equal(energySourceURL({group:'unknown',id:'SA',url:'https://www.jodidata.org/'}),'')
 })
+test('EIA via FRED spot prices accept only the exact public series page for each market',()=>{
+ const pages={WTI:'DCOILWTICO',Brent:'DCOILBRENTEU',HH:'DHHNGSP'}
+ for(const [id,key] of Object.entries(pages)){
+  const url='https://fred.stlouisfed.org/series/'+key
+  const item={group:'energySpot',source:'EIA via FRED',id,url}
+  assert.equal(energySourceURL(item),url)
+  for(const other of [...Object.keys(pages),'unknown',id.toLowerCase()]){
+   if(other!==id)assert.equal(energySourceURL({...item,id:other}),'')
+  }
+  for(const invalid of [
+   {source:'EIA'},{source:'EIA via Fred'},{group:'energyFutures'},
+   {url:'https://www.eia.gov/series/'+key},{url:url.replace('fred.','fred.example.')},
+   {url:url.replace('fred.','FRED.')},{url:url.toLowerCase()},{url:url+'?extra=1'},{url:url+'#details'}
+  ])assert.equal(energySourceURL({...item,...invalid}),'',JSON.stringify(invalid))
+ }
+})

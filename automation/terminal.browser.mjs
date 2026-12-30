@@ -156,6 +156,29 @@ try{
   await metrics.first().waitFor()
   assert.equal(await el('#pulseRetry').count(),0)
   assert.equal(await metrics.count(),4)
+  // An old observation may have been fetched successfully moments ago.
+  // Exercise that state independently of the provider's current release date.
+  const lastDate=Date.UTC(2025,0,6)
+  await page.route('**/status.json*',async route=>{
+    const response=await route.fetch()
+    const json=await response.json()
+    const oil=json.feeds.find(row=>row.id===11)
+    Object.assign(oil,{points:[[lastDate-86400000,71],[lastDate,73]],status:'stale',
+      maxAge:8,success:json.now-60000})
+    await route.fulfill({response,json})
+  })
+  await page.reload()
+  await panel.locator('[data-metric="11"]').click()
+  const stale=panel.locator('.term-state')
+  assert.match(await stale.innerText(),/Forældet[\s\S]*Seneste observation[\s\S]*Senest hentet[\s\S]*8 dage/)
+  assert.equal(await stale.locator('time').getAttribute('datetime'),new Date(lastDate).toISOString())
+  assert.equal(await el('#termChart').count(),0)
+  assert.equal(await panel.locator('.term-actions a').getAttribute('href'),'#marked/kildestatus/11')
+  await page.setViewportSize({width:390,height:844})
+  await panel.waitFor({state:'detached'})
+  assert.match(await el('#pulseStrip [data-metric="11"]').innerText(),/Forældet/)
+  await page.unroute('**/status.json*')
+  await page.setViewportSize(desktop)
   // A blocked module must still allow use of the original market overview.
   await context.route('**/terminal.mjs*',r=>r.abort())
   await page.reload()

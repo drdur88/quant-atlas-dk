@@ -132,6 +132,8 @@ body:not(.globe-home) #termToggle,body:has(.gs-active,.enlarged) #termToggle,
 #pulseStrip.qa-terminal .term-slot{border-top:1px solid #284154;padding:12px var(--pad) 14px}
 .term-study{display:flex;flex-direction:column;gap:9px;min-width:0}
 .term-study:empty{display:none}
+.term-state{display:grid;gap:6px;border-left:2px solid #ffc27c;padding:3px 0 3px 12px}
+.term-state strong{color:#ffd39e}
 .term-study .term-head{gap:2px}
 .term-study .term-head h3{margin:0 auto 0 0;font-size:1.07rem;letter-spacing:-.025em;font-weight:630;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .term-study .term-head [aria-pressed=true] svg{color:#ffca76;fill:currentColor}
