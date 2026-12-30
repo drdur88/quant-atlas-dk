@@ -72,7 +72,9 @@ export function plotChart(container,{rows,lines,indexed,labels,units,formatDate}
     time.dateTime=new Date(rows[i][0]).toISOString()
     time.textContent=formatDate(rows[i][0])
     fields.forEach((field,j)=>{field.textContent=number.format(rows[i][j+1])+' '+units[j]})
-    slider.setAttribute('aria-valuetext',[time.textContent,...fields.map((field,j)=>labels[j]+' '+field.textContent)].join(', '))
+    const readings=fields.map((field,j)=>labels[j]+' '+field.textContent+
+      (indexed?' · indeks '+number.format(lines[j][i]):''))
+    slider.setAttribute('aria-valuetext',[time.textContent,...readings].join(', '))
     if(right)position()
   }
   function draw(){

@@ -56,6 +56,19 @@ try{
   const paths=await lines.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('d')))
   assert.equal(paths.length,2)
   assert.ok(paths.every(Boolean)&&paths[0]!==paths[1])
+  await cursor.press('Home')
+  assert.equal((await cursor.getAttribute('aria-valuetext')).match(/indeks 100/g)?.length,2)
+  assert.deepEqual(await el('#termReadout i').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).borderTopStyle)),['solid','dashed'])
+
+  // The timeline uses the same side of the screen and must receive clicks.
+  await el('#geoTools [data-tool="time"]').click()
+  await el('#gsReading').waitFor()
+  await panel.waitFor({state:'hidden'})
+  await toggle.waitFor({state:'hidden'})
+  await el('#gsBack').click()
+  await el('#geoExit').click()
+  await panel.waitFor()
+  assert.equal(await panel.locator('#termPeer').inputValue(),'92')
 
   // Both ways out of the expanded chart restore the same comparison and focus.
   for(const key of ['Escape','Enter']){
