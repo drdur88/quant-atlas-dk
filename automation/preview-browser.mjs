@@ -19,6 +19,11 @@ try {
   page.on('pageerror',e=>errors.push(e.message))
   await page.route(/https?:\/\//,r=>{external.push(r.request().url());return r.abort()})
   await page.goto(base+'#marked')
+  if(width===1440){
+    const desk=page.locator('#pulseStrip.qa-terminal')
+    await desk.locator('#termChart path.term-line').first().waitFor()
+    assert.equal(await desk.locator('.pulseItem').count(),5)
+  }else assert.equal(await page.locator('#pulseStrip.qa-terminal').count(),0)
   await page.locator('#detailToggle').waitFor({state:'visible'})
   await page.locator('#detailToggle').click()
   await page.locator('#detailPanel').waitFor({state:'visible'})

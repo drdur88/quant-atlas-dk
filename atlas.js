@@ -1,6 +1,9 @@
 // Connect snapshots, catalogues and saved work without starting the live streams.
 ;(() => {
   const pulse = $('#pulseStrip')
+  const desktop = matchMedia('(min-width:1101px) and (min-height:620px)')
+  const offline = document.currentScript?.src.startsWith('data:')
+  let terminal, loadingTerminal
   const desk = $('#savedDesk')
   const standard = [27, 14, 11, 23, 15]
   const pref = 'qa-overview-v1'
@@ -78,6 +81,7 @@
   }
   function drawPulse() {
     pulse.hidden = !home()
+    if (terminal?.render({enabled:desktop.matches && !pulse.hidden,ids:focusIds,problem,snapshot})) return
     if (pulse.hidden) return
     if (!feedRows.length) {
       pulse.innerHTML = problem
@@ -139,7 +143,7 @@
     if (!button) return
     if (button.id==='pulseEdit') chooseMetrics()
     else if (button.id==='pulseRetry') window.refreshPulse()
-    else if (button.hasAttribute('data-metric')) openWhenReady(Number(button.dataset.metric))
+    else if (!pulse.classList.contains('qa-terminal') && button.hasAttribute('data-metric')) openWhenReady(Number(button.dataset.metric))
   }
   window.refreshPulse = async (force=true) => {
     if(!home() || document.hidden)return
@@ -207,6 +211,15 @@
   }
   function update() {
     drawPulse()
+    if (desktop.matches && home() && !terminal && !loadingTerminal) {
+      // The original strip remains usable during loading and on import failure.
+      loadingTerminal=true
+      const request=offline?import('qa/terminal.mjs'):import('./terminal.mjs?v=810')
+      request.then(({mountTerminal})=>{
+        terminal=mountTerminal(pulse,{labels,redraw:drawPulse,source:openWhenReady})
+        drawPulse()
+      }).catch(()=>{loadingTerminal=false})
+    }
     if(home())window.refreshPulse(false)
     showDesk()
     // Keep the selected tab visible when arriving via a deep link on mobile.
@@ -218,6 +231,7 @@
       }
     })
   }
+  desktop.addEventListener('change',update)
   window.addEventListener('hashchange',update)
   window.addEventListener('storage',e=>{
     if(e.key===pref){focusIds=preferences();drawPulse()}

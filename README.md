@@ -10,6 +10,12 @@ Vælg **Nyt** i stedpanelet for at undersøge udgivernes dækning. Et udgiverste
 
 [Ændringer, menuer og tilbageførsel](docs/explore/README.md) · [Målinger og før/efter-billeder](docs/explore/results.md) · [Produktgennemgang](docs/explore/benchmark.md)
 
+## Terminal på computer
+
+På en stor skærm kan du undersøge markedsserier ved siden af globussen. Vælg en række i **Markedsblik**, og flyt markøren hen over kurven eller brug piletasterne på skyderen. **Terminal** i topmenuen skjuler og viser panelet uden at nulstille kortet.
+
+Brug blyanten til at vælge op til fem serier. Stjernen føjer en serie til **Følger** og den samme liste i Radar. Vælg f.eks. BTC/USD og sammenlign med ETH/USD. Åbn det store diagram for at se perioden, højeste og laveste værdi samt ændringen. **Kilde og data** åbner kilde, historik og eksport. [Læs om tidsgrundlag og test](docs/terminal.md).
+
 ## QuantAtlas 7.3 · Jordklode og agentteams
 
 Jordkloden er det centrale arbejdsområde. Under **Detaljer** kan du vælge en samlet detaljegrad uafhængigt af zoom, vælge profil og justere syv uafhængige niveauer for etiketter, markører, ruter, gradnet, atmosfære, satellitdetaljer og bevægelse. Valgene påvirker visningen, ikke de bagvedliggende data. [Se ændringer og test](GLOBE_7_3.md).
