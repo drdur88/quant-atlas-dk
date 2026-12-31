@@ -1,18 +1,18 @@
 {
   "version": 1,
-  "at": 1798737494267,
+  "at": 1798760515040,
   "approved": true,
   "ok": 72,
   "total": 74,
   "held": 2,
   "guard": {
     "feeds": 74,
-    "points": 6163,
+    "points": 6165,
     "stale": 0,
     "gaps": 0,
-    "revised": 10,
+    "revised": 9,
     "missing": 0,
-    "models": 38
+    "models": 40
   },
   "source": {
     "checked": 74,
@@ -29,11 +29,11 @@
     "comparisons": 2,
     "backtests": 21,
     "ridgeForecasts": 470,
-    "ridgeMaeBps": 38.776,
-    "zeroMaeBps": 35.184
+    "ridgeMaeBps": 38.774,
+    "zeroMaeBps": 35.063
   },
   "chief": {
-    "examples": 1311,
+    "examples": 1315,
     "estimates": 70,
     "cleared": 0
   },
@@ -47,7 +47,7 @@
       "action": "Afklar FINRA TRACE-adgang og efterlevelse af delingsvilkår for offentlig JSON/CSV i automation/feeds/derivs.mjs. Tilføj ikke adgangsnøgle før dette er afklaret.",
       "key": "Source Engineer/publication_hold/52/",
       "since": 1798528064883,
-      "runs": 16,
+      "runs": 17,
       "priority": 2
     },
     {
@@ -59,7 +59,7 @@
       "action": "Afklar Baker Hughes’ gældende genbrugsvilkår før ny hentning i automation/feeds/alt.mjs. Bevar de daterede observationer og undgå alternative adgangsveje ved afvisning.",
       "key": "Source Engineer/publication_hold/73/",
       "since": 1798528064883,
-      "runs": 16,
+      "runs": 17,
       "priority": 2
     }
   ],
