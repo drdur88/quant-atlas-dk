@@ -1,26 +1,26 @@
 {
   "version": 1,
-  "at": 1798824753926,
+  "at": 1798847268070,
   "approved": true,
-  "ok": 70,
+  "ok": 69,
   "total": 74,
   "held": 2,
   "guard": {
     "feeds": 74,
-    "points": 6182,
+    "points": 6183,
     "stale": 0,
     "gaps": 0,
-    "revised": 27,
+    "revised": 8,
     "missing": 0,
-    "models": 38
+    "models": 39
   },
   "source": {
     "checked": 74,
-    "errors": 3,
+    "errors": 4,
     "gated": 1,
     "retried": 0,
     "repaired": 0,
-    "recovered": 1,
+    "recovered": 0,
     "alternatives": 6
   },
   "quant": {
@@ -29,13 +29,13 @@
     "comparisons": 2,
     "backtests": 21,
     "ridgeForecasts": 470,
-    "ridgeMaeBps": 40.43,
-    "zeroMaeBps": 35.235
+    "ridgeMaeBps": 41.792,
+    "zeroMaeBps": 36.74
   },
   "chief": {
-    "examples": 1341,
-    "estimates": 70,
-    "cleared": 1
+    "examples": 1351,
+    "estimates": 73,
+    "cleared": 0
   },
   "active": [
     {
@@ -47,7 +47,7 @@
       "action": "Afklar FINRA TRACE-adgang og efterlevelse af delingsvilkår for offentlig JSON/CSV i automation/feeds/derivs.mjs. Tilføj ikke adgangsnøgle før dette er afklaret.",
       "key": "Source Engineer/publication_hold/52/",
       "since": 1798528064883,
-      "runs": 19,
+      "runs": 20,
       "priority": 2
     },
     {
@@ -59,7 +59,7 @@
       "action": "Afklar Baker Hughes’ gældende genbrugsvilkår før ny hentning i automation/feeds/alt.mjs. Bevar de daterede observationer og undgå alternative adgangsveje ved afvisning.",
       "key": "Source Engineer/publication_hold/73/",
       "since": 1798528064883,
-      "runs": 19,
+      "runs": 20,
       "priority": 2
     },
     {
@@ -71,8 +71,8 @@
       "action": "Bekræft udbyderens aktuelle adresse og seriespecifikation før et skift. Opdatér adressen og test serie 37 i automation/feeds/macro.mjs.",
       "key": "Source Engineer/endpoint/37/",
       "since": 1798787136547,
-      "runs": 2,
-      "priority": 3
+      "runs": 3,
+      "priority": 2
     },
     {
       "agent": "Source Engineer",
@@ -83,18 +83,21 @@
       "action": "Test kolonner, enheder og datoer mod et eksempel fra udbyderen. Tilføj en test med det nye svarformat, og tilpas læseren for serie 72 i automation/feeds/alt.mjs.",
       "key": "Source Engineer/schema/72/",
       "since": 1798787136547,
-      "runs": 2,
+      "runs": 3,
+      "priority": 2
+    },
+    {
+      "agent": "Source Engineer",
+      "severity": "warning",
+      "code": "transport",
+      "feedId": 75,
+      "message": "USA · udvindelig kobberproduktion fra miner (USGS; seneste år kan være skøn). Tidsgrænse nået. Nyt udfald.",
+      "action": "Afvent næste planlagte hentning. Kontrollér tjenestens drift ved gentagne fejl. Se automation/feeds/new-research.mjs.",
+      "key": "Source Engineer/transport/75/",
+      "since": 1798847268070,
+      "runs": 1,
       "priority": 3
     }
   ],
-  "events": [
-    {
-      "agent": "Source Engineer",
-      "severity": "info",
-      "code": "recovered",
-      "feedId": 30,
-      "message": "USA · OECD’s ledende indikator. Kilden leverer data igen.",
-      "action": "Følg næste planlagte hentning."
-    }
-  ]
+  "events": []
 }
